@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.26",
-  "build": 622,
+  "version": "6.0.0-alpha.27",
+  "build": 623,
   "minSupportedBuild": 412,
-  "purpose": "교사용 순위판/바다/레이싱 대기실·25레인 크기 개선, 학생 이름 가독성 및 교사 BGM 출력·음량 통일"
+  "purpose": "학생 비회원/Google 로그인 선택 화면, 익명 UID의 Google 계정 연결, v7 본인 UID 보안 규칙"
 }

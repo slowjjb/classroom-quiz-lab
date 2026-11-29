@@ -1,12 +1,12 @@
 import { startQuizView, stopQuizView, setAvatarRoster } from './classic-student.js?v=3.14';
-import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.25';
-import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.25';
-import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.25';
-import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.25';
+import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.27';
+import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.27';
+import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.27';
+import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.27';
 import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
-import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.25';
+import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.27';
 import { browserLocalPersistence, setPersistence, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, get, set, remove, onValue, onDisconnect, push, serverTimestamp, runTransaction, update } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
@@ -16,7 +16,11 @@ const params=new URLSearchParams(location.search);
 let activeCode='', activeUser=null, sessionRef=null, unsubRoom=null, unsubConnection=null, joining=false, active=false, ended=false;
 let currentAvatarId='a01', avatarSaving=false, leaving=false;
 const savedName=localStorage.getItem(NAME_KEY); if(savedName)$('join-name').value=savedName;
-const fromUrl=params.get('code')||'';if(/^\d{6}$/.test(fromUrl))$('join-code').value=fromUrl;
+const fromUrl=params.get('code')||'';
+if(/^\d{6}$/.test(fromUrl))$('join-code').value=fromUrl;
+const loginChoiceUrl=new URL('../login.html',import.meta.url);
+if(/^\d{6}$/.test(fromUrl))loginChoiceUrl.searchParams.set('code',fromUrl);
+$('join-login-change').href=loginChoiceUrl.href;
 function feedback(value,kind=''){$('join-feedback').textContent=value;$('join-feedback').dataset.kind=kind;}
 function hideVersionNotice(){$('join-version-warning').hidden=true;}
 function demandUpdate(report){
@@ -177,7 +181,11 @@ async function joinRoom(automatic=false){
     const requestedName=normalizeName(inputName);
     feedback('방과 이름 중복을 확인하고 있습니다…');
     await setPersistence(auth,browserLocalPersistence);
-    if(auth.currentUser&&!auth.currentUser.isAnonymous)throw new Error('교사 계정이 로그인되어 있습니다. 학생용 시크릿 창을 사용해 주세요.');
+    if(auth.currentUser&&!auth.currentUser.isAnonymous){
+      if(!auth.currentUser.providerData?.some(p=>p.providerId==='google.com'))throw new Error('지원되지 않는 로그인 방식입니다. 로그인 방법을 다시 선택해 주세요.');
+      try{await get(ref(db,'v7/googleStudentCheck'));}
+      catch{throw new Error('학생 Google 로그인을 이용하려면 선생님이 v7 Firebase 보안 규칙을 게시해야 합니다. 비회원으로 이용하려면 로그인 선택 화면으로 돌아가 주세요.');}
+    }
     const user=auth.currentUser||(await signInAnonymously(auth)).user;
     const metaSnap=await get(ref(db,`v2/rooms/${code}/meta`));
     if(!metaSnap.exists())throw new Error('해당 참여 코드의 게임 방이 없습니다.');
@@ -230,8 +238,8 @@ $('leave-room-btn').addEventListener('click',()=>leaveRoom());
 if(!isConfigured){feedback('Firebase 연결 설정이 필요합니다.','error');onlineStatus('설정 필요');$('join-room-btn').disabled=true;}
 else{
   onAuthStateChanged(auth, user=>{
-    if(user && !user.isAnonymous){feedback('현재 브라우저는 교사 Google 계정으로 로그인되어 있습니다. 시크릿 창에서 학생 접속을 시험해 주세요.','error');}
-    else if(!active&&!joining){
+    $('student-auth-mode').textContent=user?.providerData?.some(p=>p.providerId==='google.com')?'Google 계정':user?.isAnonymous?'비회원':'확인 중';
+    if(!active&&!joining){
       let info=null;try{info=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(_){}
       if(info?.code&&info?.name){$('join-code').value=info.code;$('join-name').value=info.name;joinRoom(true);}
       else onlineStatus('참여 코드를 입력해 주세요.');
