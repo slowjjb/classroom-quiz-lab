@@ -82,9 +82,12 @@ if(!isConfigured){
  onAuthStateChanged(auth,async user=>{
   const token=++verification;ready=true;refreshButtons();
   if(!user){
+   googleReady=false;refreshButtons();
    status('비회원 또는 Google 계정을 선택해 주세요.');
+   if(!busy)void signInAnonymously(auth).catch(error=>status(formatError(error),'error'));
    return;
   }
+  googleReady=false;refreshButtons();
   const valid=await checkGoogleRules();
   if(token!==verification)return;
   googleReady=valid;refreshButtons();
