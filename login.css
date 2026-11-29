@@ -1,0 +1,25 @@
+/* Alpha.27: self-contained two-choice student sign-in, no existing game CSS overrides. */
+.student-login-page{background:radial-gradient(circle at 18% 18%,#d8d1ff 0,transparent 34%),radial-gradient(circle at 80% 84%,#cff5ff 0,transparent 36%),#f5f7ff}
+.student-login-shell{max-width:1120px;min-height:100dvh}
+.student-login-main{width:min(880px,100%);margin:clamp(22px,6dvh,78px) auto 30px}
+.student-login-intro{text-align:center;margin:0 auto 24px}
+.student-login-intro h1{font-size:clamp(28px,4.2vw,44px);letter-spacing:-.06em;margin:10px 0;color:#222c69}
+.student-login-intro p{font-size:clamp(14px,2vw,17px);color:#617092;margin:0}
+.login-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.login-choice-card{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:clamp(20px,3vw,32px);background:#fff;border:2px solid #d3dcff;border-radius:24px;box-shadow:0 10px 28px #2d4a9220;min-width:0}
+.login-choice-card.google-choice{border-color:#b8b0f4}
+.login-choice-card h2{margin:4px 0 0;font-size:clamp(20px,2.3vw,26px);color:#233a76}
+.login-choice-card p{color:#576b88;line-height:1.6;min-height:78px;margin:0;font-size:14px}
+.login-choice-card small{display:block;font-size:12px;color:#637393;line-height:1.5}
+.login-choice-icon{display:grid;place-items:center;width:67px;height:67px;border-radius:19px;font-size:34px;font-weight:900}
+.guest-icon{background:#fff3ce;color:#db8b1d}
+.google-icon{background:#ede8ff;color:#6245bf;font-family:system-ui,Arial,sans-serif}
+.login-choice-button{width:100%;min-height:52px;font-size:16px;font-weight:900;margin-top:auto}
+.student-login-feedback{margin:20px 0 6px;text-align:center;color:#245a84;background:#e7f1ff;padding:13px 18px;border-radius:13px;line-height:1.55;font-weight:700;white-space:pre-line}
+.student-login-feedback[data-kind="error"]{background:#fff0e6;color:#aa3b2b}
+.student-login-feedback[data-kind="success"]{background:#e7f9ed;color:#14673f}
+.student-login-footnote{text-align:center;font-size:12px;line-height:1.6;color:#62728d;margin:12px 0 16px}
+.student-login-links{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;font-size:13px;color:#4b5fb2;font-weight:800}
+.student-login-links a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:680px){.student-login-shell{padding:0 13px}.student-login-main{margin:16px auto 28px}.login-choice-grid{grid-template-columns:1fr;gap:12px}.login-choice-card{padding:20px;gap:8px}.login-choice-card p{min-height:0}.login-choice-icon{height:48px;width:48px;font-size:25px}.student-login-feedback{font-size:13px}.login-choice-button{min-height:49px}}
+@media(prefers-reduced-motion:reduce){.login-choice-card{scroll-behavior:auto}}
