@@ -51,8 +51,10 @@ test('teacher audio settings persist and do not alter student defaults',()=>{
  }finally{if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous}
 });
 
-test('alpha.26 consistent assets and explicit build',()=>{
- assert.match(read('version.json'),/"build": 622/);
- assert.match(read('rooms.html'),/styles\.css\?v=6\.0\.0-alpha\.26/);
- assert.match(read('js/version.js'),/APP_BUILD = 622/);
+test('consistent assets and published build across releases',()=>{
+ const latest=JSON.parse(read('version.json'));
+ assert.ok(Number.isSafeInteger(latest.build)&&latest.build>0);
+ assert.match(read('js/version.js'),new RegExp('APP_BUILD = '+latest.build+';'));
+ assert.ok(read('js/version.js').includes("APP_VERSION = '"+latest.version+"'"));
+ assert.ok(read('rooms.html').includes('styles.css?v='+latest.version));
 });
