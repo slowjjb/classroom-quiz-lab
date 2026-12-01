@@ -1,6 +1,7 @@
 // Student sign-in via the existing live class-bank Sheet; no student Google approval.
 import {auth,db,isConfigured,formatError} from './firebase.js';
 import {bankAuthUrl} from './bank-auth-config.js';
+import {saveBankStudentName} from './bank-name-prefill.js';
 import {signInWithCustomToken,signInAnonymously,signOut,onAuthStateChanged,getIdTokenResult} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {get,ref} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
@@ -29,7 +30,7 @@ async function assertBankRules(user){
 }
 async function handleReturn(){
  const fragment=new URLSearchParams(location.hash.replace(/^#/,''));
- const token=fragment.get('bankToken'),state=fragment.get('bankState');
+ const token=fragment.get('bankToken'),state=fragment.get('bankState'),bankName=fragment.get('bankName');
  if(!token)return false;
  // Strip bearer token from the address immediately, before any async work.
  history.replaceState(null,'',location.pathname+location.search);
@@ -45,6 +46,7 @@ async function handleReturn(){
    const previous=auth.currentUser?.uid;
    const credential=await signInWithCustomToken(auth,token);
    await assertBankRules(credential.user);
+   if(bankName)saveBankStudentName(sessionStorage,credential.user.uid,bankName);
    if(previous!==credential.user.uid)sessionStorage.removeItem('quizlab-v2-active-room');
    status('학급은행 학생 계정으로 로그인했습니다. 게임으로 이동합니다.','success');
    location.replace(destination.href);

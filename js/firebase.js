@@ -2,6 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getAuth } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { getDatabase } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 import { firebaseConfig } from '../firebase-config.js';
+import {firebaseAppNameForPath} from './firebase-auth-scope.js';
 
 const required = ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'];
 export const isConfigured = required.every(key =>
@@ -10,7 +11,15 @@ export const isConfigured = required.every(key =>
   !firebaseConfig[key].includes('YOUR_')
 );
 
-export const app = isConfigured ? initializeApp(firebaseConfig) : null;
+// Different Firebase app *names* have independent Auth persistence on the same origin.
+// Default app: student / guest, preserving their existing UIDs and game sessions.
+// Named app: teacher dashboards, preserving the same Firebase project and RTDB rules.
+export const firebaseAppName=firebaseAppNameForPath(typeof location==='undefined'?'':location.pathname);
+export const app=isConfigured
+  ? (firebaseAppName==='[DEFAULT]'
+      ? initializeApp(firebaseConfig)
+      : initializeApp(firebaseConfig,firebaseAppName))
+  : null;
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getDatabase(app) : null;
 

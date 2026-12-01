@@ -1,12 +1,13 @@
 import { startQuizView, stopQuizView, setAvatarRoster } from './classic-student.js?v=3.14';
-import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.28';
-import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.28';
-import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.28';
-import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.28';
+import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.29';
+import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.29';
+import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.29';
+import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.29';
 import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
-import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.28';
+import {getBankStudentName} from './bank-name-prefill.js';
+import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.29';
 import { browserLocalPersistence, setPersistence, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, get, set, remove, onValue, onDisconnect, push, serverTimestamp, runTransaction, update } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
@@ -248,8 +249,19 @@ else{
     $('student-auth-mode').textContent=user?.uid?.startsWith('bank-501')&&!user.isAnonymous?'학급은행 계정':user?.providerData?.some(p=>p.providerId==='google.com')?'Google 계정':user?.isAnonymous?'비회원':'확인 중';
     if(!active&&!joining){
       let info=null;try{info=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(_){}
-      if(info?.code&&info?.name){$('join-code').value=info.code;$('join-name').value=info.name;joinRoom(true);}
-      else onlineStatus('참여 코드를 입력해 주세요.');
+      if(info?.code&&info?.name){
+        // Existing room nickname wins during refresh/reconnection; never rename a joined UID.
+        $('join-code').value=info.code;$('join-name').value=info.name;joinRoom(true);
+      }else{
+        // Prefill from the successfully authenticated bank label, not from a prior
+        // guest's browser-local nickname. The user can freely edit this field.
+        const verifiedName=getBankStudentName(sessionStorage,user?.uid);
+        if(verifiedName){
+          $('join-name').value=verifiedName;
+          $('join-name-hint').textContent='학급은행 이름이 자동 입력되었습니다. 원하는 별명으로 수정할 수 있습니다.';
+        }
+        onlineStatus('참여 코드를 입력해 주세요.');
+      }
     }
   },err=>feedback(formatError(err),'error'));
 }
