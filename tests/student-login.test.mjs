@@ -84,3 +84,16 @@ test('release version, public UI and imported modules advance together',()=>{
  }
  assert.match(read('index.html'),/학급은행 계정으로/);
 });
+
+test('successful Apps Script bank login hides all credential inputs and shows the enter button',()=>{
+ const login=read('bank-auth-appscript/Login.html');
+ assert.match(login,/id="continueLink"[^>]*hidden>퍼플킷 입장하기<\/a>/);
+ assert.match(login,/\$\('form'\)\.hidden=true/);
+ assert.match(login,/\$\('intro'\)\.hidden=true/);
+ assert.match(login,/\$\('helper'\)\.hidden=true/);
+ assert.match(login,/\$\('password'\)\.value=''/);
+ assert.match(login,/link\.href=url\.toString\(\)/);
+ assert.match(login,/link\.hidden=false/);
+ assert.match(login,/target="_top"/);
+ assert.doesNotMatch(login,/퍼플킷으로 돌아가기/);
+});
