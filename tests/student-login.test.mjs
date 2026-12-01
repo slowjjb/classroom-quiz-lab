@@ -62,6 +62,8 @@ test('custom student accounts are admitted only when v8 published',()=>{
  assert.match(login,/history\.replaceState/);
 });
 
-test('bank bridge is disabled until its deployment URL is explicitly supplied',()=>{
- assert.match(read('js/bank-auth-config.js'),/bankAuthUrl=''/);
+test('bank bridge uses an HTTPS deployed Apps Script /exec endpoint only',()=>{
+ const config=read('js/bank-auth-config.js');
+ assert.match(config,/export const bankAuthUrl='https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec';/);
+ assert.doesNotMatch(config,/PRIVATE KEY|private_key|admin001|admin002/);
 });
