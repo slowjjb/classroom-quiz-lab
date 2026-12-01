@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
 const source=readFileSync(new URL('../bank-finance-appscript/PurplekitSettlement.gs',import.meta.url),'utf8');
 
-function sandbox({balance=1000,owned=false,failMirror=false}={}){
+function sandbox({balance=1000,owned=false,failMirror=false,staleFormula=false}={}){
  const state={starting:balance,tx:[],receipts:[],inventory:owned?[['50154','a02','old','legacy']]:[],
   approved:[],rejected:[],commits:0,failMirror};
  const env={
@@ -27,7 +27,7 @@ function sandbox({balance=1000,owned=false,failMirror=false}={}){
  // The tests replace sheet/database I/O only. The actual shopPurchase_ control
  // flow, price list, accounting guards and receipt retry logic are executed.
  ctx.shopAccount_=id=>id==='50154'
-   ? {id:'50154',name:'학생(테스트)',balance:state.starting-state.tx.reduce((s,r)=>s+r.금액,0),role:'STUDENT',status:'ACTIVE'}
+   ? {id:'50154',name:'학생(테스트)',balance:staleFormula?state.starting:state.starting-state.tx.reduce((s,r)=>s+r.금액,0),role:'STUDENT',status:'ACTIVE'}
    : id==='SHOP'?{id:'SHOP',name:'상점',balance:0,role:'MASTER',status:'ACTIVE'}:null;
  ctx.shopReceiptSheet_=()=> 'receipts';
  ctx.shopOwnSheet_=()=> 'owned';
@@ -90,4 +90,16 @@ test('worker is intended only for bank project and locks with existing bank paym
  assert.match(source,/PKSHOP_PAYMENTS_ENABLED/);
  assert.match(source,/shopDb_\('v9\/shop\/enabled','put',false\)/);
  assert.doesNotMatch(source,/api_studentTransfer/); // Leave deployed bank methods unchanged
+});
+
+test('two different purchases cannot exceed one bank balance even with stale sheet formulas',()=>{
+ const {purchase,state}=sandbox({balance:400,staleFormula:true});
+ const remaining=Object.create(null);
+ purchase('bank-50154','-Ntest1-abcdef123456','a02',remaining); // 250
+ purchase('bank-50154','-Ntest2-abcdef123456','a03',remaining); // 200 > 150
+ assert.equal(state.commits,1);
+ assert.equal(state.tx.length,1);
+ assert.equal(state.rejected.length,1);
+ assert.match(state.rejected[0].reason,/잔액/);
+ assert.equal(remaining['50154'],150);
 });
