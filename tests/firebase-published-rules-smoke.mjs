@@ -1,0 +1,51 @@
+// Live, no-password probe of the published Firebase Realtime Database rules.
+// Creates and deletes one temporary anonymous Firebase Auth account. No student data is read.
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const fb=read('firebase-config.js');
+const key=fb.match(/apiKey:\s*["']([^"']+)["']/)?.[1];
+const base=fb.match(/databaseURL:\s*["']([^"']+)["']/)?.[1];
+const bridge=read('js/bank-auth-config.js').match(/bankAuthUrl='(https:\/\/[^']+)'/)?.[1];
+if(!key||!base||!bridge)throw Error('Missing expected Firebase public settings / bank web app URL');
+const authBase='https://identitytoolkit.googleapis.com/v1/accounts:';
+const signUp=await fetch(authBase+'signUp?key='+encodeURIComponent(key),{
+ method:'POST',headers:{'content-type':'application/json'},body:'{}',
+ signal:AbortSignal.timeout(20000)
+});
+if(!signUp.ok)throw Error('Firebase anonymous signup failed: HTTP '+signUp.status);
+const auth=await signUp.json();
+if(!auth.idToken)throw Error('Anonymous Firebase Auth ID token absent');
+let failure=false;
+try{
+  async function check(label,path,allowed){
+    const url=new URL(path+'.json',base+'/');
+    url.searchParams.set('auth',auth.idToken);
+    const res=await fetch(url,{signal:AbortSignal.timeout(20000)});
+    const good=allowed ? res.status===200 : [401,403].includes(res.status);
+    console.log(label+': HTTP '+res.status+(good?' OK':' UNEXPECTED')+' (expected '+(allowed?'allow':'deny')+')');
+    if(!good)failure=true;
+    return res;
+  }
+  await check('v8 bankLoginReady anonymous permitted','v8/bankLoginReady',true);
+  await check('v8 bankStudentCheck anonymous refused','v8/bankStudentCheck',false);
+  await check('v7 guestUpgradeCheck remains permitted','v7/guestUpgradeCheck',true);
+  const noAuth=await fetch(base+'/v8/bankLoginReady.json',{signal:AbortSignal.timeout(20000)});
+  const protectedAnon=[401,403].includes(noAuth.status);
+  console.log('v8 bankLoginReady unauthenticated refused: HTTP '+noAuth.status+(protectedAnon?' OK':' UNEXPECTED'));
+  if(!protectedAnon)failure=true;
+
+  const url=new URL(bridge);url.searchParams.set('state','ABCDEFGHIJKLMNOPQRSTUVWX');
+  const app=await fetch(url,{redirect:'follow',signal:AbortSignal.timeout(25000)});
+  const page=await app.text();
+  const contentOK=/학급은행|퍼플킷|login|accounts.google/i.test(page);
+  console.log('Deployed Apps Script web app reachability: HTTP '+app.status+' / rendered response '+page.length+' chars / expected login text present: '+contentOK);
+  if(app.status!==200||!contentOK)failure=true;
+}finally{
+  // Remove the temporary anonymous account we just created.
+  const res=await fetch(authBase+'delete?key='+encodeURIComponent(key),{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({idToken:auth.idToken}),signal:AbortSignal.timeout(15000)
+  });
+  console.log('Temporary Firebase anonymous account cleanup: HTTP '+res.status);
+}
+if(failure)process.exitCode=1;
