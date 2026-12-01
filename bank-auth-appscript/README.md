@@ -1,6 +1,6 @@
 # 퍼플킷 학급은행 계정 인증: 배포 안내
 
-**현재 운영에는 미적용**: 이 브랜치는 준비 작업이며 기존 은행 운영 코드/시트/거래/미완성 캐릭터 기능은 변경하지 않습니다.
+**운영 학급은행은 변경하지 않았습니다.** 별도 인증 웹 앱이 배포되었고 Firebase v8 규칙이 실제 서버 검사에서 통과했습니다. 퍼플킷 웹사이트의 버전 릴리스는 별도로 병합·검증해야 합니다.
 
 ## 아키텍처
 - 새 **독립형 Apps Script 프로젝트**(기존 학급은행 프로젝트를 수정하지 말 것)가 실운영 Google Sheets의 `계좌` 탭을 매 로그인마다 조회합니다.
@@ -15,9 +15,9 @@
 3. Firebase 콘솔 > 프로젝트 `classroom-quiz-lab` > 프로젝트 설정 > **서비스 계정**에서 안전하게 키 JSON을 생성합니다. 이 JSON을 **채팅/GitHub/학생에게 공개하지 마세요**.
 4. Apps Script **프로젝트 설정 → 스크립트 속성**에서 `FIREBASE_SERVICE_ACCOUNT_EMAIL`에 JSON의 `client_email`, `FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY`에 JSON의 `private_key`를 저장합니다. 문자열의 실제 줄바꿈 또는 `\\n` 이스케이프가 허용됩니다.
 5. Apps Script **배포 > 새 배포 > 웹 앱**: 실행 사용자 **나**, 액세스 권한 **모든 사용자**. 실제 시트 읽기 권한을 소유자가 승인합니다. `/exec` URL을 복사합니다.
-6. 퍼플킷 `js/bank-auth-config.js`의 `bankAuthUrl`에 위 URL을 넣습니다. 설정 전에는 학생은행 로그인 버튼을 비활성화합니다.
-7. Firebase 콘솔 > **Realtime Database > 규칙**에서 기존 규칙을 백업한 다음 이 브랜치의 `database.rules.json`(v8)을 **직접 게시**합니다. GitHub에 규칙 JSON 파일을 올리기만 해서는 실제 DB 규칙이 바뀌지 않습니다.
-8. 구성·테스트 후 GitHub Pull Request를 병합하여 운영 GitHub Pages에 적용합니다. 두 사이트는 기존 주소를 유지합니다.
+6. 퍼플킷 `js/bank-auth-config.js`에 새 인증 웹 앱의 `/exec` 주소를 연결했습니다.
+7. Firebase 콘솔 > **Realtime Database > 규칙**에 v8 통합 규칙 게시를 완료했고 익명 인증 허용/차단 경로를 실제 서버에서 확인했습니다. GitHub의 JSON만 수정해서는 규칙이 게시되지 않습니다.
+8. GitHub Pull Request 병합 후 GitHub Pages 배포된 버전이 `6.0.0-alpha.28` / Build 624인지 확인합니다. 학생 비밀번호로 로그인하는 단계는 실제 학급 디벗에서 검증합니다.
 
 ## 학교 디벗 점검
 - 비회원 게임·QR 입장·정답 제출·새로고침 계속 정상
