@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>퍼플킷 · 학급은행 계정 로그인</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans KR",sans-serif;background:linear-gradient(150deg,#e7e5ff,#eaf7ff);min-height:100dvh;display:grid;place-items:center;color:#23335c;padding:18px}
+main{background:#fff;width:min(430px,100%);padding:26px;border-radius:22px;box-shadow:0 8px 30px #192d5b22}h1{font-size:25px;margin:8px 0}p{color:#5a6985;line-height:1.55}label{display:block;font-weight:750;margin:14px 0 5px}select,input,button{width:100%;min-height:46px;font-size:16px;border-radius:11px;padding:9px;border:1px solid #cdd6ed}button{margin-top:18px;background:#4132a2;border:0;color:white;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:default}#feedback{white-space:pre-wrap;font-size:14px;min-height:30px;padding:12px 0}a{color:#5545b4}#continueLink{display:none;background:#12805e;padding:13px;text-align:center;color:white;text-decoration:none;font-weight:800;border-radius:11px;margin-top:12px}small{display:block;color:#66758f;line-height:1.6}
+</style>
+</head>
+<body><main>
+<h1>🏦 학급은행 계정 로그인</h1>
+<p>학급은행에서 쓰는 <b>이름과 비밀번호</b>로 퍼플킷에 로그인합니다. 교사·관리자 계정은 사용할 수 없습니다.</p>
+<form id="form">
+<label for="student">학생 이름</label><select id="student" required><option value="">불러오는 중…</option></select>
+<label for="password">학급은행 비밀번호</label><input id="password" type="password" required autocomplete="off" maxlength="128">
+<button id="submit" disabled>로그인</button>
+</form>
+<div id="feedback" role="status" aria-live="polite"></div>
+<a id="continueLink" target="_top" rel="noreferrer">퍼플킷으로 돌아가기</a>
+<small>학교 Google 계정은 사용하지 않습니다. 5회 연속 로그인 실패 시 잠시 잠깁니다.</small>
+</main>
+<script>
+const state=<?!= JSON.stringify(state) ?>;
+const code=<?!= JSON.stringify(code) ?>;
+const returnUrl=<?!= JSON.stringify(returnUrl) ?>;
+const $=id=>document.getElementById(id);
+const feedback=s=>$('feedback').textContent=s;
+if(!state){feedback('유효한 퍼플킷 로그인 요청이 아닙니다. 퍼플킷 로그인 화면부터 다시 시작해 주세요.');}
+else google.script.run.withSuccessHandler(rows=>{
+ $('student').replaceChildren(new Option('이름 선택',''),...rows.map(a=>new Option(a.name,a.id)));
+ $('submit').disabled=false;
+}).withFailureHandler(()=>feedback('학생 목록을 읽지 못했습니다. 선생님께 문의해 주세요.')).bankAuthOptions();
+$('form').addEventListener('submit',e=>{
+ e.preventDefault();if(!state)return;
+ $('submit').disabled=true;feedback('학급은행 계정을 확인하고 있습니다…');
+ google.script.run.withSuccessHandler(r=>{
+   if(!r||!r.ok){feedback(r?.message||'로그인에 실패했습니다.');$('submit').disabled=false;return;}
+   $('password').value='';
+   const url=new URL(returnUrl);
+   if(code)url.searchParams.set('code',code);
+   // URL fragment는 서버로 전송되지 않습니다. 퍼플킷은 수신 직후 history에서 제거합니다.
+   url.hash=new URLSearchParams({bankToken:r.token,bankState:state}).toString();
+   const link=$('continueLink');link.href=url.toString();link.style.display='block';
+   feedback(r.name+' 학생 계정을 확인했습니다. 아래 버튼을 눌러 퍼플킷으로 이동하세요.');
+ }).withFailureHandler(()=>{feedback('로그인을 처리하지 못했습니다. 선생님께 문의해 주세요.');$('submit').disabled=false;})
+   .bankAuthLogin($('student').value,$('password').value);
+});
+</script></body></html>

@@ -1,63 +1,86 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makeRulesV7} from '../js/rules-v7.js';
+import {makeRulesV8} from '../js/rules-v8.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const rules=JSON.parse(read('database.rules.json')).rules;
 
-test('v7 rules generator reproduces the checked-in production rule file',()=>{
- const teacherUid=rules.v2.versionCheck['.read'].match(/auth\.uid === '([A-Za-z0-9_-]+)'/)?.[1];
- assert.ok(teacherUid);
- assert.deepEqual(JSON.parse(makeRulesV7(teacherUid)),{rules});
+test('v8 generator reproduces the checked-in Firebase rules without weakening v0-v7',()=>{
+ const uid=rules.v2.versionCheck['.read'].match(/auth\.uid === '([A-Za-z0-9_-]+)'/)?.[1];
+ assert.ok(uid);
+ assert.deepEqual(JSON.parse(makeRulesV8(uid)),{rules});
 });
 
-test('Google students may act only on their own UID, not on peer submissions',()=>{
- const claim=rules.v2.rooms['$code'].nameClaims['$name'];
- assert.match(claim['.write'],/auth\.uid/);
- assert.match(claim['.write'],/google\.com/);
+test('bank custom users must have verified claims and matching UID',()=>{
  const profile=rules.v2.rooms['$code'].members['$uid'].profile;
  assert.match(profile['.write'],/auth\.uid === \$uid/);
- assert.match(profile['.write'],/google\.com/);
- for(const version of ['v4','v5','v6']){
-  const answer=rules[version].answers['$code']['$uid'];
-  assert.match(answer['.read'],/auth\.uid === \$uid/);
-  assert.match(answer['.read'],/google\.com/);
-  assert.match(rules[version].privateRuns['$code']['.read'],/auth\.uid ===/);
-  assert.doesNotMatch(rules[version].privateRuns['$code']['.read'],/\|\|/);
- }
- for(const testKey of ['guestUpgradeCheck','googleStudentCheck']){
-  assert.equal(rules.v7[testKey]['.write'],false);
-  assert.match(rules.v7[testKey]['.read'],/auth != null/);
- }
- assert.match(rules.v7.googleStudentCheck['.read'],/auth\.uid !==/);
+ assert.match(profile['.write'],/bankStudent === true/);
+ assert.match(profile['.write'],/auth\.uid === 'bank-' \+ auth\.token\.bankAccountId/);
+ assert.match(rules.v8.bankStudentCheck['.read'],/sign_in_provider === 'custom'/);
+ assert.match(rules.v8.bankStudentCheck['.read'],/bankStudent === true/);
+ assert.equal(rules.v8.bankStudentCheck['.write'],false);
+ assert.equal(rules.v8.bankLoginReady['.write'],false);
 });
 
-test('landing page and teacher room QR route to student login choices',()=>{
+test('existing guest game and teacher/private analytics scopes remain',()=>{
+ const login=read('js/student-login.js');
+ assert.match(login,/signInAnonymously\(auth\)/);
+ for(const v of ['v4','v5','v6']){
+  const ans=rules[v].answers['$code']['$uid'];
+  assert.match(ans['.read'],/auth\.uid === \$uid/);
+  assert.match(ans['.read'],/anonymous/);
+  assert.match(ans['.read'],/bankStudent === true/);
+  const priv=rules[v].privateRuns['$code']['.read'];
+  assert.doesNotMatch(priv,/bankStudent/);
+  assert.match(priv,/google\.com/);
+ }
+});
+
+test('student QR login choice and bank bridge stay student-only',()=>{
  assert.match(read('index.html'),/student-card" href="login\.html"/);
  assert.match(read('js/rooms.js'),/login\.html\?code=/);
- const login=read('login.html');
- for(const id of ['student-guest-start','student-google-start','student-login-feedback'])assert.match(login,new RegExp('id="'+id+'"'));
- assert.match(login,/js\/student-login\.js\?v=6\.0\.0-alpha\.27/);
- assert.match(read('join.html'),/id="join-login-change"/);
+ const html=read('login.html');
+ for(const id of ['student-guest-start','student-bank-start','student-login-feedback'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.doesNotMatch(html,/id="student-google-start"/);
+ const bank=read('bank-auth-appscript/Code.gs');
+ assert.match(bank,/STUDENT_ID:\/\^501/);
+ assert.match(bank,/account\.role!=='STUDENT'/);
+ assert.match(bank,/account\.password!==pw/);
+ assert.match(bank,/getDisplayValues\(\)/);
+ assert.match(bank,/bankStudent:true/);
+ assert.doesNotMatch(read('js/student-login.js'),/PRIVATE_KEY|admin001|admin002/);
 });
 
-test('account linking preserves anonymous UID where possible and blocks Google until rules exist',()=>{
- const login=read('js/student-login.js');
- assert.match(login,/linkWithPopup\(before,provider\)/);
- assert.match(login,/auth\/credential-already-in-use/);
- assert.match(login,/get\(ref\(db,'v7\/guestUpgradeCheck'\)\)/);
- assert.match(login,/googleButton\.disabled=!ready\|\|busy\|\|!googleReady/);
- assert.match(login,/guestStart/);
+test('custom student accounts are admitted only when v8 published',()=>{
  const join=read('js/join.js');
- assert.match(join,/signInAnonymously\(auth\)/);
- assert.match(join,/get\(ref\(db,'v7\/googleStudentCheck'\)\)/);
- assert.match(join,/quizlab-v2-active-room/);
+ assert.match(join,/get\(ref\(db,'v8\/bankStudentCheck'\)\)/);
+ assert.match(join,/claims\.claims\.bankStudent===true/);
+ assert.match(join,/auth\.currentUser\.uid==='bank-'/);
+ const login=read('js/student-login.js');
+ assert.match(login,/get\(ref\(db,'v8\/bankLoginReady'\)\)/);
+ assert.match(login,/signInWithCustomToken\(auth,token\)/);
+ assert.match(login,/history\.replaceState/);
 });
 
-test('login release increments version and leaves banking APIs untouched',()=>{
+test('bank bridge uses an HTTPS deployed Apps Script /exec endpoint only',()=>{
+ const config=read('js/bank-auth-config.js');
+ assert.match(config,/export const bankAuthUrl='https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec';/);
+ assert.doesNotMatch(config,/PRIVATE KEY|private_key|admin001|admin002/);
+});
+
+test('student login permits switching from an existing Google or bank account',()=>{
+ const login=read('js/student-login.js');
+ assert.match(login,/if\(user\.isAnonymous\)\{/);
+ assert.match(login,/bankReady=true;updateButtons\(\)/);
+ assert.match(read('js/join.js'),/학급은행 계정/);
+});
+
+test('release version, public UI and imported modules advance together',()=>{
  const version=JSON.parse(read('version.json'));
- assert.equal(version.build,623);
- assert.equal(version.version,'6.0.0-alpha.27');
- assert.match(read('js/version.js'),/APP_BUILD = 623/);
- assert.doesNotMatch(read('js/student-login.js'),/bankBalance|withdrawMoney|transferMoney/);
+ assert.equal(version.build,624);
+ assert.equal(version.version,'6.0.0-alpha.28');
+ for(const path of ['login.html','index.html','rooms.html','join.html','js/version.js','js/version-guard.js']){
+   assert.match(read(path),/6\.0\.0-alpha\.28/);
+ }
+ assert.match(read('index.html'),/학급은행 계정으로/);
 });

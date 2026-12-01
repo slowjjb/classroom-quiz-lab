@@ -2,7 +2,7 @@ import {chooseReviewQuestions} from './review-set.js?v=6.0.0-alpha.27';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, set, get, push, onValue, remove, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import { makeRulesV7 } from './rules-v7.js?v=6.0.0-alpha.27';
+import { makeRulesV8 } from './rules-v8.js?v=6.0.0-alpha.27';
 import { createAvatarImage } from './avatars.js';
 import { buildRoomDeletionUpdates,canSafelyDeleteRoom,ROOM_MODE_PREFIX } from './room-bulk-delete.js?v=6.0.0-alpha.27';
 import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,openFreshPage} from './version-guard.js?v=6.0.0-alpha.27';
@@ -26,7 +26,7 @@ async function copyText(value) {
 }
 function downloadRules() {
   if (!teacher) return;
-  const b = new Blob([makeRulesV7(teacher.uid)], {type:'application/json;charset=utf-8'});
+  const b = new Blob([makeRulesV8(teacher.uid)], {type:'application/json;charset=utf-8'});
   const url = URL.createObjectURL(b); const a = document.createElement('a');
   a.href = url; a.download = 'database.rules.json'; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -408,7 +408,7 @@ else {
   $('avatar-copy-rules').addEventListener('click',async()=>{
     if(!teacher){info('avatar-rules-message','교사 Google 계정으로 로그인한 다음 다시 눌러 주세요.','error');return;}
     try{
-      const ok=await copyText(makeRulesV7(teacher.uid));
+      const ok=await copyText(makeRulesV8(teacher.uid));
       info('avatar-rules-message',ok
         ?'v7 전체 규칙을 복사했습니다. Firebase Realtime Database → 규칙에 붙여넣고 게시하세요.'
         :'자동 복사에 실패했습니다. 아래 기존 「규칙 JSON 다운로드」 기능을 이용하거나 브라우저 클립보드 권한을 확인해 주세요.',
@@ -417,8 +417,8 @@ else {
   });
   $('room-copy-rules').addEventListener('click',async()=>{
     if(!teacher)return;
-    const ok=await copyText(makeRulesV7(teacher.uid));
-    info('room-rules-status',ok?'전체 v0~v7 통합 규칙을 복사했습니다. Firebase와 GitHub에 같은 내용을 게시하세요.':'자동 복사에 실패했습니다. JSON 다운로드 버튼을 이용하세요.',ok?'success':'error');
+    const ok=await copyText(makeRulesV8(teacher.uid));
+    info('room-rules-status',ok?'전체 v0~v8 통합 규칙을 복사했습니다. Firebase와 GitHub에 같은 내용을 게시하세요.':'자동 복사에 실패했습니다. JSON 다운로드 버튼을 이용하세요.',ok?'success':'error');
   });
   $('room-download-rules').addEventListener('click',downloadRules);
   $('room-create').addEventListener('click',createRoom);

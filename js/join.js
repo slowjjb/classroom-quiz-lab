@@ -1,12 +1,12 @@
 import { startQuizView, stopQuizView, setAvatarRoster } from './classic-student.js?v=3.14';
-import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.27';
-import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.27';
-import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.27';
-import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.27';
+import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.28';
+import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.28';
+import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.28';
+import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.28';
 import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
-import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.27';
+import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.28';
 import { browserLocalPersistence, setPersistence, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, get, set, remove, onValue, onDisconnect, push, serverTimestamp, runTransaction, update } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
@@ -182,9 +182,16 @@ async function joinRoom(automatic=false){
     feedback('방과 이름 중복을 확인하고 있습니다…');
     await setPersistence(auth,browserLocalPersistence);
     if(auth.currentUser&&!auth.currentUser.isAnonymous){
-      if(!auth.currentUser.providerData?.some(p=>p.providerId==='google.com'))throw new Error('지원되지 않는 로그인 방식입니다. 로그인 방법을 다시 선택해 주세요.');
-      try{await get(ref(db,'v7/googleStudentCheck'));}
-      catch{throw new Error('학생 Google 로그인을 이용하려면 선생님이 v7 Firebase 보안 규칙을 게시해야 합니다. 비회원으로 이용하려면 로그인 선택 화면으로 돌아가 주세요.');}
+      const claims=await auth.currentUser.getIdTokenResult();
+      const isBank=claims.signInProvider==='custom'&&claims.claims.bankStudent===true
+        && auth.currentUser.uid==='bank-'+claims.claims.bankAccountId;
+      if(isBank){
+        try{await get(ref(db,'v8/bankStudentCheck'));}
+        catch{throw new Error('학급은행 학생 로그인을 이용하려면 선생님이 v8 Firebase 통합 규칙을 게시해야 합니다.');}
+      }else if(auth.currentUser.providerData?.some(p=>p.providerId==='google.com')){
+        try{await get(ref(db,'v7/googleStudentCheck'));}
+        catch{throw new Error('학생 Google 계정은 이 방에서 허용되지 않습니다. 로그인 방식을 다시 선택해 주세요.');}
+      }else throw new Error('지원되지 않는 로그인 방식입니다. 로그인 방법을 다시 선택해 주세요.');
     }
     const user=auth.currentUser||(await signInAnonymously(auth)).user;
     const metaSnap=await get(ref(db,`v2/rooms/${code}/meta`));
@@ -238,7 +245,7 @@ $('leave-room-btn').addEventListener('click',()=>leaveRoom());
 if(!isConfigured){feedback('Firebase 연결 설정이 필요합니다.','error');onlineStatus('설정 필요');$('join-room-btn').disabled=true;}
 else{
   onAuthStateChanged(auth, user=>{
-    $('student-auth-mode').textContent=user?.providerData?.some(p=>p.providerId==='google.com')?'Google 계정':user?.isAnonymous?'비회원':'확인 중';
+    $('student-auth-mode').textContent=user?.uid?.startsWith('bank-501')&&!user.isAnonymous?'학급은행 계정':user?.providerData?.some(p=>p.providerId==='google.com')?'Google 계정':user?.isAnonymous?'비회원':'확인 중';
     if(!active&&!joining){
       let info=null;try{info=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(_){}
       if(info?.code&&info?.name){$('join-code').value=info.code;$('join-name').value=info.name;joinRoom(true);}

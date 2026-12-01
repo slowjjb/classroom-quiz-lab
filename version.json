@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.27",
-  "build": 623,
+  "version": "6.0.0-alpha.28",
+  "build": 624,
   "minSupportedBuild": 412,
-  "purpose": "학생 비회원/Google 로그인 선택 화면, 익명 UID의 Google 계정 연결, v7 본인 UID 보안 규칙"
+  "purpose": "실제 학급은행 계정 학생 로그인(501xx 전용), 비회원 유지, Firebase v8 인증 규칙"
 }
