@@ -8,6 +8,7 @@ function sandbox({balance=1000,owned=false,failMirror=false}={}){
  const state={starting:balance,tx:[],receipts:[],inventory:owned?[['50154','a02','old','legacy']]:[],
   approved:[],rejected:[],commits:0,failMirror};
  const env={
+   CFG:{SSID:'test-bank-no-live-money'},
    Utilities:{formatDate:()=>'2026-12-01 23:00:00'},
    SpreadsheetApp:{flush(){}},
    Sheets:{Spreadsheets:{batchUpdate({requests}){
