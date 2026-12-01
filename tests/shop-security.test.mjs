@@ -42,7 +42,7 @@ test('shop uses server-approved inventory and never lets clients choose price or
 });
 
 test('bank worker is syntax valid and batches bank debit, ownership and idempotency record atomically',()=>{
- const backend=read('bank-auth-appscript/Shop.gs');
+ const backend=read('bank-finance-appscript/PurplekitSettlement.gs');
  assert.doesNotThrow(()=>new Script(backend));
  assert.match(backend,/function shopTick\(\)/);
  assert.match(backend,/PKSHOP_PAYMENTS_ENABLED/);
@@ -56,7 +56,7 @@ test('bank worker is syntax valid and batches bank debit, ownership and idempote
 });
 
 test('all shop product assets resolve from the existing 20 PNG characters',()=>{
- const backend=read('bank-auth-appscript/Shop.gs');
+ const backend=read('bank-finance-appscript/PurplekitSettlement.gs');
  const assets=read('js/avatars.js');
  for(let i=1;i<=20;i++){
   const id='a'+String(i).padStart(2,'0');
