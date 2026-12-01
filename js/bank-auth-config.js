@@ -1,4 +1,3 @@
-// This is a public endpoint URL ONLY. Never include a service-account private key.
-// After deploying the standalone bank-auth-appscript web app, place its /exec URL here.
-// Blank by design: the bank option remains disabled until teacher setup is complete.
-export const bankAuthUrl='';
+// Public Apps Script web app URL only. Never put Firebase private keys or bank passwords here.
+// Requires v8 Firebase RTDB rules + server-side Apps Script service-account setup.
+export const bankAuthUrl='https://script.google.com/macros/s/AKfycbzs_KukRiSbIqvGiY8B7nurnFugLs7ySBkV9JAlAjnBUb7fRqXGr2AzrxqcFreMQUs/exec';
