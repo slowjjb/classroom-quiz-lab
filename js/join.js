@@ -182,9 +182,16 @@ async function joinRoom(automatic=false){
     feedback('방과 이름 중복을 확인하고 있습니다…');
     await setPersistence(auth,browserLocalPersistence);
     if(auth.currentUser&&!auth.currentUser.isAnonymous){
-      if(!auth.currentUser.providerData?.some(p=>p.providerId==='google.com'))throw new Error('지원되지 않는 로그인 방식입니다. 로그인 방법을 다시 선택해 주세요.');
-      try{await get(ref(db,'v7/googleStudentCheck'));}
-      catch{throw new Error('학생 Google 로그인을 이용하려면 선생님이 v7 Firebase 보안 규칙을 게시해야 합니다. 비회원으로 이용하려면 로그인 선택 화면으로 돌아가 주세요.');}
+      const claims=await auth.currentUser.getIdTokenResult();
+      const isBank=claims.signInProvider==='custom'&&claims.claims.bankStudent===true
+        && auth.currentUser.uid==='bank-'+claims.claims.bankAccountId;
+      if(isBank){
+        try{await get(ref(db,'v8/bankStudentCheck'));}
+        catch{throw new Error('학급은행 학생 로그인을 이용하려면 선생님이 v8 Firebase 통합 규칙을 게시해야 합니다.');}
+      }else if(auth.currentUser.providerData?.some(p=>p.providerId==='google.com')){
+        try{await get(ref(db,'v7/googleStudentCheck'));}
+        catch{throw new Error('학생 Google 계정은 이 방에서 허용되지 않습니다. 로그인 방식을 다시 선택해 주세요.');}
+      }else throw new Error('지원되지 않는 로그인 방식입니다. 로그인 방법을 다시 선택해 주세요.');
     }
     const user=auth.currentUser||(await signInAnonymously(auth)).user;
     const metaSnap=await get(ref(db,`v2/rooms/${code}/meta`));
