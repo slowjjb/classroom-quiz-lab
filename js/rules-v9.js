@@ -13,7 +13,7 @@ export function makeRulesV9(teacherUid){
    equipped:{"$uid":{
      '.read':"auth != null",
      '.write':bank+" && auth.uid === $uid && newData.exists() && newData.child('avatarId').isString() && root.child('v9/shop/owned/' + $uid + '/' + newData.child('avatarId').val()).val() === true",
-     '.validate':"newData.hasChildren(['avatarId']) && newData.numChildren() === 1",
+     '.validate':"newData.hasChildren(['avatarId'])",
      avatarId:{'.validate':"newData.isString() && newData.val().matches(/^a(0[1-9]|1[0-9]|20)$/)"},
      '$other':{'.validate':false}
    }},
@@ -21,7 +21,7 @@ export function makeRulesV9(teacherUid){
      '.read':bank+" && auth.uid === $uid",
      "$req":{
        '.write':bank+" && auth.uid === $uid && !data.exists() && root.child('v9/shop/enabled').val() === true",
-       '.validate':"newData.hasChildren(['itemId','createdAt']) && newData.numChildren() === 2",
+       '.validate':"newData.hasChildren(['itemId','createdAt'])",
        itemId:{'.validate':"newData.isString() && newData.val().matches(/^a(0[1-9]|1[0-9]|20)$/)"},
        createdAt:{'.validate':"newData.isNumber() && newData.val() >= now - 120000 && newData.val() <= now + 120000"},
        '$other':{'.validate':false}
