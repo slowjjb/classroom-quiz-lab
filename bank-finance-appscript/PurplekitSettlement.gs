@@ -156,7 +156,7 @@ function shopApprove_(uid,reqId,itemId,price,txId,studentId){
 function shopReject_(uid,reqId,reason){
   shopDb_('v9/shop/requests/'+uid+'/'+reqId,'patch',{status:'rejected',reason:String(reason).slice(0,90),processedAt:Date.now()});
 }
-function shopPurchase_(uid,reqId,itemId){
+function shopPurchase_(uid,reqId,itemId,remainingByStudent){
   const studentId=uid.slice(5),item=shopCatalog_()[itemId];
   if(!item||!Number.isSafeInteger(item.price)||item.price<=0||item.price>PKSHOP.MAX_PRICE){shopReject_(uid,reqId,'판매하지 않는 상품입니다.');return;}
   const student=shopAccount_(studentId),store=shopAccount_(PKSHOP.MERCHANT);
@@ -171,7 +171,10 @@ function shopPurchase_(uid,reqId,itemId){
   }
   const ownerSh=shopOwnSheet_(false),owned=shopRows_(ownerSh,4).some(r=>String(r[0])===studentId&&String(r[1])===itemId);
   if(owned){shopReject_(uid,reqId,'이미 보유하고 있는 상품입니다.');return;}
-  if(!Number.isSafeInteger(student.balance)||student.balance<item.price){
+  // Guard multiple purchases in one trigger run even if formula recalculation lags.
+  const observed=remainingByStudent&&Object.prototype.hasOwnProperty.call(remainingByStudent,studentId)
+    ? Math.min(student.balance,remainingByStudent[studentId]):student.balance;
+  if(!Number.isSafeInteger(observed)||observed<item.price){
     shopReject_(uid,reqId,'학급은행 잔액이 부족합니다.');return;
   }
   const ts=Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm:ss');
@@ -191,6 +194,7 @@ function shopPurchase_(uid,reqId,itemId){
   // commit together. Request key prevents double charge during retries.
   SpreadsheetApp.flush();
   Sheets.Spreadsheets.batchUpdate({requests},PKSHOP.SSID);
+  if(remainingByStudent)remainingByStudent[studentId]=observed-item.price;
   SpreadsheetApp.flush();
   shopApprove_(uid,reqId,itemId,item.price,txId,studentId);
 }
@@ -201,13 +205,14 @@ function shopTick(){
     if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')!=='true')return;
     if(shopDb_('v9/shop/enabled','get')!==true)return;
     const all=shopDb_('v9/shop/requests','get')||{};let count=0;
+    const remainingByStudent=Object.create(null);
     for(const [uid,requests] of Object.entries(all)){
       if(!/^bank-501\d{2}$/.test(uid))continue;
       for(const [requestId,request] of Object.entries(requests||{})){
         if(count>=PKSHOP.MAX_BATCH)break;
         if(!/^[A-Za-z0-9_-]{12,40}$/.test(requestId)||request.status)continue;
         const itemId=String(request.itemId||'');count++;
-        try{shopPurchase_(uid,requestId,itemId);}
+        try{shopPurchase_(uid,requestId,itemId,remainingByStudent);}
         catch(error){console.error('퍼플킷 구매 처리 재시도 필요',uid,requestId,String(error.message||error));}
       }
       if(count>=PKSHOP.MAX_BATCH)break;
