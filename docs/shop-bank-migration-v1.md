@@ -14,6 +14,7 @@
 - bank-finance-appscript/PurplekitSettlement.gs: 서버 구매 워커, 1분 주기, 기본 결제 비활성화
 - js/join.js / join.html: 구매한 캐릭터 장착 적용 (shop enabled 일 때만)
 - tests/shop-security.test.mjs: 코드·규칙·구매 경계 테스트
+- tests/shop-finance-concurrency.test.mjs: 같은 요청 재시도·장애 후 복구·동일 계정 연속 구매(잔액 부족) 모의 테스트
 
 ## 신규 시트 (shopPrepare 한 번 실행 시 생성)
 - 퍼플킷보유: studentId / itemId / acquiredAt / txId
@@ -28,13 +29,14 @@
 
 ## 적용 순서 (실거래 전에는 실행하지 말 것)
 1. 기존 Apps Script 운영 배포와 학급은행 시트를 백업
-2. **기존 학급은행 Apps Script 프로젝트**에 PurplekitSettlement.gs 새 파일 추가 (기존 Code.gs/Index.html은 그대로, 운영 배포 갱신은 하지 않음)
+2. **기존 학급은행 Apps Script 프로젝트**에 PurplekitSettlement.gs 새 파일 추가 (기존 Code.gs/Index.html은 그대로, 운영 배포 갱신은 하지 않음). 기존 은행 편집기 코드와 실제 웹앱 배포 버전이 다를 수 있으므로, 파일 추가만으로 웹앱을 재배포하지 마세요.
 3. 기존 학급은행 프로젝트의 스크립트 속성에 Firebase 서비스 계정 EMAIL/PRIVATE_KEY를 **로컬에서만 안전하게 등록**하고 서비스(+)에서 Google Sheets API v4 추가
-4. shopPrepare() 수동 실행: 추가 시트와 Firebase 카탈로그 및 무료 기본 캐릭터 준비, 결제 자동 OFF, 원장 차감 없음
-5. Firebase RTDB v8 현재 규칙을 백업하고 v9 규칙을 게시·권한 검사
-6. shopVerifyBackend() 읽기 전용 점검, 서로 다른 학생 계정/권한/중복 구매/부족 잔액 시나리오 검증
-7. 가격·기존 구매기록 정책과 동시 금융거래 보호가 확정된 후에만 명시적으로 shopEnablePayments()를 수동 실행
-8. 비상 중지는 shopDisablePayments(); 기존 거래내역은 삭제하지 않음
+4. 먼저 **shopReadOnlyAudit()만 실행**해 기존 은행·상점 데이터 개수와 설정 상태를 점검합니다. 이 함수는 시트를 읽기만 하며 기록을 수정하지 않습니다.
+5. 감사 결과 확인 후 shopPrepare() 수동 실행: 추가 시트와 Firebase 카탈로그 및 무료 기본 캐릭터 준비, 결제 자동 OFF, 원장 차감 없음
+6. Firebase RTDB v8 현재 규칙을 백업하고 v9 규칙을 게시·권한 검사
+7. shopVerifyBackend() 읽기 전용 점검, 서로 다른 학생 계정/권한/중복 구매/부족 잔액 시나리오 검증
+8. 가격·기존 구매기록 정책과 동시 금융거래 보호가 확정된 후에만 명시적으로 shopEnablePayments()를 수동 실행
+9. 비상 중지는 shopDisablePayments(); 기존 거래내역은 삭제하지 않음
 
 ## 가격 및 기존 유료 아이템
 - v1 가격은 **임시 제안**: a01 무료, 나머지 a02~a20 200~500 학급은행 화폐. 실제 적용 전 교사 검토 필요
@@ -42,3 +44,8 @@
 - 기존 학급은행 상점에 H02 등 구매·장착 이력이 존재합니다. 신규 캐릭터 a02와 같은 상품이 아니므로 자동 이전하지 않습니다.
 - Piskel 머리·옷·신발·배경, 학생 제작자 10원 보상과 교사 작품 승인은 다음 단계 개발 대상으로 유지합니다.
 - 금융 전용 학급은행 Code.gs/Index.html 정리본은 별도 파일로 제공하며 실제 운영 은행의 코드를 자동 삭제하지 않았습니다.
+## 2026-12-01 원본 학급은행 시트 점검 결과 (읽기 전용)
+- 구 캐릭터 상품 82건, 구매·보유 기록 1건, 장착 기록 2건, 구 아바타 구매 원장 거래 1건
+- 구 상점 기록은 자동 이전/환불/삭제하지 않음. 새로운 퍼플킷 캐릭터 상품은 기존 Piskel 헤어·배경과 유형이 다름
+- 예전 퍼플킷 캐릭터 20종은 원래 무료 선택 가능했으므로 임시 가격(200~500원)을 학생에게 실제 청구하기 전 별도 정책 결정 필요
+- 동일 학생의 여러 구매가 1회 트리거에 들어오면 `remainingByStudent`로 차감 예약을 계산해 거래원장 잔액 수식 갱신 지연에 의한 초과 지출을 방지
