@@ -256,7 +256,10 @@ else{
         // Prefill from the successfully authenticated bank label, not from a prior
         // guest's browser-local nickname. The user can freely edit this field.
         const verifiedName=getBankStudentName(sessionStorage,user?.uid);
-        if(verifiedName)$('join-name').value=verifiedName;
+        if(verifiedName){
+          $('join-name').value=verifiedName;
+          $('join-name-hint').textContent='학급은행 이름이 자동 입력되었습니다. 원하는 별명으로 수정할 수 있습니다.';
+        }
         onlineStatus('참여 코드를 입력해 주세요.');
       }
     }
