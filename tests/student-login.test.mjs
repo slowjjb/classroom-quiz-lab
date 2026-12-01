@@ -8,7 +8,8 @@ const rules=JSON.parse(read('database.rules.json')).rules;
 test('v8 generator reproduces the checked-in Firebase rules without weakening v0-v7',()=>{
  const uid=rules.v2.versionCheck['.read'].match(/auth\.uid === '([A-Za-z0-9_-]+)'/)?.[1];
  assert.ok(uid);
- assert.deepEqual(JSON.parse(makeRulesV8(uid)),{rules});
+ const {v9:stagedShop,...throughV8}=rules;
+ assert.deepEqual(JSON.parse(makeRulesV8(uid)),{rules:throughV8});
 });
 
 test('bank custom users must have verified claims and matching UID',()=>{
