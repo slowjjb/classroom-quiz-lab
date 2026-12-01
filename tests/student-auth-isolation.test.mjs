@@ -48,7 +48,9 @@ test('bank login sends only name for display and persists after Firebase custom 
 test('prefill does not override reconnection or prevent editable nicknames',()=>{
  const join=read('js/join.js');
  assert.match(join,/const verifiedName=getBankStudentName\(sessionStorage,user\?\.uid\)/);
- assert.match(join,/if\(verifiedName\)\$\('join-name'\)\.value=verifiedName/);
+ assert.match(join,/if\(verifiedName\)\{/);
+ assert.match(join,/\$\('join-name'\)\.value=verifiedName/);
+ assert.match(join,/원하는 별명으로 수정할 수 있습니다/);
  assert.match(join,/if\(info\?\.code&&info\?\.name\)/);
  assert.ok(join.indexOf('if(info?.code&&info?.name)') < join.indexOf('const verifiedName=getBankStudentName'));
  assert.match(join,/const requestedName=normalizeName\(inputName\)/);
