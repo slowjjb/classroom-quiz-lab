@@ -242,3 +242,46 @@ function shopDisablePayments(){
   PropertiesService.getScriptProperties().setProperty('PKSHOP_PAYMENTS_ENABLED','false');
   return '새 구매 요청 접수를 중지했습니다.';
 }
+
+
+/**
+ * Read-only migration/financial preflight for the teacher.
+ * Does not call Firebase, create a sheet, write a transaction or enable a trigger.
+ * Returns aggregate counts only; never returns student names/passwords or balances.
+ */
+function shopReadOnlyAudit(){
+  const ss=shopSS_();
+  const summary={bankSpreadsheetFound:true,finance:{
+    ledgerSheet:false,studentAccounts:0,storeAccountValid:false
+  },legacy:{catalogItems:0,ownershipRecords:0,equipmentRecords:0,oldPurchaseTransactions:0},
+    newStore:{ownedSheetExists:!!ss.getSheetByName(PKSHOP.OWN),
+      receiptSheetExists:!!ss.getSheetByName(PKSHOP.RECEIPTS)},
+    paymentsEnabled:PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')==='true'};
+  const accountSheet=ss.getSheetByName(PKSHOP.ACCOUNT);
+  if(!accountSheet)throw Error('계좌 시트를 찾을 수 없습니다.');
+  const accounts=accountSheet.getLastRow()>1?accountSheet.getRange(2,1,accountSheet.getLastRow()-1,8).getValues():[];
+  summary.finance.studentAccounts=accounts.filter(r=>/^501\d{2}$/.test(String(r[0]))&&String(r[6]).toUpperCase()==='ACTIVE'&&String(r[7]).toUpperCase()==='STUDENT').length;
+  const store=accounts.find(r=>String(r[0])===PKSHOP.MERCHANT);
+  summary.finance.storeAccountValid=!!store&&String(store[6]).toUpperCase()==='ACTIVE'&&String(store[7]).toUpperCase()==='MASTER';
+  for(const [name,key] of [
+    ['캐릭터아이템','catalogItems'],
+    ['캐릭터보유','ownershipRecords'],
+    ['캐릭터장착','equipmentRecords']
+  ]){
+    const sh=ss.getSheetByName(name);
+    if(!sh||sh.getLastRow()<2)continue;
+    const rows=sh.getRange(2,1,sh.getLastRow()-1,1).getValues();
+    summary.legacy[key]=rows.filter(r=>String(r[0]||'').trim()!=='').length;
+  }
+  const tx=ss.getSheetByName(PKSHOP.TX);
+  summary.finance.ledgerSheet=!!tx;
+  if(tx&&tx.getLastRow()>1){
+    const columns=tx.getRange(1,1,1,tx.getLastColumn()).getDisplayValues()[0];
+    const purposeColumn=columns.indexOf('거래목적')+1,referenceColumn=columns.indexOf('참조거래ID')+1;
+    if(!purposeColumn||!referenceColumn)throw Error('기존 원장의 필수 열을 찾지 못했습니다.');
+    const purposes=tx.getRange(2,purposeColumn,tx.getLastRow()-1,1).getDisplayValues();
+    const refs=tx.getRange(2,referenceColumn,tx.getLastRow()-1,1).getDisplayValues();
+    for(let i=0;i<purposes.length;i++)if(/아바타구매|캐릭터구매/.test(String(purposes[i][0]))||/^AV11-/.test(String(refs[i][0])))summary.legacy.oldPurchaseTransactions++;
+  }
+  return summary;
+}
