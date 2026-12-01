@@ -32,3 +32,5 @@ jobs:
       - name: Run core scoring, question sequence and regression tests
         run: |
           node --test tests/phase1-stability.test.mjs tests/phase2-usability.test.mjs tests/phase2-ui-consistency.test.mjs tests/test-gold-unlimited.mjs tests/racing-game.test.mjs tests/phase2-layout.test.mjs tests/phase2-music.test.mjs tests/phase2-layout-audio.test.mjs tests/student-login.test.mjs
+      - name: Check published Firebase student-bank permissions without passwords
+        run: node tests/firebase-published-rules-smoke.mjs
