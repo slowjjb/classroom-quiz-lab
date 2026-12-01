@@ -40,7 +40,8 @@ $('form').addEventListener('submit',e=>{
    const url=new URL(returnUrl);
    if(code)url.searchParams.set('code',code);
    // URL fragment는 서버로 전송되지 않습니다. 퍼플킷은 수신 직후 history에서 제거합니다.
-   url.hash=new URLSearchParams({bankToken:r.token,bankState:state}).toString();
+   // The bank name is used for optional display-name prefill only, never identity verification.
+   url.hash=new URLSearchParams({bankToken:r.token,bankState:state,bankName:r.name||''}).toString();
    // 인증이 완료되면 기존 이름/비밀번호 입력 폼을 완전히 숨깁니다.
    $('form').hidden=true;
    $('intro').hidden=true;
