@@ -6,6 +6,7 @@ import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.
 import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
+import {getBankStudentName} from './bank-name-prefill.js';
 import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.28';
 import { browserLocalPersistence, setPersistence, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, get, set, remove, onValue, onDisconnect, push, serverTimestamp, runTransaction, update } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
@@ -248,8 +249,16 @@ else{
     $('student-auth-mode').textContent=user?.uid?.startsWith('bank-501')&&!user.isAnonymous?'학급은행 계정':user?.providerData?.some(p=>p.providerId==='google.com')?'Google 계정':user?.isAnonymous?'비회원':'확인 중';
     if(!active&&!joining){
       let info=null;try{info=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(_){}
-      if(info?.code&&info?.name){$('join-code').value=info.code;$('join-name').value=info.name;joinRoom(true);}
-      else onlineStatus('참여 코드를 입력해 주세요.');
+      if(info?.code&&info?.name){
+        // Existing room nickname wins during refresh/reconnection; never rename a joined UID.
+        $('join-code').value=info.code;$('join-name').value=info.name;joinRoom(true);
+      }else{
+        // Prefill from the successfully authenticated bank label, not from a prior
+        // guest's browser-local nickname. The user can freely edit this field.
+        const verifiedName=getBankStudentName(sessionStorage,user?.uid);
+        if(verifiedName)$('join-name').value=verifiedName;
+        onlineStatus('참여 코드를 입력해 주세요.');
+      }
     }
   },err=>feedback(formatError(err),'error'));
 }
