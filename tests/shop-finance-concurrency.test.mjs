@@ -103,3 +103,13 @@ test('two different purchases cannot exceed one bank balance even with stale she
  assert.match(state.rejected[0].reason,/잔액/);
  assert.equal(remaining['50154'],150);
 });
+
+test('audit is read-only and reports only aggregate legacy counts',()=>{
+ assert.match(source,/function shopReadOnlyAudit\(\)/);
+ const block=source.slice(source.indexOf('function shopReadOnlyAudit()'));
+ assert.doesNotMatch(block,/setValues|appendRow|batchUpdate|\.deleteRow|\.insertSheet|shopDb_\(/);
+ assert.match(block,/oldPurchaseTransactions/);
+ assert.match(block,/equipmentRecords/);
+ assert.match(block,/ownershipRecords/);
+ assert.doesNotMatch(block,/password:/);
+});
