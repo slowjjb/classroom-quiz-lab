@@ -10,7 +10,7 @@ const teacher=rules.v2.versionCheck['.read'].match(/auth\.uid === '([A-Za-z0-9_-
 test('v9 shop generator matches checked-in rules and keeps existing teacher permissions',()=>{
  assert.ok(teacher);
  assert.deepEqual(JSON.parse(makeRulesV9(teacher)),{rules});
- assert.match(rules.v2.rooms['$code'].meta['.write'],/auth/);
+ assert.ok(rules.v2.rooms['$code'].members['$uid'].profile['.write'].includes('auth.uid'));
 });
 
 test('buyer can only create an immutable own purchase request with backend price',()=>{
