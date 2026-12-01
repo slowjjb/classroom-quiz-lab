@@ -95,17 +95,21 @@ else{
        status('비회원 게임은 이용 가능합니다. 학급은행 로그인은 선생님이 연결 주소를 설정한 뒤 이용할 수 있습니다.');
        return;
      }
-     try{await get(ref(db,'v8/bankLoginReady'));}
-     catch{
-       if(epoch===checking)status('비회원 게임은 이용 가능합니다. 학급은행 로그인은 Firebase v8 규칙을 게시한 뒤 이용할 수 있습니다.');
-       return;
+     // The published v8/bankLoginReady gate is intentionally readable by anonymous users only.
+     // Existing Google/bank users should still be able to switch to bank sign-in.
+     if(user.isAnonymous){
+       try{await get(ref(db,'v8/bankLoginReady'));}
+       catch{
+         if(epoch===checking)status('비회원 게임은 이용 가능합니다. 학급은행 로그인은 Firebase v8 규칙을 게시한 뒤 이용할 수 있습니다.');
+         return;
+       }
      }
      if(epoch!==checking)return;
      bankReady=true;updateButtons();
      const tokenResult=await getIdTokenResult(user);
      if(epoch!==checking)return;
      status(tokenResult.signInProvider==='custom'&&tokenResult.claims.bankStudent===true
-       ?'학급은행 계정으로 로그인되어 있습니다. 다른 계정으로 다시 로그인할 수 있습니다.'
+       ?'학급은행 계정으로 로그인되어 있습니다. 다른 학생 계정으로 전환할 수 있습니다.'
        :'시작 방법을 선택해 주세요.');
    },error=>{ready=false;updateButtons();status(formatError(error),'error');});
  }
