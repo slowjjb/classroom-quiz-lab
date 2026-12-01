@@ -1,0 +1,239 @@
+/**
+ * 퍼플킷 상점 결제 워커 (기존 학급은행 금융 Apps Script 프로젝트에만 추가).
+ * 기존 학급은행 Code.gs/Index.html은 변경하지 않고 이 파일만 같은 프로젝트에 추가합니다.
+ * 최초 설정: 기존 은행 프로젝트에만 이 파일 설치, 보안키 속성 설정,
+ *            shopPrepare() [셋업, 결제 OFF] → 규칙 v9 게시 → shopVerifyBackend()
+ * 결제 활성화는 shopEnablePayments()를 수동 실행해야만 가능.
+ * Firebase 요청은 학생 Firebase Auth UID+보안 규칙으로만 작성됩니다.
+ * 서버는 가격/학생/잔액을 직접 확인하며 실제 은행 거래 원장에만 기록합니다.
+ */
+const PKSHOP={
+  SSID:CFG.SSID,TX:'거래내역',ACCOUNT:'계좌',
+  OWN:'퍼플킷보유',RECEIPTS:'퍼플킷구매기록',
+  MERCHANT:'SHOP',SERVER_ORIGIN:'https://slowjjb.github.io',
+  DB:'https://classroom-quiz-lab-default-rtdb.asia-southeast1.firebasedatabase.app',
+  MAX_BATCH:20,MAX_PRICE:5000,
+  ITEMS:[
+    ['a01','우주 탐험가',0],['a02','별빛 마법사',250],['a03','스케이트 소년',200],
+    ['a04','푸른 기사',350],['a05','그림 화가',200],['a06','숲 탐험가',300],
+    ['a07','작은 과학자',300],['a08','그림자 닌자',400],['a09','별여우',350],
+    ['a10','냥이 탐정',350],['a11','달토끼',300],['a12','판다 대장',350],
+    ['a13','눈꽃 펭귄',350],['a14','아기 드래곤',500],['a15','호랑이 용사',400],
+    ['a16','수중 친구',300],['a17','미니 로봇',450],['a18','왕관 슬라임',500],
+    ['a19','우주 외계인',450],['a20','버섯 요정',350]
+  ]
+};
+function shopCatalog_(){
+  const result={};
+  PKSHOP.ITEMS.forEach(([id,name,price])=>result[id]={id,name,category:'avatar',price});
+  return result;
+}
+function shopSS_(){
+  const ss=SpreadsheetApp.openById(PKSHOP.SSID);
+  if(ss.getId()!==PKSHOP.SSID)throw Error('학급은행 원본 연결을 확인할 수 없습니다.');
+  return ss;
+}
+function shopSheet_(name,headers,create){
+  const ss=shopSS_();let sh=ss.getSheetByName(name);
+  if(!sh&&create){sh=ss.insertSheet(name);sh.getRange(1,1,1,headers.length).setValues([headers]);}
+  if(!sh)throw Error(name+' 시트가 없습니다. shopPrepare를 먼저 실행하세요.');
+  const row=sh.getRange(1,1,1,headers.length).getDisplayValues()[0];
+  if(row.join('|')!==headers.join('|'))throw Error(name+' 시트의 열 구성을 확인해 주세요.');
+  return sh;
+}
+function shopOwnSheet_(create){
+  return shopSheet_(PKSHOP.OWN,['studentId','itemId','acquiredAt','txId'],create);
+}
+function shopReceiptSheet_(create){
+  return shopSheet_(PKSHOP.RECEIPTS,['requestKey','studentId','itemId','price','txId','createdAt'],create);
+}
+function shopRows_(sh,cols){
+  return sh.getLastRow()>1?sh.getRange(2,1,sh.getLastRow()-1,cols).getValues():[];
+}
+function shopAccount_(id){
+  const sh=shopSheet_(PKSHOP.ACCOUNT,['ID','이름','비밀번호','지출','수입','잔액','상태','권한'],false);
+  const values=shopRows_(sh,8);
+  const row=values.find(r=>String(r[0]).trim()===String(id));
+  if(!row)return null;
+  // Never return or log password from the source '계좌' sheet.
+  return {id:String(row[0]).trim(),name:String(row[1]),balance:Number(row[5]),status:String(row[6]).toUpperCase(),role:String(row[7]).toUpperCase()};
+}
+function shopTxSheet_(){
+  return shopSheet_(PKSHOP.TX,['기록시간','흐름','거래목적','금액','참조거래ID','출금ID','출금명','입금ID','입금명','직업','메모'],false);
+}
+function shopB64_(value){
+  return Utilities.base64EncodeWebSafe(value,Utilities.Charset.UTF_8).replace(/=+$/,'');
+}
+function shopOAuth_(){
+  const cache=CacheService.getScriptCache(),cached=cache.get('pkshop-firebase-oauth-v1');
+  if(cached)return cached;
+  const p=PropertiesService.getScriptProperties(),email=p.getProperty('FIREBASE_SERVICE_ACCOUNT_EMAIL');
+  const key=String(p.getProperty('FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY')||'').replace(/\\n/g,'\n');
+  if(!email||!key)throw Error('Firebase 서비스 계정 스크립트 속성이 없습니다.');
+  const now=Math.floor(Date.now()/1000);
+  const header=shopB64_(JSON.stringify({alg:'RS256',typ:'JWT'}));
+  const payload=shopB64_(JSON.stringify({
+    iss:email,scope:'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email',
+    aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600
+  }));
+  const value=header+'.'+payload;
+  const jwt=value+'.'+Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(value,key)).replace(/=+$/,'');
+  const res=UrlFetchApp.fetch('https://oauth2.googleapis.com/token',{
+    method:'post',payload:{grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:jwt},muteHttpExceptions:true
+  });
+  if(res.getResponseCode()!==200)throw Error('Firebase 서버 인증 권한 확인에 실패했습니다 (HTTP '+res.getResponseCode()+')');
+  const parsed=JSON.parse(res.getContentText()),token=parsed.access_token;
+  if(!token)throw Error('Firebase 서버 액세스 토큰을 발급받지 못했습니다.');
+  cache.put('pkshop-firebase-oauth-v1',token,Math.max(120,Math.min(3000,(Number(parsed.expires_in)||3600)-120)));
+  return token;
+}
+function shopDb_(path,method,value){
+  if(!/^[A-Za-z0-9_\/-]+$/.test(path))throw Error('서버 데이터 경로가 올바르지 않습니다.');
+  const url=PKSHOP.DB+'/'+path+'.json';
+  const options={method:method||'get',headers:{Authorization:'Bearer '+shopOAuth_()},muteHttpExceptions:true};
+  if(method==='put'||method==='patch'){
+    options.contentType='application/json';options.payload=JSON.stringify(value);
+  }
+  const res=UrlFetchApp.fetch(url,options),status=res.getResponseCode();
+  if(status<200||status>=300)throw Error('Firebase 동기화 실패 ('+status+', '+path+')');
+  return JSON.parse(res.getContentText()||'null');
+}
+function shopCell_(v){
+  return {userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:String(v==null?'':v)}};
+}
+function shopAppend_(sheet,headers,obj){
+  return {appendCells:{sheetId:sheet.getSheetId(),fields:'userEnteredValue',
+    rows:[{values:headers.map(h=>shopCell_(obj[h]))}]}};
+}
+function shopGrantStarter_(uid,account,owned,ownSheet){
+  if(owned.some(r=>String(r[0])===account.id&&String(r[1])==='a01'))return false;
+  ownSheet.appendRow([account.id,'a01',Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm:ss'),'PKSTART']);
+  return true;
+}
+/** One-time safe initialization: no currency is charged and purchases remain disabled. */
+function shopPrepare(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    shopTxSheet_();shopOwnSheet_(true);shopReceiptSheet_(true);
+    const sh=shopOwnSheet_(false);
+    let owned=shopRows_(sh,4);
+    const accounts=shopRows_(shopSheet_(PKSHOP.ACCOUNT,['ID','이름','비밀번호','지출','수입','잔액','상태','권한'],false),8);
+    for(const r of accounts){
+      const a={id:String(r[0]),name:String(r[1]),balance:Number(r[5]),status:String(r[6]).toUpperCase(),role:String(r[7]).toUpperCase()};
+      if(!/^501\d{2}$/.test(a.id)||a.role!=='STUDENT'||a.status!=='ACTIVE')continue;
+      if(shopGrantStarter_('bank-'+a.id,a,owned,sh))owned.push([a.id,'a01',new Date(),'PKSTART']);
+    }
+    shopDb_('v9/shop/catalog','put',shopCatalog_());
+    shopDb_('v9/shop/enabled','put',false); // fail-closed: no purchases yet
+    shopSyncBalances_();
+    shopSyncOwned_();
+    return '상점 저장소 준비 완료. 실결제는 비활성화된 상태입니다.';
+  }finally{lock.releaseLock();}
+}
+function shopSyncBalances_(){
+  const accounts=shopRows_(shopSheet_(PKSHOP.ACCOUNT,['ID','이름','비밀번호','지출','수입','잔액','상태','권한'],false),8);
+  const result={};const now=Date.now();
+  for(const r of accounts)if(/^501\d{2}$/.test(String(r[0]))&&String(r[7]).toUpperCase()==='STUDENT'&&String(r[6]).toUpperCase()==='ACTIVE'){
+    result['bank-'+r[0]]={balance:Number(r[5])||0,updatedAt:now};
+  }
+  shopDb_('v9/shop/balances','patch',result);
+}
+function shopSyncOwned_(){
+  const rows=shopRows_(shopOwnSheet_(false),4);const owned={};
+  for(const r of rows){
+    const uid='bank-'+String(r[0]),id=String(r[1]);
+    if(!/^bank-501\d{2}$/.test(uid)||!shopCatalog_()[id])continue;
+    if(!owned[uid])owned[uid]={};owned[uid][id]=true;
+  }
+  shopDb_('v9/shop/owned','patch',owned);
+}
+function shopApprove_(uid,reqId,itemId,price,txId,studentId){
+  shopDb_('v9/shop/owned/'+uid+'/'+itemId,'put',true);
+  const fresh=shopAccount_(studentId);
+  shopDb_('v9/shop/balances/'+uid,'put',{balance:fresh.balance,updatedAt:Date.now()});
+  shopDb_('v9/shop/requests/'+uid+'/'+reqId,'patch',{status:'completed',itemId,price,txId,processedAt:Date.now()});
+}
+function shopReject_(uid,reqId,reason){
+  shopDb_('v9/shop/requests/'+uid+'/'+reqId,'patch',{status:'rejected',reason:String(reason).slice(0,90),processedAt:Date.now()});
+}
+function shopPurchase_(uid,reqId,itemId){
+  const studentId=uid.slice(5),item=shopCatalog_()[itemId];
+  if(!item||!Number.isSafeInteger(item.price)||item.price<=0||item.price>PKSHOP.MAX_PRICE){shopReject_(uid,reqId,'판매하지 않는 상품입니다.');return;}
+  const student=shopAccount_(studentId),store=shopAccount_(PKSHOP.MERCHANT);
+  if(!student||student.status!=='ACTIVE'||student.role!=='STUDENT'||!store||store.status!=='ACTIVE'||store.role!=='MASTER'){
+    shopReject_(uid,reqId,'활성 학생 계정 또는 상점 계정이 아닙니다.');return;
+  }
+  const key=uid+':'+reqId,receiptSh=shopReceiptSheet_(false);
+  const receipt=shopRows_(receiptSh,6).find(r=>String(r[0])===key);
+  if(receipt){
+    if(String(receipt[1])!==studentId||String(receipt[2])!==itemId)throw Error('중복 구매 요청 정보가 다릅니다.');
+    shopApprove_(uid,reqId,itemId,Number(receipt[3]),String(receipt[4]),studentId);return;
+  }
+  const ownerSh=shopOwnSheet_(false),owned=shopRows_(ownerSh,4).some(r=>String(r[0])===studentId&&String(r[1])===itemId);
+  if(owned){shopReject_(uid,reqId,'이미 보유하고 있는 상품입니다.');return;}
+  if(!Number.isSafeInteger(student.balance)||student.balance<item.price){
+    shopReject_(uid,reqId,'학급은행 잔액이 부족합니다.');return;
+  }
+  const ts=Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm:ss');
+  const txId='PKSHOP-'+reqId;
+  const txSh=shopTxSheet_(),txHeaders=['기록시간','흐름','거래목적','금액','참조거래ID','출금ID','출금명','입금ID','입금명','직업','메모'];
+  const tx={기록시간:ts,흐름:student.name+' → '+store.name,거래목적:'퍼플킷캐릭터구매',금액:item.price,참조거래ID:txId,
+    출금ID:studentId,출금명:student.name,입금ID:PKSHOP.MERCHANT,입금명:store.name,직업:'',메모:itemId+' '+item.name};
+  const requests=[
+    shopAppend_(txSh,txHeaders,tx),
+    shopAppend_(ownerSh,['studentId','itemId','acquiredAt','txId'],{studentId,itemId,acquiredAt:ts,txId}),
+    shopAppend_(receiptSh,['requestKey','studentId','itemId','price','txId','createdAt'],{
+      requestKey:key,studentId,itemId,price:item.price,txId,createdAt:ts
+    })
+  ];
+  if(typeof Sheets==='undefined')throw Error('고급 Google Sheets API 서비스를 추가해야 결제가 가능합니다.');
+  // One Google Sheets batch write: receipt, purchase ownership and bank debit
+  // commit together. Request key prevents double charge during retries.
+  SpreadsheetApp.flush();
+  Sheets.Spreadsheets.batchUpdate({requests},PKSHOP.SSID);
+  SpreadsheetApp.flush();
+  shopApprove_(uid,reqId,itemId,item.price,txId,studentId);
+}
+/** Time trigger worker; only processes requests when the teacher explicitly enables purchases. */
+function shopTick(){
+  const lock=LockService.getScriptLock();if(!lock.tryLock(2000))return;
+  try{
+    if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')!=='true')return;
+    if(shopDb_('v9/shop/enabled','get')!==true)return;
+    const all=shopDb_('v9/shop/requests','get')||{};let count=0;
+    for(const [uid,requests] of Object.entries(all)){
+      if(!/^bank-501\d{2}$/.test(uid))continue;
+      for(const [requestId,request] of Object.entries(requests||{})){
+        if(count>=PKSHOP.MAX_BATCH)break;
+        if(!/^[A-Za-z0-9_-]{12,40}$/.test(requestId)||request.status)continue;
+        const itemId=String(request.itemId||'');count++;
+        try{shopPurchase_(uid,requestId,itemId);}
+        catch(error){console.error('퍼플킷 구매 처리 재시도 필요',uid,requestId,String(error.message||error));}
+      }
+      if(count>=PKSHOP.MAX_BATCH)break;
+    }
+    shopSyncBalances_();
+  }finally{lock.releaseLock();}
+}
+/** Read-only diagnostics: no currency writes and no shop activation. */
+function shopVerifyBackend(){
+  const ss=shopSS_();shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
+  const enabled=shopDb_('v9/shop/enabled','get');
+  return {spreadsheet:ss.getName(),enabled,catalogCount:Object.keys(shopCatalog_()).length,
+    shopAccountActive:shopAccount_(PKSHOP.MERCHANT)?.status==='ACTIVE'};
+}
+/** Run only after separate buyer-side tests and teacher confirmation. */
+function shopEnablePayments(){
+  shopVerifyBackend();
+  if(typeof Sheets==='undefined')throw Error('고급 Google Sheets API가 추가되지 않았습니다.');
+  PropertiesService.getScriptProperties().setProperty('PKSHOP_PAYMENTS_ENABLED','true');
+  shopDb_('v9/shop/enabled','put',true);
+  const current=ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='shopTick');
+  if(!current)ScriptApp.newTrigger('shopTick').timeBased().everyMinutes(1).create();
+  return '퍼플킷 구매를 활성화했습니다. 1분 간격 처리이며, 작업 알림/실행 기록을 주기적으로 확인하세요.';
+}
+function shopDisablePayments(){
+  shopDb_('v9/shop/enabled','put',false);
+  PropertiesService.getScriptProperties().setProperty('PKSHOP_PAYMENTS_ENABLED','false');
+  return '새 구매 요청 접수를 중지했습니다.';
+}
