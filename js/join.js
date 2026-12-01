@@ -206,6 +206,7 @@ async function joinRoom(automatic=false){
       try{
         const on=await get(ref(db,'v9/shop/enabled'));
         if(on.val()===true){
+          bankShopActive=true;
           const [equipped,owned]=await Promise.all([
             get(ref(db,'v9/shop/equipped/'+user.uid)),
             get(ref(db,'v9/shop/owned/'+user.uid))
