@@ -67,3 +67,20 @@ test('bank bridge uses an HTTPS deployed Apps Script /exec endpoint only',()=>{
  assert.match(config,/export const bankAuthUrl='https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec';/);
  assert.doesNotMatch(config,/PRIVATE KEY|private_key|admin001|admin002/);
 });
+
+test('student login permits switching from an existing Google or bank account',()=>{
+ const login=read('js/student-login.js');
+ assert.match(login,/if\(user\.isAnonymous\)\{/);
+ assert.match(login,/bankReady=true;updateButtons\(\)/);
+ assert.match(read('js/join.js'),/학급은행 계정/);
+});
+
+test('release version, public UI and imported modules advance together',()=>{
+ const version=JSON.parse(read('version.json'));
+ assert.equal(version.build,624);
+ assert.equal(version.version,'6.0.0-alpha.28');
+ for(const path of ['login.html','index.html','rooms.html','join.html','js/version.js','js/version-guard.js']){
+   assert.match(read(path),/6\.0\.0-alpha\.28/);
+ }
+ assert.match(read('index.html'),/학급은행 계정으로/);
+});
