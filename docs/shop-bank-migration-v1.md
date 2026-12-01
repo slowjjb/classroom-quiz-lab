@@ -5,13 +5,13 @@
 ## 담당 시스템
 - 학급은행: 잔액, 입출금, 거래 원장
 - 퍼플킷: 상품 목록, 구매 요청, 보관함, 캐릭터 장착, 실시간 상태
-- 별도 인증 Apps Script: 실제 시트의 계좌 확인, 구매 요청 처리, Firebase 데이터 미러링
+- 기존 학급은행 Apps Script 프로젝트: 같은 ScriptLock을 사용해 잔액 확인/구매 처리/Firebase 미러링
 - 게임 성적을 학급은행 화폐로 바꾸거나 적립하지 않습니다.
 
 ## 코드
 - shop.html / shop.css / js/shop.js: 상점 및 보관함 화면과 구매 요청
 - js/rules-v9.js / database.rules.json: 학생 본인 요청만 생성, 잔액·보유 데이터 서버 전용
-- bank-auth-appscript/Shop.gs: 서버 구매 워커, 1분 주기, 기본 결제 비활성화
+- bank-finance-appscript/PurplekitSettlement.gs: 서버 구매 워커, 1분 주기, 기본 결제 비활성화
 - js/join.js / join.html: 구매한 캐릭터 장착 적용 (shop enabled 일 때만)
 - tests/shop-security.test.mjs: 코드·규칙·구매 경계 테스트
 
@@ -24,12 +24,12 @@
 - 요청한 학생이 활성 STUDENT/501xx인지, 판매가가 서버 정가인지, 은행 잔액이 충분한지 서버에서 검증합니다.
 - 같은 Google Sheets 배치 업데이트로 거래원장+보유+결제영수증을 원자적으로 기록합니다.
 - 같은 requestKey에 대한 재처리는 기존 영수증을 확인해 **중복 차감하지 않습니다**. Firebase 미러링 실패는 재시도 가능한 상태로 남깁니다.
-- **주의**: 기존 은행 운영 스크립트와 별도 인증 스크립트는 LockService를 공유하지 않습니다. 동시 송금·구매 잔액 경합을 방지하기 위한 추가 직렬화 조치가 필요하므로, 그 전까지 실결제를 활성화하지 마세요.
+- **개선:** 구매 처리를 원래 은행의 Apps Script 프로젝트로 옮겨 기존 송금·임금·징수 함수와 같은 LockService.getScriptLock()을 사용합니다. 편집기 코드와 실제 운영 배포 버전의 동작을 검증하고 수동 시트 편집과 다른 결제 경로가 없는지 확인하기 전에는 실결제를 활성화하지 마세요.
 
 ## 적용 순서 (실거래 전에는 실행하지 말 것)
 1. 기존 Apps Script 운영 배포와 학급은행 시트를 백업
-2. 기존 독립 인증 Apps Script 프로젝트에 Shop.gs 새 파일 추가 (기존 Code.gs/Login.html은 그대로)
-3. Apps Script 서비스(+)에서 Google Sheets API v4 추가
+2. **기존 학급은행 Apps Script 프로젝트**에 PurplekitSettlement.gs 새 파일 추가 (기존 Code.gs/Index.html은 그대로, 운영 배포 갱신은 하지 않음)
+3. 기존 학급은행 프로젝트의 스크립트 속성에 Firebase 서비스 계정 EMAIL/PRIVATE_KEY를 **로컬에서만 안전하게 등록**하고 서비스(+)에서 Google Sheets API v4 추가
 4. shopPrepare() 수동 실행: 추가 시트와 Firebase 카탈로그 및 무료 기본 캐릭터 준비, 결제 자동 OFF, 원장 차감 없음
 5. Firebase RTDB v8 현재 규칙을 백업하고 v9 규칙을 게시·권한 검사
 6. shopVerifyBackend() 읽기 전용 점검, 서로 다른 학생 계정/권한/중복 구매/부족 잔액 시나리오 검증
