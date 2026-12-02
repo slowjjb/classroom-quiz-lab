@@ -111,6 +111,27 @@ test('free legacy avatar may not be purchased and background requests require au
  await assertFails(set(ref(guest(),'v9/shop/requests/bank-50154/-N123456789012351'),{itemId:'b02',createdAt:Date.now()}));
 });
 
+test('room member background can only be an owned pastel or free default',async()=>{
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v2/rooms/123456'),{
+   meta:{state:'lobby',mode:'classic'},
+   nameClaims:{Alice:'bank-50154',Guest:'guest-test'},
+   members:{
+     'bank-50154':{profile:{name:'Alice',joinedAt:Date.now(),avatarId:'a01'}},
+     'guest-test':{profile:{name:'Guest',joinedAt:Date.now(),avatarId:'a01'}}
+   }
+ }));
+ const own=ref(bank('50154'),'v2/rooms/123456/members/bank-50154/profile');
+ await assertSucceeds(update(own,{backgroundId:'b01'}));
+ await assertSucceeds(update(own,{backgroundId:'b00'}));
+ await assertFails(update(own,{backgroundId:'b02'}));
+ await assertFails(update(own,{backgroundId:'b08'}));
+ const other=ref(bank('50155'),'v2/rooms/123456/members/bank-50154/profile');
+ await assertFails(update(other,{backgroundId:'b01'}));
+ const anon=ref(guest(),'v2/rooms/123456/members/guest-test/profile');
+ await assertSucceeds(update(anon,{backgroundId:'b00'}));
+ await assertFails(update(anon,{backgroundId:'b01'}));
+});
+
 test('existing bank custom-token login probe remains accessible, but other providers cannot impersonate',async()=>{
  await assertSucceeds(get(ref(bank('50154'),'v8/bankStudentCheck')));
  await assertFails(get(ref(google(),'v8/bankStudentCheck')));
