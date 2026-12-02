@@ -77,3 +77,42 @@ test('home presents three entries in a row and login keeps both student methods'
  assert.match(login,/student-guest-start/);
  assert.match(login,/student-bank-start/);
 });
+
+test('new student onboarding sync mirrors bank balances and all 20 starter characters without a debit',()=>{
+ const {ctx,data}=fixture(),calls=[];
+ ctx.PropertiesService={getScriptProperties:()=>({getProperty:()=>null})};
+ ctx.LockService={getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})};
+ ctx.shopDb_=(path,method,value)=>{
+  if(path==='v9/shop/enabled'&&method==='get')return false;
+  calls.push({path,method,value});
+ };
+ const result=ctx.shopSyncNewBankStudents();
+ assert.equal(result.activeStudentAccounts,2);
+ assert.equal(result.freeAvatarGrants,38);
+ assert.equal(result.freeAvatarsPerStudent,20);
+ assert.equal(result.paymentsEnabled,false);
+ assert.equal(data.filter(r=>r[0]==='50154').length,20);
+ assert.equal(data.filter(r=>r[0]==='50155').length,20);
+ assert.equal(data.some(r=>r[1].startsWith('b')),false);
+ assert.deepEqual(calls.map(c=>c.path),['v9/shop/owned','v9/shop/balances']);
+ assert.equal(calls[1].value['bank-50154'].balance,800);
+ assert.equal(calls[1].value['bank-50155'].balance,900);
+ assert.equal(ctx.shopSyncNewBankStudents().freeAvatarGrants,0);
+ assert.equal(calls.filter(c=>c.path==='v9/shop/balances').length,2);
+});
+test('manual onboarding sync fails closed if payments have already been enabled',()=>{
+ const {ctx,data}=fixture();
+ ctx.PropertiesService={getScriptProperties:()=>({getProperty:()=>null})};
+ ctx.LockService={getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})};
+ ctx.shopDb_=(path,method)=>path==='v9/shop/enabled'&&method==='get'?true:null;
+ assert.throws(()=>ctx.shopSyncNewBankStudents(),/구매가 OFF/);
+ assert.equal(data.length,2,'no ownership changed on rejected sync');
+});
+test('student account sync never calls the purchase or payment worker',()=>{
+ const sourceCode=read('bank-finance-appscript/PurplekitSettlement.gs');
+ const block=sourceCode.slice(sourceCode.indexOf('function shopSyncNewBankStudents()'),sourceCode.indexOf('function shopSyncBalances_()'));
+ assert.match(block,/shopGrantAllExisting_\(\)/);
+ assert.match(block,/shopSyncOwned_\(\)/);
+ assert.match(block,/shopSyncBalances_\(\)/);
+ assert.doesNotMatch(block,/shopPurchase_|shopTick\(|shopEnablePayments\(|batchUpdate|shopAppend_/);
+});
