@@ -20,12 +20,17 @@ const PKSHOP={
     ['a10','냥이 탐정',0],['a11','달토끼',0],['a12','판다 대장',0],
     ['a13','눈꽃 펭귄',0],['a14','아기 드래곤',0],['a15','호랑이 용사',0],
     ['a16','수중 친구',0],['a17','미니 로봇',0],['a18','왕관 슬라임',0],
-    ['a19','우주 외계인',0],['a20','버섯 요정',0]
+    ['a19','우주 외계인',0],['a20','버섯 요정',0],
+    // Original background is free; seven NEW flat pastel backgrounds cost 100.
+    // All money processing stays disabled until backend and Firebase authorization are released.
+    ['b00','기본 배경',0],['b01','파스텔 민트',100],['b02','파스텔 하늘',100],
+    ['b03','파스텔 복숭아',100],['b04','파스텔 라벤더',100],
+    ['b05','파스텔 버터',100],['b06','파스텔 로즈',100],['b07','파스텔 세이지',100]
   ]
 };
 function shopCatalog_(){
   const result={};
-  PKSHOP.ITEMS.forEach(([id,name,price])=>result[id]={id,name,category:'avatar',price});
+  PKSHOP.ITEMS.forEach(([id,name,price])=>result[id]={id,name,category:id.startsWith('b')?'background':'avatar',price});
   return result;
 }
 function shopSS_(){
@@ -127,7 +132,9 @@ function shopGrantAllExisting_(){
     const id=String(r[0]).trim();
     if(!/^501\d{2}$/.test(id)||String(r[6]).toUpperCase()!=='ACTIVE'||String(r[7]).toUpperCase()!=='STUDENT')continue;
     students++;
-    for(const [itemId] of PKSHOP.ITEMS){
+    for(const [itemId,,price] of PKSHOP.ITEMS){
+      // Grant ONLY the 20 legacy avatars; never auto-grant paid background stock.
+      if(!/^a(0[1-9]|1[0-9]|20)$/.test(itemId)||price!==0)continue;
       const key=id+'|'+itemId;
       if(prior.has(key))continue;
       prior.add(key);
@@ -226,7 +233,7 @@ function shopPurchase_(uid,reqId,itemId,remainingByStudent){
   const ts=Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm:ss');
   const txId='PKSHOP-'+reqId;
   const txSh=shopTxSheet_(),txHeaders=['기록시간','흐름','거래목적','금액','참조거래ID','출금ID','출금명','입금ID','입금명','직업','메모'];
-  const tx={기록시간:ts,흐름:student.name+' → '+store.name,거래목적:'퍼플킷캐릭터구매',금액:item.price,참조거래ID:txId,
+  const tx={기록시간:ts,흐름:student.name+' → '+store.name,거래목적:item.category==='background'?'퍼플킷배경구매':'퍼플킷캐릭터구매',금액:item.price,참조거래ID:txId,
     출금ID:studentId,출금명:student.name,입금ID:PKSHOP.MERCHANT,입금명:store.name,직업:'',메모:itemId+' '+item.name};
   const requests=[
     shopAppend_(txSh,txHeaders,tx),
