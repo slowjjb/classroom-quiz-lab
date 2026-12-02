@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.30",
-  "build": 626,
+  "version": "6.0.0-alpha.31",
+  "build": 627,
   "minSupportedBuild": 412,
-  "purpose": "교사용 학생 아바타 확대, 피싱 바다 축소, 레이싱 보상 연출·채점 지연 개선"
+  "purpose": "상점·보관함·무료 캐릭터 장착 미리보기(결제 OFF) 및 기존 피싱·교사 카드·레이싱 개선 유지"
 }
