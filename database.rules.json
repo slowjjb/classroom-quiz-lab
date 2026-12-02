@@ -536,7 +536,7 @@
         },
         "equipped": {
           "$uid": {
-            ".read": "auth != null",
+            ".read": "auth != null && auth.token.firebase.sign_in_provider === 'custom' && auth.token.bankStudent === true && auth.uid === 'bank-' + auth.token.bankAccountId && auth.uid === $uid",
             ".write": "auth != null && auth.token.firebase.sign_in_provider === 'custom' && auth.token.bankStudent === true && auth.uid === 'bank-' + auth.token.bankAccountId && auth.uid === $uid && newData.exists() && newData.child('avatarId').isString() && root.child('v9/shop/owned/' + $uid + '/' + newData.child('avatarId').val()).val() === true",
             ".validate": "newData.hasChildren(['avatarId'])",
             "avatarId": {
@@ -551,7 +551,7 @@
           "$uid": {
             ".read": "auth != null && auth.token.firebase.sign_in_provider === 'custom' && auth.token.bankStudent === true && auth.uid === 'bank-' + auth.token.bankAccountId && auth.uid === $uid",
             "$req": {
-              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'custom' && auth.token.bankStudent === true && auth.uid === 'bank-' + auth.token.bankAccountId && auth.uid === $uid && !data.exists() && root.child('v9/shop/enabled').val() === true",
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'custom' && auth.token.bankStudent === true && auth.uid === 'bank-' + auth.token.bankAccountId && auth.uid === $uid && $req.matches(/^[-A-Za-z0-9_]{12,40}$/) && !data.exists() && newData.exists() && root.child('v9/shop/enabled').val() === true",
               ".validate": "newData.hasChildren(['itemId','createdAt'])",
               "itemId": {
                 ".validate": "newData.isString() && newData.val().matches(/^a(0[1-9]|1[0-9]|20)$/)"
