@@ -49,3 +49,22 @@
 - 구 상점 기록은 자동 이전/환불/삭제하지 않음. 새로운 퍼플킷 캐릭터 상품은 기존 Piskel 헤어·배경과 유형이 다름
 - 예전 퍼플킷 캐릭터 20종은 원래 무료 선택 가능했으므로 임시 가격(200~500원)을 학생에게 실제 청구하기 전 별도 정책 결정 필요
 - 동일 학생의 여러 구매가 1회 트리거에 들어오면 `remainingByStudent`로 차감 예약을 계산해 거래원장 잔액 수식 갱신 지연에 의한 초과 지출을 방지
+
+
+## Firebase v9 보안 규칙 검증 및 운영 게시 — 2026-12-02
+
+- 별도 GitHub Actions 워크플로: [Firebase Shop Rules Emulator](https://github.com/slowjjb/classroom-quiz-lab/actions/workflows/shop-firebase-rules.yml).
+- 에뮬레이터 테스트 **8개 전부 통과**: 본인 잔액·보관함·장착 조회, 타 계정 접근 거절, 잔액·보유·가격·활성화 위조 거절, 구매 비활성 요청 거절, 켰을 때 1회 요청·소유권·내용 검증, v8 로그인 접근 회귀 테스트.
+- 구매가 OFF여도 **본인이 보유한 캐릭터의 장착 저장은 허용**. 기존 퍼플킷 게임의 캐릭터 제한은 `v9/shop/enabled=true`인 경우에만 새 규칙이 강제되므로 기존 게임방 사용자에게 갑작스러운 제한을 걸지 않음.
+- 사용자의 실운영 Firebase 프로젝트에는 아직 게시하지 않음. GitHub 테스트는 실운영 서버를 건드리지 않는 `demo-*` 프로젝트의 로컬 Emulator로 실행했음.
+
+### 운영 규칙 게시 절차 (반드시 백업 후)
+
+1. [Firebase Console](https://console.firebase.google.com/) → 기존 퍼플킷 프로젝트 → **Realtime Database(실시간 데이터베이스) → 규칙**을 엽니다. Firestore 규칙이 아닙니다.
+2. 현재 운영 규칙 전체를 **먼저 로컬 파일로 백업**합니다. 현재 운영 규칙과 GitHub 기준 v8 규칙에 예상치 못한 변경 사항이 없는지도 확인합니다.
+3. [검증 완료한 v9 규칙 전체](https://github.com/slowjjb/classroom-quiz-lab/blob/feature/purplekit-shop-bank-ledger-v1/database.rules.json) → `Raw`에서 전체 복사 → Realtime Database 규칙 편집기에 전체 붙여넣기합니다.
+4. 규칙 검사/게시를 진행합니다. 유효성 오류가 나면 **게시하지 않고** 이전 규칙을 유지합니다.
+5. 게시 직후 비회원 게임방 입장, 학급은행 학생 로그인·게임방 입장, 교사 로그인·게임방 조작을 확인합니다. 오류가 발생하면 2번의 기존 규칙으로 복구합니다.
+6. 이 단계에서 `v9/shop/enabled`는 반드시 `false`로 유지하고, **`shopEnablePayments()`를 실행하지 않습니다.**
+
+기존 실제 운영 규칙이 저장소의 최신 v8 스냅샷과 완전히 일치하는지는 외부에서 직접 확인하지 못했습니다. 따라서 **기존 규칙 백업·변경 확인 없이는 전체 규칙 덮어쓰기를 해서는 안 됩니다.**
