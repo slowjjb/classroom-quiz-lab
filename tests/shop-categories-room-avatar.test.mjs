@@ -70,12 +70,12 @@ test('waiting area portraits increase while preserving teacher action/name layou
  assert.match(read('js/rooms.js'),/btn\.textContent='내보내기·이름 해제'/);
 });
 
-test('release is Build 631 and no direct car/background purchases exist',()=>{
+test('release is Build 632 and no direct car/background purchases exist',()=>{
  const ver=JSON.parse(read('version.json'));
- assert.equal(ver.build,631);
- assert.equal(ver.version,'6.0.0-alpha.35');
+ assert.equal(ver.build,632);
+ assert.equal(ver.version,'6.0.0-alpha.36');
  assert.match(read('shop.html'),/캐릭터·자동차·배경 상점/);
- assert.match(read('shop.html'),/build629/);
+ assert.match(read('shop.html'),/build632/);
  const shop=read('js/shop.js');
  assert.match(shop,/const newRef=push\(ref\(db,'v9\/shop\/requests\/'\+state\.uid\)\)/);
  assert.doesNotMatch(shop,/await set\(.*car\.id/);
