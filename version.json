@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.29",
-  "build": 625,
+  "version": "6.0.0-alpha.30",
+  "build": 626,
   "minSupportedBuild": 412,
-  "purpose": "교사/학생 Firebase 로그인 세션 분리, 학급은행 학생 이름 자동 입력(별명 수정 가능)"
+  "purpose": "교사용 학생 아바타 확대, 피싱 바다 축소, 레이싱 보상 연출·채점 지연 개선"
 }

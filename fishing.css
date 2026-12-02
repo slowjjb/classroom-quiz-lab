@@ -424,3 +424,17 @@
 .fishing-focus #fishing-focus-ranking{max-height:calc(100dvh - 195px);overflow-y:auto;overscroll-behavior:contain}}
 @media(min-width:901px) and (max-height:740px){.fishing-focus .fishing-focus-columns>section{min-height:0}.fishing-focus .fishing-focus-pond{height:clamp(365px,59dvh,515px)}}
 @media(max-width:900px){.fishing-focus .fishing-focus-pond{height:clamp(330px,52dvh,510px)}}
+
+/* PurpleKit teacher focus: visibly smaller sea (~30-35% below previous height),
+   preserving readable rankings and keeping student fishing/penalties unchanged. */
+@media(min-width:901px){
+ .fishing-focus .fishing-focus-columns>section{min-height:clamp(430px,62dvh,650px)}
+ .fishing-focus .fishing-focus-pond{height:clamp(300px,45dvh,510px)}
+}
+@media(min-width:901px) and (max-height:740px){
+ .fishing-focus .fishing-focus-columns>section{min-height:0}
+ .fishing-focus .fishing-focus-pond{height:clamp(265px,42dvh,410px)}
+}
+@media(max-width:900px){
+ .fishing-focus .fishing-focus-pond{height:clamp(255px,39dvh,390px)}
+}

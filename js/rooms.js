@@ -1,11 +1,11 @@
-import {chooseReviewQuestions} from './review-set.js?v=6.0.0-alpha.29';
+import {chooseReviewQuestions} from './review-set.js?v=6.0.0-alpha.30';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, set, get, push, onValue, remove, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import { makeRulesV8 } from './rules-v8.js?v=6.0.0-alpha.29';
+import { makeRulesV8 } from './rules-v8.js?v=6.0.0-alpha.30';
 import { createAvatarImage } from './avatars.js';
-import { buildRoomDeletionUpdates,canSafelyDeleteRoom,ROOM_MODE_PREFIX } from './room-bulk-delete.js?v=6.0.0-alpha.29';
-import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,openFreshPage} from './version-guard.js?v=6.0.0-alpha.29';
+import { buildRoomDeletionUpdates,canSafelyDeleteRoom,ROOM_MODE_PREFIX } from './room-bulk-delete.js?v=6.0.0-alpha.30';
+import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,openFreshPage} from './version-guard.js?v=6.0.0-alpha.30';
 
 const $ = id => document.getElementById(id);
 const modeNames = {classic:'클래식',gold:'골드 퀘스트',fishing:'피싱 프렌지',racing:'레이싱'};
@@ -145,8 +145,8 @@ function renderMembers(record) {
   if(!online.length){const div=document.createElement('div');div.className='empty-state';div.textContent='현재 접속 중인 학생이 없습니다.';list.append(div);}
   online.forEach((item,i)=>{
     const el=document.createElement('div');el.className='student-item';
-    const num=createAvatarImage(item.avatarId,{size:'sm',decorative:true});
-    const name=document.createElement('span');name.textContent=item.name;
+    const num=createAvatarImage(item.avatarId,{size:'md',decorative:true});
+    const name=document.createElement('span');name.textContent=item.name;name.title=item.name;
     const more=document.createElement('small');more.textContent=item.sessions>1?`(${item.sessions}개 창)`:'';
     const btn=document.createElement('button');btn.type='button';btn.className='btn btn-outline btn-small';
     btn.textContent='내보내기·이름 해제';btn.disabled=memberRemovalBusy.has(item.uid);

@@ -1,3 +1,4 @@
+import {runRacingGradeBatch} from './racing-grade-batch.js';
 // Purplekit Racing v6 alpha5 — teacher-authoritative playable multiplayer.
 // Reuses existing QR rooms, Firebase identities, question sets and v6 rules.
 import {db,auth,formatError} from './firebase.js';
@@ -11,12 +12,14 @@ import {buildGoldAccuracy} from './gold-analytics.js';
 import {normalizedRacingGarage} from './racing-garage-core.js';
 import {renderRacingFinalResults,resetRacingFinalResults} from './racing-results.js?v=6.0.0-alpha.26';
 const $=id=>document.getElementById(id);
-let code='',room=null,run=null,pub=null,states={},answers={},garage=null,unsubs=[],token=0,processing=false,operation=false,attempted=new Set(),focus=false,rankingSignature='',lastRacePhase='',resultsMode='first',finalizing=false;
+let code='',room=null,run=null,pub=null,states={},answers={},garage=null,unsubs=[],token=0,processing=false,operation=false,attempted=new Set(),focus=false,rankingSignature='',lastRacePhase='',resultsMode='first',finalizing=false,winnerPending=null;
+// Firebase writes are independent across students; cap simultaneous graders.
+const RACING_PARALLEL_GRADERS=4;
 const laneRows=new Map(),sound=createRacingAudio({role:'teacher'});
 function notice(text,bad=false){const e=$('racing-play-status');if(e){e.textContent=text;e.dataset.kind=bad?'error':'success'}}
 function stop(){
  token++;unsubs.forEach(fn=>{try{fn()}catch(_){}});
- unsubs=[];code='';room=null;run=null;pub=null;states={};answers={};garage=null;processing=false;operation=false;rankingSignature='';lastRacePhase='';finalizing=false;attempted.clear();
+ unsubs=[];code='';room=null;run=null;pub=null;states={};answers={};garage=null;processing=false;operation=false;rankingSignature='';lastRacePhase='';finalizing=false;winnerPending=null;attempted.clear();
  laneRows.clear();$('racing-play-ranking').replaceChildren();sound.setPlaying(false);resetRacingFinalResults();resultsMode='first';$('racing-results-mode').value='first';
  setFocus(false);$('racing-play-controls').hidden=true;
 }
@@ -272,7 +275,7 @@ async function finish(){
   if(c!==code)throw Error('방이 변경되었습니다.');
   states=latestStates.val()||{};answers=latestAnswers.val()||{};
   await pump();
-  await publishRaceResults(c,{endRace:true});
+  await publishRaceResults(c,{endRace:true});winnerPending=null;
   notice('레이싱 종료! 학생용 정답률과 문항별 결과가 공개되었습니다.');
  }
  catch(e){notice('종료/결과 집계 오류: '+formatError(e),true)}
@@ -283,6 +286,7 @@ async function processAnswer(uid,state,submission){
  if(!c||!nonce||!submission?.value||!record?.questions?.[state.questionIndex]||!pub?.scores?.[uid])return;
  const key=uid+'/'+nonce;if(attempted.has(key))return;attempted.add(key);
  try{
+  const gradeStarted=performance.now();
   const question=record.questions[state.questionIndex],valid=Number(submission.at||0)>0
    &&Number(submission.at)<=Number(pub.endsAt||0)+200
    &&Number(submission.at)>=Number(pub.startedAt||0)-1000;
@@ -293,6 +297,7 @@ async function processAnswer(uid,state,submission){
   let score=outcome.snapshot.val();
   if(!score||score.lastAnswerNonce!==nonce)score=(await get(scoreRef)).val();
   if(!score||score.lastAnswerNonce!==nonce)throw Error('채점 결과를 저장하지 못했습니다.');
+  const scoreWrittenAt=performance.now();
   const correctAnswer=!correct?(question.type==='typing'
     ?question.options.filter(Boolean).join(' / ')
     :`${displayedGoldCorrectIndex(question,state.optionOrder)}번 · ${question.options[Number(question.correctIndex)-1]||''}`):'';
@@ -300,27 +305,46 @@ async function processAnswer(uid,state,submission){
     lastFeedback:{nonce,correct:!!correct,...(!correct?{correctAnswer}:{})}};
   // Only the submitting student and teacher can read this state.
   await runTransaction(ref(db,'v6/memberState/'+c+'/'+uid),old=>old?.nonce===nonce?next:undefined,{applyLocally:false});
+  const nextQuestionWrittenAt=performance.now();
   await update(ref(db),{['v6/privateRuns/'+c+'/answersLog/'+uid+'/'+nonce]:{
    questionIndex:Number(state.questionIndex),questionNumber:question.number,answer:String(submission.value),correct:!!correct,
    meters:Number(score.meters||0),bonus:Number(score.lastResult?.bonus||0),at:Number(submission.at||0)
   }});
-  if(Number(score.meters||0)>=Number(pub.finishMeters||20)){
-   await publishRaceResults(c,{endRace:true});
-   notice(score.name+' 학생이 결승선에 도착했습니다! 🏁');
-  }
+  const elapsed=performance.now()-gradeStarted;
+  if(elapsed>1300)console.warn('[레이싱 채점 지연]',{
+   totalMs:Math.round(elapsed),scoreMs:Math.round(scoreWrittenAt-gradeStarted),
+   nextQuestionMs:Math.round(nextQuestionWrittenAt-scoreWrittenAt),
+   logMs:Math.round(performance.now()-nextQuestionWrittenAt)
+  });
+  // Do not publish final results until every in-flight answer log is saved.
+  if(code===c&&Number(score.meters||0)>=Number(pub?.finishMeters||20)&&!winnerPending)
+   winnerPending={code:c,name:score.name};
  }catch(e){attempted.delete(key);notice('채점 처리 오류: '+formatError(e),true)}
 }
 async function pump(){
  if(processing||!code||pub?.state!=='playing'||pub?.pauseStartedAt||!run)return;
+ const roomCode=code;
  processing=true;
  try{
-  let jobs=0;
+  const pending=[];
   for(const [uid,st] of Object.entries(states)){
-   if(!code||pub?.state!=='playing'||pub?.pauseStartedAt||jobs>=50)break;
+   if(pending.length>=50)break;
    const answer=answers?.[uid]?.[st?.nonce];
    if(st?.phase!=='question'||!answer||!run.roster?.[uid])continue;
-   jobs++;await processAnswer(uid,st,answer);
+   pending.push([uid,st,answer]);
   }
+  await runRacingGradeBatch(pending,RACING_PARALLEL_GRADERS,
+   ()=>roomCode===code&&pub?.state==='playing'&&!pub?.pauseStartedAt,
+   async([uid,st,answer])=>processAnswer(uid,st,answer));
+  if(roomCode===code&&winnerPending?.code===roomCode&&pub?.state==='playing'&&!operation){
+   const winner=winnerPending;
+   await publishRaceResults(roomCode,{endRace:true});
+   winnerPending=null;
+   notice(winner.name+' 학생이 결승선에 도착했습니다! 🏁');
+  }
+ }catch(e){
+  console.warn('[레이싱 채점 일괄 처리]',e);
+  notice('레이싱 결과 정리 재시도 중: '+formatError(e),true);
  }finally{processing=false;}
 }
 function watch(c){
