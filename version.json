@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.33",
-  "build": 629,
+  "version": "6.0.0-alpha.34",
+  "build": 630,
   "minSupportedBuild": 412,
-  "purpose": "캐릭터·레이싱 탈것·배경 상점 분류와 대기실 캐릭터 확대(결제 OFF)"
+  "purpose": "교사용 대기실 카드 안 캐릭터 표시 극대화, 이름·내보내기 버튼 유지"
 }
