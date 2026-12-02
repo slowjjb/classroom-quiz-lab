@@ -2,7 +2,7 @@
 // The bank server alone decides purchase prices and appends transactions.
 import {auth,db,isConfigured,formatError} from './firebase.js';
 import {AVATARS,createAvatarImage} from './avatars.js';
-import {STARTER_CARS,BACKGROUND_PRESETS} from './shop-catalog-presets.js';
+import {STARTER_CARS,BACKGROUND_PRESETS} from './shop-catalog-presets.js?v=build632';
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {ref,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
