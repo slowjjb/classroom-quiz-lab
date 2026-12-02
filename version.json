@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.31",
-  "build": 627,
+  "version": "6.0.0-alpha.32",
+  "build": 628,
   "minSupportedBuild": 412,
-  "purpose": "상점·보관함·무료 캐릭터 장착 미리보기(결제 OFF) 및 기존 피싱·교사 카드·레이싱 개선 유지"
+  "purpose": "기존 캐릭터 20종 무상 기본소유 정책과 메인 학생·상점 카드 반응형 배치"
 }

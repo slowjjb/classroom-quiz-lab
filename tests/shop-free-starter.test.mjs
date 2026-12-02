@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createContext,runInContext} from 'node:vm';
+
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const source=read('bank-finance-appscript/PurplekitSettlement.gs');
+function fixture(){
+  const accounts=[
+    ['50154','테스트 학생1','PRIVATE',0,0,800,'ACTIVE','STUDENT'],
+    ['50155','테스트 학생2','PRIVATE',0,0,900,'ACTIVE','STUDENT'],
+    ['50156','중지 학생','PRIVATE',0,0,300,'INACTIVE','STUDENT'],
+    ['10154','기존 계좌','PRIVATE',0,0,500,'ACTIVE','STUDENT']
+  ];
+  const data=[['50154','a01','old','PKSTART'],['50154','a02','old','legacy']];
+  const writes=[];
+  const owner={getLastRow:()=>data.length+1,getRange:(row,col,len,count)=>({
+    setValues(rows){assert.equal(row,data.length+2); assert.equal(col,1);assert.equal(count,4);assert.equal(len,rows.length);data.push(...rows);writes.push(...rows)}
+  })};
+  const ctx=createContext({CFG:{SSID:'dummy-sheet'},Utilities:{formatDate:()=> '2026-12-02 16:30:00'}});
+  runInContext(source,ctx);
+  ctx.shopOwnSheet_=()=>owner;
+  ctx.shopSheet_=()=> 'accounts';
+  ctx.shopRows_=sh=>sh==='accounts'?accounts:data;
+  return {ctx,data,writes};
+}
+test('legacy 20-character catalog is permanently free',()=>{
+ const {ctx}=fixture();
+ const catalog=ctx.shopCatalog_();
+ assert.equal(Object.keys(catalog).length,20);
+ for(const item of Object.values(catalog))assert.equal(item.price,0,item.id);
+});
+test('grant all 20 avatars to active bank students without duplicating ownership',()=>{
+ const {ctx,data,writes}=fixture();
+ const result=ctx.shopGrantAllExisting_();
+ assert.equal(result.students,2);
+ assert.equal(result.avatarsPerStudent,20);
+ assert.equal(result.newOwnershipRows,38);
+ assert.equal(writes.length,38);
+ assert.equal(data.filter(row=>row[0]==='50154').length,20);
+ assert.equal(data.filter(row=>row[0]==='50155').length,20);
+ assert.equal(data.filter(row=>row[0]==='50156').length,0);
+ assert.equal(data.filter(row=>row[0]==='10154').length,0);
+ assert.equal(data.filter(row=>row[0]==='50154'&&row[1]==='a02')[0][3],'legacy');
+ assert.equal(ctx.shopGrantAllExisting_().newOwnershipRows,0);
+});
+test('grant command checks payment-disabled guards and only updates existing inventory/catalog mirror',()=>{
+ assert.match(source,/function shopGrantExistingAvatars\(\)/);
+ const grant=source.slice(source.indexOf('function shopGrantExistingAvatars()'),source.indexOf('/** One-time safe initialization'));
+ assert.match(grant,/PKSHOP_PAYMENTS_ENABLED/);
+ assert.match(grant,/shop\/enabled','get'/);
+ assert.match(grant,/shopSyncOwned_\(\)/);
+ assert.doesNotMatch(grant,/shopEnablePayments\(|shopPurchase_\(|shopTick\(|shopSyncBalances_\(|shopAppend_\(/);
+ const helper=source.slice(source.indexOf('function shopGrantAllExisting_()'),source.indexOf('function shopGrantExistingAvatars()'));
+ assert.doesNotMatch(helper,/거래내역|shopTxSheet_|shopReceiptSheet_|shopDb_/);
+});
+test('home presents three entries in a row and login keeps both student methods',()=>{
+ const index=read('index.html'),style=read('home-layout.css'),login=read('login.html');
+ assert.match(index,/class="arcade-theme home-page"/);
+ assert.match(index,/class="entry-card student-card" href="login.html"/);
+ assert.match(index,/class="entry-card shop-card" href="shop.html"/);
+ assert.match(style,/repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(style,/\.home-page \.student-card,\.home-page \.shop-card/);
+ assert.match(login,/student-guest-start/);
+ assert.match(login,/student-bank-start/);
+});

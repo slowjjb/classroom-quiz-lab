@@ -26,6 +26,8 @@ function sandbox({balance=1000,owned=false,failMirror=false,staleFormula=false}=
  runInContext(source+'\n;globalThis.__purchase=shopPurchase_;',ctx);
  // The tests replace sheet/database I/O only. The actual shopPurchase_ control
  // flow, price list, accounting guards and receipt retry logic are executed.
+ // Simulate a future premium SKU while the original 20 are permanently free.
+ ctx.shopCatalog_=()=>({a02:{id:'a02',price:250},a03:{id:'a03',price:200}});
  ctx.shopAccount_=id=>id==='50154'
    ? {id:'50154',name:'학생(테스트)',balance:staleFormula?state.starting:state.starting-state.tx.reduce((s,r)=>s+r.금액,0),role:'STUDENT',status:'ACTIVE'}
    : id==='SHOP'?{id:'SHOP',name:'상점',balance:0,role:'MASTER',status:'ACTIVE'}:null;

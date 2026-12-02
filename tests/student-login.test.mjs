@@ -80,12 +80,12 @@ test('student login permits switching from an existing Google or bank account',(
 
 test('release version, public UI and imported modules advance together',()=>{
  const version=JSON.parse(read('version.json'));
- assert.equal(version.build,627);
- assert.equal(version.version,'6.0.0-alpha.31');
+ assert.equal(version.build,628);
+ assert.equal(version.version,'6.0.0-alpha.32');
  for(const path of ['login.html','index.html','rooms.html','join.html','js/version.js','js/version-guard.js']){
-   assert.match(read(path),/6\.0\.0-alpha\.31/);
+   assert.match(read(path),/6\.0\.0-alpha\.32/);
  }
- assert.match(read('index.html'),/학급은행 계정으로/);
+ assert.match(read('index.html'),/비회원·학급은행 로그인/);
 });
 
 test('successful Apps Script bank login hides all credential inputs and shows the enter button',()=>{

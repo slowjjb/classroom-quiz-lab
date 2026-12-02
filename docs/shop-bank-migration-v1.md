@@ -68,3 +68,16 @@
 6. 이 단계에서 `v9/shop/enabled`는 반드시 `false`로 유지하고, **`shopEnablePayments()`를 실행하지 않습니다.**
 
 기존 실제 운영 규칙이 저장소의 최신 v8 스냅샷과 완전히 일치하는지는 외부에서 직접 확인하지 못했습니다. 따라서 **기존 규칙 백업·변경 확인 없이는 전체 규칙 덮어쓰기를 해서는 안 됩니다.**
+
+
+## 2026-12-02 · Build 628 기존 20종 무상 기본소유 정책 및 운영 적용 (결제 OFF)
+
+- a01~a20은 기존 퍼플킷에서 학생들이 자유롭게 선택하던 캐릭터이므로 **20종 모두 기존 이용자 기본 보유권**으로 확정합니다. 은행 화폐 가격은 **모두 0원**입니다. 미래 새 상품/스킨만 별도 유료 정책으로 설계해야 합니다.
+- GitHub Pages UI 업데이트만으로 Firebase 보유권이 지급되지는 않습니다. 보안 규칙은 학생에게 서버 기록 없는 캐릭터 장착을 허용하지 않으므로, **기존 학급은행 금융 Apps Script의 `PurplekitSettlement.gs` 파일만 Build 628 최신 소스로 교체**해야 합니다. 원래 은행 `Code.gs`, `Index.html` 및 실제 배포본을 수정하거나 재배포하지 않습니다.
+- [Build 628 서버 소스](https://github.com/slowjjb/classroom-quiz-lab/blob/main/bank-finance-appscript/PurplekitSettlement.gs) (PR이 병합되기 전에는 해당 작업 브랜치 파일 참조).
+- **실행 전:** Firebase `v9/shop/enabled=false`, 스크립트 속성 `PKSHOP_PAYMENTS_ENABLED`이 `true`가 아님을 확인. 아직 구입 활성화하지 않습니다.
+- 기존 학급은행 Apps Script 편집기에서 새 `PurplekitSettlement.gs` 저장 후 **`shopGrantExistingAvatars()`를 딱 한 번 수동 실행**합니다. 최초 실행에서 권한 승인 화면이 나올 수 있습니다. 이 함수는 `계좌`의 활성 501xx/STUDENT만 조회하고 `퍼플킷보유` 시트의 빠진 `studentId,itemId` 조합만 `PKLEGACY-FREE`로 추가합니다. 기존 행/구 아바타 시트/거래내역/잔액은 건드리지 않습니다.
+- Google Sheets 보유권 기록 후 Firebase `v9/shop/catalog`를 가격 0원의 20종으로 바꾸고 `v9/shop/owned`를 서버 권한으로 동기화합니다. 오류 시 같은 함수를 재실행해도 이미 지급된 보유권은 중복 추가하지 않습니다. **실제 완료 판정은 실행 반환 결과와 사이트 보관함 20종 표시·장착 저장 확인 후** 내려야 합니다.
+- 반환값 `{students, newOwnershipRows, avatarsPerStudent:20}`의 `newOwnershipRows`는 새로 추가된 보유 레코드 수입니다. 기존 20명에게 a01만 이미 주어진 경우 예상 추가량은 380건이지만 실 데이터에 따라 달라집니다. 금전 거래 0건이 정상입니다.
+- 금지: `shopEnablePayments()` 실행, Firebase 규칙 임의 덮어쓰기, 학생 비밀번호/서비스 개인키 채팅 전송, 원장/과거 캐릭터 기록 삭제.
+- 메인 화면은 교사 / 학생 입장(비회원·학급은행 통합 진입) / 캐릭터 상점의 3개 카드로 배치합니다. 결제는 계속 OFF입니다.
