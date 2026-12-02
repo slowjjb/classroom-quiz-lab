@@ -111,7 +111,7 @@ function renderOwnAvatar(){
 }
 function buildAvatarPicker(){
   const grid=$('avatar-grid');grid.replaceChildren();
-  for(const avatar of AVATARS){
+  for(const avatar of AVATARS.filter(item=>item.starter!==false)){
     const button=document.createElement('button');button.type='button';
     button.className='avatar-choice';button.dataset.avatarId=avatar.id;
     button.setAttribute('aria-label',`${avatar.name} 선택`);
@@ -123,7 +123,7 @@ function buildAvatarPicker(){
 }
 async function chooseAvatar(id){
   if(!active||!activeCode||!activeUser||ended||avatarSaving)return;
-  if(!AVATARS.some(avatar=>avatar.id===id))return;
+  if(!AVATARS.some(avatar=>avatar.id===id&&avatar.starter!==false))return;
   avatarSaving=true;
   const requestedCode=activeCode,requestedUid=activeUser.uid;
   $('avatar-feedback').textContent='캐릭터를 저장하고 있습니다…';
