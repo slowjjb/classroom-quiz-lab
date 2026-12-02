@@ -28,6 +28,9 @@ test('buyer can only create an immutable own purchase request with backend price
  assert.match(req['.validate'],/createdAt/);
  assert.equal(req['$other']['.validate'],false);
  assert.match(shop.equipped['$uid']['.write'],/v9\/shop\/owned/);
+ assert.match(shop.requests['$uid']['$req'].itemId['.validate'],/b0\[1-7\]/);
+ assert.match(shop.equipped['$uid'].backgroundId['.validate'],/v9\/shop\/owned/);
+ assert.match(rules.v2.rooms['$code'].members['$uid'].profile.backgroundId['.validate'],/b0\[0-7\]/);
  assert.match(rules.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'],/v9\/shop\/owned/);
 });
 
@@ -48,6 +51,7 @@ test('bank worker is syntax valid and batches bank debit, ownership and idempote
  assert.match(backend,/PKSHOP_PAYMENTS_ENABLED/);
  assert.match(backend,/function shopPrepare\(\)/);
  assert.match(backend,/function shopDisablePayments\(\)/);
+ assert.match(backend,/function shopStageBackgroundCatalog\(\)/);
  assert.match(backend,/Sheets\.Spreadsheets\.batchUpdate\(\{requests\},PKSHOP\.SSID\)/);
  assert.match(backend,/const receipt=shopRows_\(receiptSh,6\)\.find/);
  assert.match(backend,/shopApprove_\(uid,reqId,itemId,Number\(receipt\[3\]\),String\(receipt\[4\]\),studentId\)/);
@@ -78,7 +82,7 @@ test('shop login return is whitelisted and survives Apps Script return URL witho
 });
 test('shop preview equips already-owned avatar without turning payments on',()=>{
  const shop=read('js/shop.js');
- assert.match(shop,/await set\(ref\(db,'v9\/shop\/equipped\/'\+state\.uid\),\{avatarId:id\}\)/);
+ assert.ok(shop.includes('state.enabled?{avatarId:id,backgroundId:state.equipped.backgroundId'));
  const ownedBranch=shop.split('else if(owned){')[1]?.split('}else{')[0]||'';
  assert.doesNotMatch(ownedBranch,/action\.disabled/);
  assert.match(shop,/상점 구매는 현재 비활성화/);

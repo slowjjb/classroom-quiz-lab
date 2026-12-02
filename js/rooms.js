@@ -1,11 +1,12 @@
-import {chooseReviewQuestions} from './review-set.js?v=6.0.0-alpha.36';
+import {chooseReviewQuestions} from './review-set.js?v=6.0.0-alpha.37';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, set, get, push, onValue, remove, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import { makeRulesV8 } from './rules-v8.js?v=6.0.0-alpha.36';
+import { makeRulesV9 } from './rules-v9.js?v=6.0.0-alpha.37';
 import { createAvatarImage } from './avatars.js';
-import { buildRoomDeletionUpdates,canSafelyDeleteRoom,ROOM_MODE_PREFIX } from './room-bulk-delete.js?v=6.0.0-alpha.36';
-import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,openFreshPage} from './version-guard.js?v=6.0.0-alpha.36';
+import {applyCardBackground} from './shop-catalog-presets.js?v=build633';
+import { buildRoomDeletionUpdates,canSafelyDeleteRoom,ROOM_MODE_PREFIX } from './room-bulk-delete.js?v=6.0.0-alpha.37';
+import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,openFreshPage} from './version-guard.js?v=6.0.0-alpha.37';
 
 const $ = id => document.getElementById(id);
 const modeNames = {classic:'클래식',gold:'골드 퀘스트',fishing:'피싱 프렌지',racing:'레이싱'};
@@ -26,7 +27,7 @@ async function copyText(value) {
 }
 function downloadRules() {
   if (!teacher) return;
-  const b = new Blob([makeRulesV8(teacher.uid)], {type:'application/json;charset=utf-8'});
+  const b = new Blob([makeRulesV9(teacher.uid)], {type:'application/json;charset=utf-8'});
   const url = URL.createObjectURL(b); const a = document.createElement('a');
   a.href = url; a.download = 'database.rules.json'; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -131,7 +132,7 @@ async function removeRoomMember(uid,name){
 function renderMembers(record) {
   const members=record?.members||{};
   const all=Object.entries(members).filter(([,v])=>v?.profile?.name).map(([uid,value])=>({
-    uid,name:value.profile.name,at:value.profile.joinedAt||0,avatarId:value.profile.avatarId||'',
+    uid,name:value.profile.name,at:value.profile.joinedAt||0,avatarId:value.profile.avatarId||'',backgroundId:value.profile.backgroundId||'b00',
     sessions:Object.keys(value.connections||{}).length
   })).sort((a,b)=>a.at-b.at);
   const online=all.filter(x=>x.sessions>0);
@@ -145,6 +146,7 @@ function renderMembers(record) {
   if(!online.length){const div=document.createElement('div');div.className='empty-state';div.textContent='현재 접속 중인 학생이 없습니다.';list.append(div);}
   online.forEach((item,i)=>{
     const el=document.createElement('div');el.className='student-item';
+    applyCardBackground(el,item.backgroundId);
     const num=createAvatarImage(item.avatarId,{size:'md',decorative:true});
     const name=document.createElement('span');name.textContent=item.name;name.title=item.name;
     const more=document.createElement('small');more.textContent=item.sessions>1?`(${item.sessions}개 창)`:'';
@@ -408,7 +410,7 @@ else {
   $('avatar-copy-rules').addEventListener('click',async()=>{
     if(!teacher){info('avatar-rules-message','교사 Google 계정으로 로그인한 다음 다시 눌러 주세요.','error');return;}
     try{
-      const ok=await copyText(makeRulesV8(teacher.uid));
+      const ok=await copyText(makeRulesV9(teacher.uid));
       info('avatar-rules-message',ok
         ?'v7 전체 규칙을 복사했습니다. Firebase Realtime Database → 규칙에 붙여넣고 게시하세요.'
         :'자동 복사에 실패했습니다. 아래 기존 「규칙 JSON 다운로드」 기능을 이용하거나 브라우저 클립보드 권한을 확인해 주세요.',
@@ -417,8 +419,8 @@ else {
   });
   $('room-copy-rules').addEventListener('click',async()=>{
     if(!teacher)return;
-    const ok=await copyText(makeRulesV8(teacher.uid));
-    info('room-rules-status',ok?'전체 v0~v8 통합 규칙을 복사했습니다. Firebase와 GitHub에 같은 내용을 게시하세요.':'자동 복사에 실패했습니다. JSON 다운로드 버튼을 이용하세요.',ok?'success':'error');
+    const ok=await copyText(makeRulesV9(teacher.uid));
+    info('room-rules-status',ok?'전체 v0~v9 통합 규칙을 복사했습니다. Firebase와 GitHub에 같은 내용을 게시하세요.':'자동 복사에 실패했습니다. JSON 다운로드 버튼을 이용하세요.',ok?'success':'error');
   });
   $('room-download-rules').addEventListener('click',downloadRules);
   $('room-create').addEventListener('click',createRoom);

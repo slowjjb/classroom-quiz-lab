@@ -11,6 +11,7 @@ test('v8 generator reproduces the checked-in Firebase rules without weakening v0
  const {v9:stagedShop,...throughV8}=rules;
  const previous=structuredClone(throughV8);
  previous.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate']=previous.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'].split(' && (!(auth.uid.matches')[0];
+ delete previous.v2.rooms['$code'].members['$uid'].profile.backgroundId;
  assert.deepEqual(JSON.parse(makeRulesV8(uid)),{rules:previous});
 });
 
@@ -80,10 +81,10 @@ test('student login permits switching from an existing Google or bank account',(
 
 test('release version, public UI and imported modules advance together',()=>{
  const version=JSON.parse(read('version.json'));
- assert.equal(version.build,632);
- assert.equal(version.version,'6.0.0-alpha.36');
+ assert.equal(version.build,633);
+ assert.equal(version.version,'6.0.0-alpha.37');
  for(const path of ['login.html','index.html','rooms.html','join.html','js/version.js','js/version-guard.js']){
-   assert.match(read(path),/6\.0\.0-alpha\.36/);
+   assert.match(read(path),/6\.0\.0-alpha\.37/);
  }
  assert.match(read('index.html'),/비회원·학급은행 로그인/);
 });

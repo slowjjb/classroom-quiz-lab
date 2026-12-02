@@ -28,10 +28,10 @@ beforeEach(async()=>{
  await env.withSecurityRulesDisabled(async ctx=>{
   await set(ref(ctx.database(),'v9/shop'),{
    enabled:false,
-   catalog:{a01:{name:'우주 탐험가',price:0},a02:{name:'별빛 마법사',price:250}},
+   catalog:{a01:{name:'우주 탐험가',price:0},b01:{name:'파스텔 민트',category:'background',price:100},b02:{name:'파스텔 하늘',category:'background',price:100}},
    balances:{'bank-50154':{balance:500},'bank-50155':{balance:750}},
-   owned:{'bank-50154':{a01:true,a02:true},'bank-50155':{a01:true}},
-   equipped:{'bank-50154':{avatarId:'a01'}},
+   owned:{'bank-50154':{a01:true,a02:true,b01:true},'bank-50155':{a01:true}},
+   equipped:{'bank-50154':{avatarId:'a01',backgroundId:'b00'}},
   });
  });
 });
@@ -57,9 +57,9 @@ test('students cannot change bank balances, catalog, activation or ownership',as
  for(const [path,value] of [
   ['v9/shop/balances/bank-50154',{balance:999999}],
   ['v9/shop/owned/bank-50154/a03',true],
-  ['v9/shop/catalog/a02/price',0],
+  ['v9/shop/catalog/b01/price',0],
   ['v9/shop/enabled',true],
-  ['v9/shop/requests/bank-50155/-N123456789012345',{itemId:'a02',createdAt:Date.now()}],
+  ['v9/shop/requests/bank-50155/-N123456789012345',{itemId:'b01',createdAt:Date.now()}],
  ])await assertFails(set(ref(alice,path),value));
 });
 test('users may equip only owned avatars even when payments are disabled',async()=>{
@@ -68,17 +68,23 @@ test('users may equip only owned avatars even when payments are disabled',async(
  await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a03'}));
  await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',balance:123}));
  await assertFails(set(ref(alice,'v9/shop/equipped/bank-50155'),{avatarId:'a01'}));
+ // Owned background may be equipped with a known owned avatar.
+ await assertSucceeds(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b01'}));
+ await assertSucceeds(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b00'}));
+ await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b02'}));
+ await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b08'}));
+ await assertFails(set(ref(alice,'v9/shop/equipped/bank-50155'),{avatarId:'a01',backgroundId:'b01'}));
 });
 test('buyer cannot write any purchase request while the shop is disabled',async()=>{
  await assertFails(set(ref(bank('50154'),'v9/shop/requests/bank-50154/-N123456789012345'),{
-  itemId:'a02',createdAt:Date.now()
+  itemId:'b01',createdAt:Date.now()
  }));
 });
 test('shop-enabled request: only single own immutable request without client price',async()=>{
  await env.withSecurityRulesDisabled(async ctx=>
   set(ref(ctx.database(),'v9/shop/enabled'),true));
  const alice=bank('50154'),path='v9/shop/requests/bank-50154/-N123456789012345';
- await assertSucceeds(set(ref(alice,path),{itemId:'a02',createdAt:serverTimestamp()}));
+ await assertSucceeds(set(ref(alice,path),{itemId:'b02',createdAt:serverTimestamp()}));
  await assertSucceeds(get(ref(alice,path)));
  await assertFails(set(ref(alice,path),{itemId:'a02',createdAt:Date.now()}));
  await assertFails(update(ref(alice,path),{status:'completed'}));
@@ -90,15 +96,42 @@ test('reject client-selected price, extraneous keys, invalid item ID, malformed 
  const alice=bank('50154');
  const r='v9/shop/requests/bank-50154/';
  const requests=[
-  ['-N123456789012345',{itemId:'a02',createdAt:Date.now(),price:1}],
-  ['-N123456789012346',{itemId:'a03',createdAt:Date.now(),extra:'x'}],
-  ['-N123456789012347',{itemId:'../a02',createdAt:Date.now()}],
+  ['-N123456789012345',{itemId:'b02',createdAt:Date.now(),price:1}],
+  ['-N123456789012346',{itemId:'b03',createdAt:Date.now(),extra:'x'}],
+  ['-N123456789012347',{itemId:'../b02',createdAt:Date.now()}],
   ['x',{itemId:'a02',createdAt:Date.now()}],
-  ['-N123456789012348',{itemId:'a02',createdAt:Date.now()-3*60*60*1000}],
+  ['-N123456789012348',{itemId:'b02',createdAt:Date.now()-3*60*60*1000}],
  ];
  for(const [requestId,value] of requests)
   await assertFails(set(ref(alice,r+requestId),value));
 });
+test('free legacy avatar may not be purchased and background requests require authenticated owner',async()=>{
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v9/shop/enabled'),true));
+ await assertFails(set(ref(bank('50154'),'v9/shop/requests/bank-50154/-N123456789012350'),{itemId:'a02',createdAt:Date.now()}));
+ await assertFails(set(ref(guest(),'v9/shop/requests/bank-50154/-N123456789012351'),{itemId:'b02',createdAt:Date.now()}));
+});
+
+test('room member background can only be an owned pastel or free default',async()=>{
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v2/rooms/123456'),{
+   meta:{state:'lobby',mode:'classic',hostUid:JSON.parse(rules).rules.v2.versionCheck['.read'].split("auth.uid === '")[1]?.split("'")[0]},
+   nameClaims:{Alice:'bank-50154',Guest:'guest-test'},
+   members:{
+     'bank-50154':{profile:{name:'Alice',joinedAt:Date.now(),avatarId:'a01'}},
+     'guest-test':{profile:{name:'Guest',joinedAt:Date.now(),avatarId:'a01'}}
+   }
+ }));
+ const own=ref(bank('50154'),'v2/rooms/123456/members/bank-50154/profile');
+ await assertSucceeds(update(own,{backgroundId:'b01'}));
+ await assertSucceeds(update(own,{backgroundId:'b00'}));
+ await assertFails(update(own,{backgroundId:'b02'}));
+ await assertFails(update(own,{backgroundId:'b08'}));
+ const other=ref(bank('50155'),'v2/rooms/123456/members/bank-50154/profile');
+ await assertFails(update(other,{backgroundId:'b01'}));
+ const anon=ref(guest(),'v2/rooms/123456/members/guest-test/profile');
+ await assertSucceeds(update(anon,{backgroundId:'b00'}));
+ await assertFails(update(anon,{backgroundId:'b01'}));
+});
+
 test('existing bank custom-token login probe remains accessible, but other providers cannot impersonate',async()=>{
  await assertSucceeds(get(ref(bank('50154'),'v8/bankStudentCheck')));
  await assertFails(get(ref(google(),'v8/bankStudentCheck')));
