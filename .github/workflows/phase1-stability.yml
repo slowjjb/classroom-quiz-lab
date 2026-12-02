@@ -17,6 +17,7 @@ on:
       - 'tests/teacher-cards-fishing-racing-speed.test.mjs'
       - 'tests/shop-security.test.mjs'
       - 'tests/shop-finance-concurrency.test.mjs'
+      - 'tests/shop-free-starter.test.mjs'
       - '.github/workflows/phase1-stability.yml'
   pull_request:
     branches: [main]
@@ -35,6 +36,6 @@ jobs:
           for f in js/*.js; do node --check "$f"; done
       - name: Run core scoring, question sequence and regression tests
         run: |
-          node --test tests/phase1-stability.test.mjs tests/phase2-usability.test.mjs tests/phase2-ui-consistency.test.mjs tests/test-gold-unlimited.mjs tests/racing-game.test.mjs tests/phase2-layout.test.mjs tests/phase2-music.test.mjs tests/phase2-layout-audio.test.mjs tests/student-login.test.mjs tests/student-auth-isolation.test.mjs tests/teacher-cards-fishing-racing-speed.test.mjs tests/shop-security.test.mjs tests/shop-finance-concurrency.test.mjs
+          node --test tests/phase1-stability.test.mjs tests/phase2-usability.test.mjs tests/phase2-ui-consistency.test.mjs tests/test-gold-unlimited.mjs tests/racing-game.test.mjs tests/phase2-layout.test.mjs tests/phase2-music.test.mjs tests/phase2-layout-audio.test.mjs tests/student-login.test.mjs tests/student-auth-isolation.test.mjs tests/teacher-cards-fishing-racing-speed.test.mjs tests/shop-security.test.mjs tests/shop-finance-concurrency.test.mjs tests/shop-free-starter.test.mjs
       - name: Check published Firebase student-bank permissions without passwords
         run: node tests/firebase-published-rules-smoke.mjs
