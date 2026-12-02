@@ -14,13 +14,13 @@ const PKSHOP={
   DB:'https://classroom-quiz-lab-default-rtdb.asia-southeast1.firebasedatabase.app',
   MAX_BATCH:20,MAX_PRICE:5000,
   ITEMS:[
-    ['a01','우주 탐험가',0],['a02','별빛 마법사',250],['a03','스케이트 소년',200],
-    ['a04','푸른 기사',350],['a05','그림 화가',200],['a06','숲 탐험가',300],
-    ['a07','작은 과학자',300],['a08','그림자 닌자',400],['a09','별여우',350],
-    ['a10','냥이 탐정',350],['a11','달토끼',300],['a12','판다 대장',350],
-    ['a13','눈꽃 펭귄',350],['a14','아기 드래곤',500],['a15','호랑이 용사',400],
-    ['a16','수중 친구',300],['a17','미니 로봇',450],['a18','왕관 슬라임',500],
-    ['a19','우주 외계인',450],['a20','버섯 요정',350]
+    ['a01','우주 탐험가',0],['a02','별빛 마법사',0],['a03','스케이트 소년',0],
+    ['a04','푸른 기사',0],['a05','그림 화가',0],['a06','숲 탐험가',0],
+    ['a07','작은 과학자',0],['a08','그림자 닌자',0],['a09','별여우',0],
+    ['a10','냥이 탐정',0],['a11','달토끼',0],['a12','판다 대장',0],
+    ['a13','눈꽃 펭귄',0],['a14','아기 드래곤',0],['a15','호랑이 용사',0],
+    ['a16','수중 친구',0],['a17','미니 로봇',0],['a18','왕관 슬라임',0],
+    ['a19','우주 외계인',0],['a20','버섯 요정',0]
   ]
 };
 function shopCatalog_(){
@@ -110,6 +110,51 @@ function shopGrantStarter_(uid,account,owned,ownSheet){
   ownSheet.appendRow([account.id,'a01',Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm:ss'),'PKSTART']);
   return true;
 }
+/**
+ * Backward-compatible entitlement grant for the 20 avatars that were already free
+ * before the store was introduced. No banking ledger, receipt, or balance writes.
+ * Re-running only appends missing (studentId,itemId) pairs.
+ */
+function shopGrantAllExisting_(){
+  const ownerSh=shopOwnSheet_(false);
+  const accountSh=shopSheet_(PKSHOP.ACCOUNT,['ID','이름','비밀번호','지출','수입','잔액','상태','권한'],false);
+  const accounts=shopRows_(accountSh,8);
+  const prior=new Set(shopRows_(ownerSh,4).map(r=>String(r[0]).trim()+'|'+String(r[1]).trim()));
+  const now=Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm:ss');
+  const added=[];
+  let students=0;
+  for(const r of accounts){
+    const id=String(r[0]).trim();
+    if(!/^501\d{2}$/.test(id)||String(r[6]).toUpperCase()!=='ACTIVE'||String(r[7]).toUpperCase()!=='STUDENT')continue;
+    students++;
+    for(const [itemId] of PKSHOP.ITEMS){
+      const key=id+'|'+itemId;
+      if(prior.has(key))continue;
+      prior.add(key);
+      added.push([id,itemId,now,'PKLEGACY-FREE']);
+    }
+  }
+  if(added.length)ownerSh.getRange(ownerSh.getLastRow()+1,1,added.length,4).setValues(added);
+  return {students,newOwnershipRows:added.length,avatarsPerStudent:PKSHOP.ITEMS.length};
+}
+/**
+ * Run manually in the ORIGINAL bank finance Apps Script project, after updating
+ * PurplekitSettlement.gs. Safe to retry. Never enables purchases or charges money.
+ */
+function shopGrantExistingAvatars(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')==='true'
+       ||shopDb_('v9/shop/enabled','get')!==false)
+      throw Error('무료 기본 캐릭터 지급 전 상점 결제를 비활성화해야 합니다.');
+    shopTxSheet_();shopReceiptSheet_(false);
+    const result=shopGrantAllExisting_();
+    shopDb_('v9/shop/catalog','put',shopCatalog_());
+    shopSyncOwned_();
+    return result;
+  }finally{lock.releaseLock();}
+}
+
 /** One-time safe initialization: no currency is charged and purchases remain disabled. */
 function shopPrepare(){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
@@ -123,6 +168,7 @@ function shopPrepare(){
       if(!/^501\d{2}$/.test(a.id)||a.role!=='STUDENT'||a.status!=='ACTIVE')continue;
       if(shopGrantStarter_('bank-'+a.id,a,owned,sh))owned.push([a.id,'a01',new Date(),'PKSTART']);
     }
+    shopGrantAllExisting_();
     shopDb_('v9/shop/catalog','put',shopCatalog_());
     shopDb_('v9/shop/enabled','put',false); // fail-closed: no purchases yet
     shopSyncBalances_();
