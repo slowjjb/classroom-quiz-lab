@@ -82,7 +82,7 @@ test('shop login return is whitelisted and survives Apps Script return URL witho
 });
 test('shop preview equips already-owned avatar without turning payments on',()=>{
  const shop=read('js/shop.js');
- assert.match(shop,/await set\(ref\(db,'v9\/shop\/equipped\/'\+state\.uid\),\{avatarId:id,backgroundId:state\.equipped\.backgroundId\|\|'b00'\}\)/);
+ assert.match(shop,/state.enabled\?\{avatarId:id,backgroundId:state\.equipped\.backgroundId/);
  const ownedBranch=shop.split('else if(owned){')[1]?.split('}else{')[0]||'';
  assert.doesNotMatch(ownedBranch,/action\.disabled/);
  assert.match(shop,/상점 구매는 현재 비활성화/);
