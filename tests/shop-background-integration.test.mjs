@@ -39,8 +39,10 @@ test('member-card backgrounds use only trusted color palette values',()=>{
 test('background purchase submits item ID only, and requires true server catalog price',()=>{
  const src=read('js/shop.js');
  assert.match(src,/const approved=state.catalog\[id\]/);
- assert.match(src,/approved.category!=='background'/);
- assert.match(src,/approved.price!==100/);
+ assert.match(src,/const isPastel=/);
+ assert.match(src,/const isJoseon=/);
+ assert.match(src,/approved.price===100/);
+ assert.match(src,/approved.price===200/);
  assert.match(src,/!state.enabled/);
  assert.match(src,/await set\(newRef,\{itemId:id,createdAt:serverTimestamp\(\)\}\)/);
  assert.doesNotMatch(src,/await set\(newRef,\{[^}]*price/);
