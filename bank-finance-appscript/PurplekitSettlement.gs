@@ -251,6 +251,28 @@ function shopPurchase_(uid,reqId,itemId,remainingByStudent){
   SpreadsheetApp.flush();
   shopApprove_(uid,reqId,itemId,item.price,txId,studentId);
 }
+/**
+ * One-time catalog staging: publishes the background item list only while
+ * payments are OFF. Never creates transactions, alters balances or starts a trigger.
+ * Run this manually after updating ONLY PurplekitSettlement.gs in the bank app.
+ */
+function shopStageBackgroundCatalog(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')==='true' ||
+       shopDb_('v9/shop/enabled','get')!==false)
+      throw Error('구매가 비활성화된 상태에서만 상품 목록을 준비할 수 있습니다.');
+    const catalog=shopCatalog_();
+    for(let n=1;n<=7;n++){
+      const item=catalog['b'+String(n).padStart(2,'0')];
+      if(!item||item.price!==100||item.category!=='background')
+        throw Error('단색 배경 7종의 서버 가격을 확인해 주세요.');
+    }
+    shopDb_('v9/shop/catalog','put',catalog);
+    return {backgrounds:7,price:100,paymentsEnabled:false};
+  }finally{lock.releaseLock();}
+}
+
 /** Time trigger worker; only processes requests when the teacher explicitly enables purchases. */
 function shopTick(){
   const lock=LockService.getScriptLock();if(!lock.tryLock(2000))return;
@@ -282,7 +304,15 @@ function shopVerifyBackend(){
 }
 /** Run only after separate buyer-side tests and teacher confirmation. */
 function shopEnablePayments(){
-  shopVerifyBackend();
+  const preflight=shopVerifyBackend();
+  if(preflight.enabled!==false||!preflight.shopAccountActive)
+    throw Error('결제 OFF와 활성 상점 계좌를 먼저 확인해야 합니다.');
+  const published=shopDb_('v9/shop/catalog','get')||{};
+  for(let n=1;n<=7;n++){
+    const id='b'+String(n).padStart(2,'0');
+    if(published[id]?.price!==100||published[id]?.category!=='background')
+      throw Error('Firebase 상품 목록에 100원 배경 상품이 준비되지 않았습니다.');
+  }
   if(typeof Sheets==='undefined')throw Error('고급 Google Sheets API가 추가되지 않았습니다.');
   PropertiesService.getScriptProperties().setProperty('PKSHOP_PAYMENTS_ENABLED','true');
   shopDb_('v9/shop/enabled','put',true);
