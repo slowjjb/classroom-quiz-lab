@@ -50,17 +50,20 @@ test('waiting area portraits increase while preserving teacher action/name layou
  assert.match(css,/transform:scale\(1\.12\)/);
  assert.match(css,/padding:3px 8px 3px 4px/);
  assert.match(css,/grid-template-columns:72px minmax\(0,1fr\)/);
+ assert.ok(css.includes('grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr)'));
+ assert.ok(css.includes('grid-template-areas:"avatar ." "avatar identity" "avatar action" "avatar ."'));
+ assert.match(css,/align-content:stretch/);
  assert.match(css,/width:46px;height:46px/);
  assert.match(css,/#join-members \.student-item\.avatar-member/);
- assert.match(rooms,/waiting-avatar-size\.css\?v=630/);
+ assert.match(rooms,/waiting-avatar-size\.css\?v=631/);
  assert.match(join,/waiting-avatar-size\.css\?v=629/);
  assert.match(read('js/rooms.js'),/btn\.textContent='내보내기·이름 해제'/);
 });
 
-test('release is Build 630 and no direct car/background purchases exist',()=>{
+test('release is Build 631 and no direct car/background purchases exist',()=>{
  const ver=JSON.parse(read('version.json'));
- assert.equal(ver.build,630);
- assert.equal(ver.version,'6.0.0-alpha.34');
+ assert.equal(ver.build,631);
+ assert.equal(ver.version,'6.0.0-alpha.35');
  assert.match(read('shop.html'),/캐릭터·자동차·배경 상점/);
  assert.match(read('shop.html'),/build629/);
  const shop=read('js/shop.js');
