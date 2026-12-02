@@ -145,8 +145,8 @@ function renderMembers(record) {
   if(!online.length){const div=document.createElement('div');div.className='empty-state';div.textContent='현재 접속 중인 학생이 없습니다.';list.append(div);}
   online.forEach((item,i)=>{
     const el=document.createElement('div');el.className='student-item';
-    const num=createAvatarImage(item.avatarId,{size:'sm',decorative:true});
-    const name=document.createElement('span');name.textContent=item.name;
+    const num=createAvatarImage(item.avatarId,{size:'md',decorative:true});
+    const name=document.createElement('span');name.textContent=item.name;name.title=item.name;
     const more=document.createElement('small');more.textContent=item.sessions>1?`(${item.sessions}개 창)`:'';
     const btn=document.createElement('button');btn.type='button';btn.className='btn btn-outline btn-small';
     btn.textContent='내보내기·이름 해제';btn.disabled=memberRemovalBusy.has(item.uid);
