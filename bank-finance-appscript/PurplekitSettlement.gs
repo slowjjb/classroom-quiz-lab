@@ -183,6 +183,27 @@ function shopPrepare(){
     return '상점 저장소 준비 완료. 실결제는 비활성화된 상태입니다.';
   }finally{lock.releaseLock();}
 }
+/**
+ * Manual onboarding/refresh for a NEW bank student account.
+ * Run only while real purchases are disabled. Adds any missing existing 20
+ * free avatars (idempotently), then mirrors owned items and bank balances.
+ * Does NOT make a shop purchase, append an accounting transaction/receipt,
+ * alter any source bank balances or activate the payment worker.
+ */
+function shopSyncNewBankStudents(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')==='true' ||
+       shopDb_('v9/shop/enabled','get')!==false)
+      throw Error('학생 계좌 최초 동기화는 구매가 OFF인 상태에서만 실행하세요.');
+    const starter=shopGrantAllExisting_();
+    shopSyncOwned_();
+    const balancesSynced=shopSyncBalances_();
+    return {activeStudentAccounts:balancesSynced,freeAvatarGrants:starter.newOwnershipRows,
+      freeAvatarsPerStudent:starter.avatarsPerStudent,paymentsEnabled:false};
+  }finally{lock.releaseLock();}
+}
+
 function shopSyncBalances_(){
   const accounts=shopRows_(shopSheet_(PKSHOP.ACCOUNT,['ID','이름','비밀번호','지출','수입','잔액','상태','권한'],false),8);
   const result={};const now=Date.now();
@@ -190,6 +211,7 @@ function shopSyncBalances_(){
     result['bank-'+r[0]]={balance:Number(r[5])||0,updatedAt:now};
   }
   shopDb_('v9/shop/balances','patch',result);
+  return Object.keys(result).length;
 }
 function shopSyncOwned_(){
   const rows=shopRows_(shopOwnSheet_(false),4);const owned={};
