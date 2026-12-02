@@ -112,19 +112,19 @@ function backgroundCard(item){
  const box=document.createElement('article');box.className='shop-item shop-background-item';
  const image=document.createElement('div');image.className='shop-image';
  const preview=document.createElement('div');preview.className='shop-background-preview';
- preview.style.background='linear-gradient(135deg,'+item.colors.join(',')+')';
+ preview.style.background=item.finish==='solid'?item.colors[0]:'linear-gradient(135deg,'+item.colors.join(',')+')';
  const avatar=createAvatarImage('a01',{size:'sm',decorative:true});
  const example=document.createElement('span');example.textContent='내 이름';
  preview.append(avatar,example);image.append(preview);
  const name=document.createElement('h3');name.textContent=item.name;
  const details=document.createElement('div');details.className='shop-item-details';
  const price=document.createElement('span');price.className='shop-price';
- price.textContent=item.starter?'기존 기본 제공':'색상 상품 · 추후 판매';
+ price.textContent=item.starter?'기본 무료':fmt(item.price);
  const owned=document.createElement('span');owned.className='shop-owned';
- owned.textContent=item.starter?'보유함':'미출시';
+ owned.textContent=item.starter?'보유함':'출시 준비';
  details.append(price,owned);
  const action=document.createElement('button');action.type='button';action.disabled=true;
- action.className='secondary';action.textContent=item.starter?'현재 기본 배경':'구매 준비 중';
+ action.className='secondary';action.textContent=item.starter?'현재 기본 배경':'100원 · 구매 준비 중';
  box.append(image,name,details,action);
  return box;
 }
@@ -146,7 +146,7 @@ function render(){
        : '기존 캐릭터 20종은 기본 제공됩니다. 내 보관함에서 캐릭터를 장착할 수 있고, 상점 구매는 현재 비활성화되어 있습니다.')
    : state.category==='car'
        ? '기존 레이싱 탈것 30종은 모두 기본 보유입니다. 실제 선택은 레이싱 게임방 대기실에서 하며, 향후 새 탈것만 유료로 추가합니다.'
-       : '현재 대기실의 밝은 배경은 기본 제공됩니다. 다른 색상은 디자인 미리보기이며 보유권·장착·구매 기능은 아직 준비 중입니다.';
+       : '기본 배경은 무료입니다. 무늬 없는 파스텔 배경 7종은 각각 100원으로 출시 예정이며, 지금은 미리보기만 가능합니다. 실제 구매와 장착은 비활성화되어 있습니다.';
  const grid=$('shop-catalog');grid.replaceChildren();
  if(!visible.length){
   const empty=document.createElement('p');empty.textContent='이 분류에서 보유한 상품이 없습니다.';grid.append(empty);
