@@ -113,7 +113,7 @@ test('free legacy avatar may not be purchased and background requests require au
 
 test('room member background can only be an owned pastel or free default',async()=>{
  await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v2/rooms/123456'),{
-   meta:{state:'lobby',mode:'classic',hostUid:JSON.parse(rules).rules.v2.versionCheck['.read'].match(/auth\\.uid === '([^']+)'/)?.[1]},
+   meta:{state:'lobby',mode:'classic',hostUid:JSON.parse(rules).rules.v2.versionCheck['.read'].split("auth.uid === '")[1]?.split("'")[0]},
    nameClaims:{Alice:'bank-50154',Guest:'guest-test'},
    members:{
      'bank-50154':{profile:{name:'Alice',joinedAt:Date.now(),avatarId:'a01'}},
