@@ -4,6 +4,7 @@ import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-
 import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.36';
 import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.36';
 import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js';
+import {applyCardBackground,validBackgroundId} from './shop-catalog-presets.js?v=build633';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
 import {getBankStudentName} from './bank-name-prefill.js';
@@ -86,12 +87,13 @@ function renderRoom(data){
   if(own){currentAvatarId=normalizeAvatarId(own.avatarId);renderOwnAvatar();}
   const members=Object.entries(roster)
     .filter(([,m])=>Object.keys(m?.connections||{}).length>0)
-    .map(([memberUid,m])=>({uid:memberUid,name:m.profile?.name||'이름 없음',avatarId:normalizeAvatarId(m.profile?.avatarId)}));
+    .map(([memberUid,m])=>({uid:memberUid,name:m.profile?.name||'이름 없음',avatarId:normalizeAvatarId(m.profile?.avatarId),backgroundId:m.profile?.backgroundId||'b00'}));
   $('join-count').textContent=`${members.length}명`;
   const list=$('join-members');list.replaceChildren();
   if(!members.length){const p=document.createElement('div');p.className='empty-state';p.textContent='접속 중인 친구가 없습니다.';list.append(p);return;}
   members.forEach(member=>{
     const el=document.createElement('div');el.className='student-item avatar-member';
+    applyCardBackground(el,member.backgroundId);
     const icon=createAvatarImage(member.avatarId,{size:'sm'});
     const t=document.createElement('span');t.textContent=member.name;
     el.append(icon,t);list.append(el);
@@ -201,7 +203,7 @@ async function joinRoom(automatic=false){
     const user=auth.currentUser||(await signInAnonymously(auth)).user;
     // The shop is opt-in: until its rules and backend are activated, retain the
     // existing avatar picker and all prior gameplay behavior.
-    bankShopActive=false;let bankEquippedAvatar='';
+    bankShopActive=false;let bankEquippedAvatar='',bankEquippedBackground='b00';
     if(/^bank-501\d{2}$/.test(user.uid)){
       try{
         const on=await get(ref(db,'v9/shop/enabled'));
@@ -212,8 +214,13 @@ async function joinRoom(automatic=false){
             get(ref(db,'v9/shop/owned/'+user.uid))
           ]);
           const candidate=String(equipped.val()?.avatarId||'a01');
-          if(owned.val()?.[candidate]===true){bankShopActive=true;bankEquippedAvatar=candidate;}
-          else throw new Error('보관함 장착 데이터를 확인할 수 없습니다. 상점에서 캐릭터를 선택해 주세요.');
+          if(owned.val()?.[candidate]===true){
+            bankShopActive=true;bankEquippedAvatar=candidate;
+            const chosenBackground=String(equipped.val()?.backgroundId||'b00');
+            if(validBackgroundId(chosenBackground)&&(chosenBackground==='b00'||owned.val()?.[chosenBackground]===true))
+              bankEquippedBackground=chosenBackground;
+            else throw new Error('보유하지 않은 배경이 장착돼 있습니다. 상점에서 배경을 다시 선택해 주세요.');
+          }else throw new Error('보관함 장착 데이터를 확인할 수 없습니다. 상점에서 캐릭터를 선택해 주세요.');
         }
       }catch(error){
         // A published shop that cannot verify owned equipment must not silently
@@ -238,11 +245,12 @@ async function joinRoom(automatic=false){
       claimRef=await reserveName(code,displayName,user.uid);
       if(!profileSnap.exists()){
         if(meta.state!=='lobby')throw new Error('입장이 마감된 방입니다.');
-        await set(profileRef,{name:displayName,joinedAt:Date.now(),clientBuild:APP_BUILD,...(bankShopActive?{avatarId:bankEquippedAvatar}:{})});
+        await set(profileRef,{name:displayName,joinedAt:Date.now(),clientBuild:APP_BUILD,...(bankShopActive?{avatarId:bankEquippedAvatar,backgroundId:bankEquippedBackground}:{})});
       }else{
         const changes={};
         if(Number(profileSnap.val()?.clientBuild)!==APP_BUILD)changes.clientBuild=APP_BUILD;
         if(bankShopActive&&profileSnap.val()?.avatarId!==bankEquippedAvatar)changes.avatarId=bankEquippedAvatar;
+        if(bankShopActive&&profileSnap.val()?.backgroundId!==bankEquippedBackground)changes.backgroundId=bankEquippedBackground;
         if(Object.keys(changes).length)await update(profileRef,changes);
       }
     }catch(error){
