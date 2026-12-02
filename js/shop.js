@@ -206,7 +206,7 @@ async function equip(id,button){
  if(!state.uid||!state.owned[id]&&! (id==='a01'))return;
  button.disabled=true;
  try{
-   await set(ref(db,'v9/shop/equipped/'+state.uid),{avatarId:id,backgroundId:state.equipped.backgroundId||'b00'});
+   await set(ref(db,'v9/shop/equipped/'+state.uid),state.enabled?{avatarId:id,backgroundId:state.equipped.backgroundId||'b00'}:{avatarId:id});
    say('장착 저장 완료! 다음 게임방 입장에서 이 캐릭터를 사용합니다.','success');
  }catch(e){say('장착 실패: '+formatError(e),'error');}
  finally{render();}
