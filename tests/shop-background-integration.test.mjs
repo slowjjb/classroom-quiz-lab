@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {BACKGROUND_PRESETS,validBackgroundId,backgroundPreset,applyCardBackground} from '../js/shop-catalog-presets.js';
+import {BACKGROUND_PRESETS,validBackgroundId,backgroundPreset,backgroundPatternLayer,applyCardBackground} from '../js/shop-catalog-presets.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('background IDs and 100-unit prices are stable before checkout is enabled',()=>{
@@ -14,15 +14,26 @@ test('background IDs and 100-unit prices are stable before checkout is enabled',
 });
 
 test('member-card backgrounds use only trusted color palette values',()=>{
- let background='',cleared=false,attrRemoved=false;
- const node={style:{set background(x){background=x;},removeProperty(x){if(x==='background')cleared=true;}},dataset:{},removeAttribute(x){if(x==='data-background-id')attrRemoved=true;}};
+ let background='',attrRemoved=false;
+ const props=new Map(),cleared=[];
+ const node={style:{
+   set background(value){background=value;},
+   setProperty(key,value){props.set(key,value);},
+   removeProperty(key){cleared.push(key);props.delete(key);}
+ },dataset:{},removeAttribute(x){if(x==='data-background-id')attrRemoved=true;}};
  applyCardBackground(node,'b01');
  assert.equal(background,BACKGROUND_PRESETS[1].colors[0]);
+ assert.equal(props.get('--pk-card-base'),BACKGROUND_PRESETS[1].colors[0]);
+ assert.equal(props.get('--pk-card-pattern'),'none');
  assert.equal(node.dataset.backgroundId,'b01');
  applyCardBackground(node,'b00');
- assert.equal(cleared,true);assert.equal(attrRemoved,true);
+ assert.ok(cleared.includes('background'));
+ assert.ok(cleared.includes('--pk-card-base'));
+ assert.ok(cleared.includes('--pk-card-pattern'));
+ assert.equal(attrRemoved,true);
  applyCardBackground(node,'url(javascript:alert(1))');
  assert.equal(background,BACKGROUND_PRESETS[1].colors[0], 'no untrusted user style is applied');
+ assert.equal(props.has('--pk-card-base'),false);
 });
 
 test('background purchase submits item ID only, and requires true server catalog price',()=>{
@@ -56,4 +67,27 @@ test('catalog staging cannot enable purchases or alter bank balances',()=>{
  assert.match(block,/shopDb_\('v9\/shop\/enabled','get'\)/);
  assert.match(block,/shopDb_\('v9\/shop\/catalog','put',catalog\)/);
  assert.doesNotMatch(block,/shopEnablePayments\(|batchUpdate|shopPurchase_|shopSyncBalances_|shopTick\(/);
+});
+
+test('paid card has one uninterrupted paint layer behind transparent sprite in both rooms',()=>{
+ const css=read('room-background-theme.css'),host=read('rooms.html'),join=read('join.html'),shop=read('shop.html');
+ for(const html of [host,join,shop])assert.match(html,/room-background-theme\.css\?v=635/);
+ assert.match(css,/#room-detail #room-members \.student-item\[data-background-id\]/);
+ assert.match(css,/\.join-page #join-members \.student-item\[data-background-id\]/);
+ assert.match(css,/#room-detail #room-members \.student-item\[data-background-id\] > \.avatar-pixel/);
+ assert.match(css,/\.join-page #join-members \.student-item\.avatar-member\[data-background-id\] > \.avatar-pixel/);
+ assert.match(css,/background:transparent !important/);
+ assert.match(css,/background-image:var\(--pk-card-pattern, none\)/);
+ assert.match(css,/pointer-events:none/);
+ assert.match(read('js/shop.js'),/applyCardBackground\(preview,item.id\)/);
+});
+
+test('future decorative patterns are whitelist only; no pattern purchases yet',()=>{
+ const dots=backgroundPatternLayer('soft-dots');
+ const stripes=backgroundPatternLayer('soft-stripes');
+ assert.match(dots.image,/radial-gradient/);
+ assert.match(stripes.image,/repeating-linear-gradient/);
+ assert.equal(backgroundPatternLayer('url(https://evil.test/x)'),null);
+ assert.ok(BACKGROUND_PRESETS.every(item=>item.pattern===null));
+ for(const p of BACKGROUND_PRESETS.slice(1))assert.equal(p.price,100);
 });
