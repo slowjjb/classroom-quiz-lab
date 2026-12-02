@@ -34,9 +34,13 @@ try{
   const shopEnabled=await check('v9 shop/enabled anonymous permitted','v9/shop/enabled',true);
   if(shopEnabled.status===200){
     const val=await shopEnabled.json();
-    const safe=val===false;
-    console.log('v9 shop purchase flag is OFF: '+(safe?'OK':'UNEXPECTED'));
-    if(!safe)failure=true;
+    // This is a READ-ONLY deployment probe, not a request to turn purchases OFF.
+    // Once the teacher enables verified live purchases, true is legitimate.
+    const valid=typeof val==='boolean';
+    console.log('v9 shop purchase flag is boolean: '+(valid?'OK':'UNEXPECTED')
+      +(valid?' (current state '+(val?'ON':'OFF')+')':''));
+    if(val===true)console.log('NOTICE: Shop payments are enabled in production; check the bank worker/ledger separately.');
+    if(!valid)failure=true;
   }
   const shopCatalog=await check('v9 catalog anonymous permitted','v9/shop/catalog',true);
   if(shopCatalog.status===200){

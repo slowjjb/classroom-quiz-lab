@@ -1,0 +1,52 @@
+/* PurpleKit Build 635 — one seamless background under avatar, name and actions.
+ * This is a purely visual layer; account balance, ownership and avatar sizing
+ * remain controlled by the existing code. Future pattern SKUs reuse this layer. */
+#room-detail #room-members .student-item[data-background-id],
+.join-page #join-members .student-item[data-background-id],
+.shop-background-preview[data-background-id]{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:var(--pk-card-base, #f0f6ff) !important;
+  border-color:rgba(75,91,136,.18);
+}
+
+/* One full-card decor layer, beneath all content. No extra avatar backdrop.
+ * --pk-card-pattern is set only from the built-in, whitelisted pattern registry. */
+#room-detail #room-members .student-item[data-background-id]::before,
+.join-page #join-members .student-item[data-background-id]::before,
+.shop-background-preview[data-background-id]::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:0;
+  background-image:var(--pk-card-pattern, none);
+  background-size:var(--pk-card-pattern-size, auto);
+  background-repeat:repeat;
+}
+
+#room-detail #room-members .student-item[data-background-id] > *,
+.join-page #join-members .student-item[data-background-id] > *,
+.shop-background-preview[data-background-id] > *{
+  position:relative;
+  z-index:1;
+}
+
+/* Both lobby views previously painted a fixed violet/blue rectangle behind
+ * the transparent PNG, visually splitting the purchased card into two colors.
+ * The sprite now shows the *same* purchased color all the way through. */
+#room-detail #room-members .student-item[data-background-id] > .avatar-pixel,
+.join-page #join-members .student-item.avatar-member[data-background-id] > .avatar-pixel,
+.shop-background-preview[data-background-id] > .avatar-pixel{
+  background:transparent !important;
+  box-shadow:none;
+}
+
+/* A subtle outline preserves individual-card separation without masking any
+ * paid solid background or future artwork. */
+#room-detail #room-members .student-item[data-background-id],
+.join-page #join-members .student-item[data-background-id]{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 2px 7px rgba(34,48,83,.05);
+}
