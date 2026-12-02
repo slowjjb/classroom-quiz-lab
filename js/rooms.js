@@ -4,6 +4,7 @@ import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from
 import { ref, set, get, push, onValue, remove, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 import { makeRulesV8 } from './rules-v8.js?v=6.0.0-alpha.36';
 import { createAvatarImage } from './avatars.js';
+import {applyCardBackground} from './shop-catalog-presets.js?v=build633';
 import { buildRoomDeletionUpdates,canSafelyDeleteRoom,ROOM_MODE_PREFIX } from './room-bulk-delete.js?v=6.0.0-alpha.36';
 import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,openFreshPage} from './version-guard.js?v=6.0.0-alpha.36';
 
@@ -131,7 +132,7 @@ async function removeRoomMember(uid,name){
 function renderMembers(record) {
   const members=record?.members||{};
   const all=Object.entries(members).filter(([,v])=>v?.profile?.name).map(([uid,value])=>({
-    uid,name:value.profile.name,at:value.profile.joinedAt||0,avatarId:value.profile.avatarId||'',
+    uid,name:value.profile.name,at:value.profile.joinedAt||0,avatarId:value.profile.avatarId||'',backgroundId:value.profile.backgroundId||'b00',
     sessions:Object.keys(value.connections||{}).length
   })).sort((a,b)=>a.at-b.at);
   const online=all.filter(x=>x.sessions>0);
@@ -145,6 +146,7 @@ function renderMembers(record) {
   if(!online.length){const div=document.createElement('div');div.className='empty-state';div.textContent='현재 접속 중인 학생이 없습니다.';list.append(div);}
   online.forEach((item,i)=>{
     const el=document.createElement('div');el.className='student-item';
+    applyCardBackground(el,item.backgroundId);
     const num=createAvatarImage(item.avatarId,{size:'md',decorative:true});
     const name=document.createElement('span');name.textContent=item.name;name.title=item.name;
     const more=document.createElement('small');more.textContent=item.sessions>1?`(${item.sessions}개 창)`:'';
