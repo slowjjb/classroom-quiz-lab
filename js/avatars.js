@@ -9,11 +9,18 @@ export const AVATARS = Object.freeze([
   {id:'a13',name:'눈꽃 펭귄',kind:'동물'}, {id:'a14',name:'아기 드래곤',kind:'상상 생물'},
   {id:'a15',name:'호랑이 용사',kind:'동물'}, {id:'a16',name:'수중 친구',kind:'동물'},
   {id:'a17',name:'미니 로봇',kind:'로봇'}, {id:'a18',name:'왕관 슬라임',kind:'상상 생물'},
-  {id:'a19',name:'우주 외계인',kind:'상상 생물'}, {id:'a20',name:'버섯 요정',kind:'상상 생물'}
+  {id:'a19',name:'우주 외계인',kind:'상상 생물'}, {id:'a20',name:'버섯 요정',kind:'상상 생물'},
+  // Joseon-inspired premium characters are NOT part of the free legacy grant.
+  {id:'a21',name:'포졸',kind:'사람',price:200,starter:false},
+  {id:'a22',name:'수문장',kind:'사람',price:200,starter:false},
+  {id:'a23',name:'양반',kind:'사람',price:200,starter:false},
+  {id:'a24',name:'왕',kind:'사람',price:200,starter:false},
+  {id:'a25',name:'중전',kind:'사람',price:200,starter:false},
+  {id:'a26',name:'궁녀',kind:'사람',price:200,starter:false}
 ]);
 const KNOWN = new Set(AVATARS.map(avatar=>avatar.id));
 export const DEFAULT_AVATAR = 'a01';
-export const avatarIdPattern = /^a(?:0[1-9]|1\d|20)$/;
+export const avatarIdPattern = /^a(?:0[1-9]|1\d|2[0-6])$/;
 export function normalizeAvatarId(value){
   return typeof value==='string'&&KNOWN.has(value)?value:DEFAULT_AVATAR;
 }
@@ -22,7 +29,7 @@ export function avatarInfo(value){
   return AVATARS.find(avatar=>avatar.id===id);
 }
 export function avatarImageUrl(value){
-  return new URL(`../images/avatars/${normalizeAvatarId(value)}.png?v=3.9`,import.meta.url).href;
+  return new URL(`../images/avatars/${normalizeAvatarId(value)}.png?v=4.0`,import.meta.url).href;
 }
 export function createAvatarImage(value,{size='sm',decorative=false}={}){
   const img=document.createElement('img');
