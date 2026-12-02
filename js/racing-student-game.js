@@ -8,6 +8,8 @@ import {fullQuestionImageUrl} from './image-utils.js';
 const $=id=>document.getElementById(id);
 let code='',uid='',pub=null,own=null,stopFns=[],session=0,submitting=false,selectedAnswer='',submittedNonce='',shownNonce='',lastResultTimer=null,rouletteTimer=null,spinningNonce='',lastPhase='',unlockListener=null,stagePositioned=false,learningMode='first',learningSignature='';
 const sound=createRacingAudio({role:'student'});
+// Shorter reel animation; reward and score are already final on the teacher server.
+const RACING_ROULETTE_TICKS=16,RACING_ROULETTE_SETTLE_MS=850;
 const notice=(text,bad=false)=>{const el=$('racing-student-message');if(el){el.textContent=text;el.dataset.kind=bad?'error':'success'}};
 const fmtTime=sec=>Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
 function timer(){
@@ -62,7 +64,7 @@ function runRoulette(result){
  const step=()=>{
   if(spinningNonce!==nonce||!code)return;
   ticks++;
-  if(ticks>=20){
+  if(ticks>=RACING_ROULETTE_TICKS){
    draw(outcome);layer.classList.remove('is-spinning');layer.classList.add('is-settled');
    $('racing-roulette-result').textContent=outcome.name+' 당첨! · '+(Number(outcome.delta)>0?'+':'')+Number(outcome.delta)+'m';
    $('racing-roulette-caption').textContent='🎉 실제 경기 결과가 확정되었습니다!';
@@ -71,12 +73,12 @@ function runRoulette(result){
     const pane=$('racing-student-result');
     pane.textContent='🎰 '+outcome.name+' · 현재 '+Number(result.meters||0)+'m';pane.hidden=false;
     clearTimeout(lastResultTimer);lastResultTimer=setTimeout(()=>{pane.hidden=true},2300);
-   },1250);
+   },RACING_ROULETTE_SETTLE_MS);
    return;
   }
   draw(sample());
   if(ticks%3===0)sound.play('tick');
-  rouletteTimer=setTimeout(step,48+ticks*6);
+  rouletteTimer=setTimeout(step,42+ticks*5);
  };
  step();
 }
