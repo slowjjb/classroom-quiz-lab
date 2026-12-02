@@ -43,7 +43,8 @@ function card(item){
  if(active){action.textContent='현재 장착 중';action.disabled=true;action.className='secondary';}
  else if(owned){
    action.textContent='이 캐릭터 장착';action.className='secondary';
-   action.disabled=!state.enabled;
+   // Equipping an already-owned avatar does not debit the bank and remains
+   // available during the payment-disabled preview rollout.
    action.addEventListener('click',()=>void equip(id,action));
  }else{
    const pending=Object.values(state.orders).some(o=>o.itemId===id&&!o.status);
@@ -60,7 +61,7 @@ function render(){
    '최근 동기화 '+new Date(state.balance.updatedAt).toLocaleTimeString('ko-KR'):'은행 잔액 동기화 대기';
  $('shop-help').textContent=state.enabled
    ? '구매 요청은 보통 1분 이내 처리됩니다. 실제 금액은 학급은행 거래내역에 기록됩니다.'
-   : '상점은 현재 준비 중입니다. 선생님의 결제 승인 전에는 실제 화폐가 차감되지 않습니다.';
+   : '상점 구매는 현재 비활성화되어 있습니다. 내 보관함의 캐릭터 장착은 무료로 이용할 수 있습니다.';
  const items=itemList().filter(i=>state.tab!=='owned'||state.owned[i.id]===true||i.id==='a01');
  const grid=$('shop-catalog');grid.replaceChildren();
  if(!items.length){const p=document.createElement('p');p.textContent='보유한 캐릭터가 없습니다.';grid.append(p);}
