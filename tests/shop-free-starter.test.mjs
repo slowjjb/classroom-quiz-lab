@@ -27,8 +27,19 @@ function fixture(){
 test('legacy 20-character catalog is permanently free',()=>{
  const {ctx}=fixture();
  const catalog=ctx.shopCatalog_();
- assert.equal(Object.keys(catalog).length,20);
- for(const item of Object.values(catalog))assert.equal(item.price,0,item.id);
+ assert.equal(Object.keys(catalog).length,28);
+ for(let i=1;i<=20;i++){
+  const id='a'+String(i).padStart(2,'0');
+  assert.equal(catalog[id].price,0,id);
+  assert.equal(catalog[id].category,'avatar');
+ }
+ assert.equal(catalog.b00.price,0);
+ assert.equal(catalog.b00.category,'background');
+ for(let i=1;i<=7;i++){
+  const id='b'+String(i).padStart(2,'0');
+  assert.equal(catalog[id].price,100,id);
+  assert.equal(catalog[id].category,'background');
+ }
 });
 test('grant all 20 avatars to active bank students without duplicating ownership',()=>{
  const {ctx,data,writes}=fixture();
@@ -37,6 +48,8 @@ test('grant all 20 avatars to active bank students without duplicating ownership
  assert.equal(result.avatarsPerStudent,20);
  assert.equal(result.newOwnershipRows,38);
  assert.equal(writes.length,38);
+ assert.ok(writes.every(row=>/^a(0[1-9]|1[0-9]|20)$/.test(row[1])), 'Paid background must never be given to all students');
+ assert.equal(data.filter(row=>row[1].startsWith('b')).length,0);
  assert.equal(data.filter(row=>row[0]==='50154').length,20);
  assert.equal(data.filter(row=>row[0]==='50155').length,20);
  assert.equal(data.filter(row=>row[0]==='50156').length,0);
