@@ -315,3 +315,19 @@ export const BACKGROUND_PRESETS = Object.freeze([
     "pattern": null
   }
 ]);
+
+// Whitelist-only rendering helpers for student/teacher room cards.
+// Never interpret arbitrary user-provided color strings as CSS.
+export const backgroundPreset = id=>BACKGROUND_PRESETS.find(item=>item.id===id)||BACKGROUND_PRESETS[0];
+export const validBackgroundId = id=>BACKGROUND_PRESETS.some(item=>item.id===id);
+export function applyCardBackground(element,id){
+  const chosen=backgroundPreset(id);
+  if(chosen.id==='b00'){
+    element.style.removeProperty('background');
+    element.removeAttribute('data-background-id');
+  }else{
+    element.style.backgroundColor=chosen.colors[0];
+    element.style.background=chosen.colors[0];
+    element.dataset.backgroundId=chosen.id;
+  }
+}
