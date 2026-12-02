@@ -1,0 +1,25 @@
+/* Build 629: more readable avatars inside teacher and student waiting lists.
+ * Keep teacher name and action button to the right without enlarging entire grid. */
+#room-detail #room-members .student-item:not(.room-member-offline){
+  grid-template-columns:70px minmax(0,1fr);
+  gap:4px 9px;
+}
+#room-detail #room-members .student-item:not(.room-member-offline)>.avatar-pixel{
+  width:70px;
+  height:70px;
+  max-width:100%;
+}
+#join-members .student-item.avatar-member{min-height:62px;gap:10px}
+#join-members .student-item.avatar-member .avatar-pixel{
+  width:46px;height:46px;flex:0 0 46px;
+}
+#join-members .student-item.avatar-member span{font-size:14px}
+@media(max-width:490px){
+ #room-detail #room-members .student-item:not(.room-member-offline){
+   grid-template-columns:62px minmax(0,1fr);
+ }
+ #room-detail #room-members .student-item:not(.room-member-offline)>.avatar-pixel{
+   width:62px;height:62px;
+ }
+ #join-members .student-item.avatar-member .avatar-pixel{width:42px;height:42px;flex-basis:42px}
+}

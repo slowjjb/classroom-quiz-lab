@@ -25,3 +25,24 @@
 .shop-orders h2{font-size:17px;margin:0 0 15px}.shop-order{padding:10px 0;border-top:1px solid #e7ebf7;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#4b6086;font-size:13px}
 .shop-back{margin-top:30px}.shop-back a{color:#4c40b3;font-weight:750}
 [hidden]{display:none!important}@media(max-width:650px){.shop-page{padding:25px 12px 60px}.shop-hero{align-items:stretch}.shop-balance-panel{width:100%}.shop-catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.shop-item{padding:11px;min-height:265px}.shop-image .avatar-pixel{width:78px;height:78px}}
+
+/* Build629: category navigation and previews; only bank-owned avatars can be equipped. */
+.shop-category-nav{display:flex;gap:9px;flex-wrap:wrap;padding:0 0 14px;margin-bottom:14px;border-bottom:1px solid #dbe2f3}
+.shop-category-nav .shop-tab{font-size:15px;min-width:100px}
+.shop-car-image{min-height:120px}
+.shop-car-sprite{width:100%;max-width:170px;height:104px;object-fit:contain;image-rendering:auto}
+.shop-car-placeholder{font-size:46px}
+.shop-item .shop-action-link{margin-top:auto;display:block;text-align:center;padding:11px 10px;border-radius:11px;background:#edf0ff;color:#5946bf;font-weight:850;font-size:14px}
+.shop-item .shop-action-link:hover{background:#dfe6ff}
+.shop-background-preview{width:min(100%,210px);min-height:60px;border-radius:12px;border:1px solid #d2d7e7;display:flex;align-items:center;gap:9px;padding:7px 10px;box-shadow:0 2px 9px #1a315018}
+.shop-background-preview .avatar-pixel{width:43px;height:43px;flex:0 0 43px;background:transparent;image-rendering:auto}
+.shop-background-preview span{font-weight:850;font-size:14px;color:#23345c}
+.shop-background-item .shop-owned{background:#edf0f8;color:#566888}
+.shop-background-item:has(button:disabled) button{opacity:.74}
+@media(max-width:650px){
+ .shop-category-nav{gap:6px}
+ .shop-category-nav .shop-tab{padding:10px 11px;min-width:0;flex:1;font-size:12px}
+ .shop-car-sprite{height:79px}
+ .shop-background-preview{min-height:55px;padding:6px}
+ .shop-background-preview .avatar-pixel{width:36px;height:36px;flex-basis:36px}
+}

@@ -2,11 +2,12 @@
 // The bank server alone decides purchase prices and appends transactions.
 import {auth,db,isConfigured,formatError} from './firebase.js';
 import {AVATARS,createAvatarImage} from './avatars.js';
+import {STARTER_CARS,BACKGROUND_PRESETS} from './shop-catalog-presets.js';
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {ref,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
 const $=id=>document.getElementById(id);
-const state={uid:'',enabled:false,catalog:{},owned:{},equipped:{},balance:null,orders:{},tab:'store',subs:[]};
+const state={uid:'',enabled:false,catalog:{},owned:{},equipped:{},balance:null,orders:{},category:'avatar',tab:'store',subs:[]};
 const say=(text,kind='')=>{$('shop-status').textContent=text;$('shop-status').dataset.kind=kind;};
 const fmt=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('ko-KR')+'원':'—';
 const itemList=()=>AVATARS.map(a=>state.catalog[a.id]?{...a,...state.catalog[a.id]}:{...a,price:null});
@@ -19,6 +20,38 @@ function stop(){
  state.uid='';state.catalog={};state.owned={};state.balance=null;
  state.orders={};state.equipped={};state.enabled=false;
 }
+let spritePromise=null;
+async function loadCarSprites(){
+ if(spritePromise)return spritePromise;
+ spritePromise=(async()=>{
+  for(let part=1;part<=3;part++){
+   const first=1+(part-1)*10;
+   if(window.RACING_SPRITES?.[first])continue;
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='racing-assets/part'+part+'.js';
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('레이싱 차량 이미지를 읽지 못했습니다.'));
+    document.head.append(script);
+   });
+  }
+ })().then(()=>render()).catch(error=>{spritePromise=null;say(formatError(error),'error');});
+ return spritePromise;
+}
+function changeCategory(category){
+ if(!['avatar','car','background'].includes(category))return;
+ state.category=category;
+ for(const button of document.querySelectorAll('[data-shop-category]')){
+  const chosen=button.dataset.shopCategory===category;
+  button.classList.toggle('selected',chosen);
+  button.setAttribute('aria-pressed',String(chosen));
+ }
+ render();
+ if(category==='car')void loadCarSprites();
+}
+for(const button of document.querySelectorAll('[data-shop-category]')){
+ button.addEventListener('click',()=>changeCategory(button.dataset.shopCategory));
+}
 function changeTab(tab){
  state.tab=tab==='owned'?'owned':'store';
  $('shop-tab-store').classList.toggle('selected',state.tab==='store');
@@ -27,7 +60,7 @@ function changeTab(tab){
 }
 $('shop-tab-store').addEventListener('click',()=>changeTab('store'));
 $('shop-tab-owned').addEventListener('click',()=>changeTab('owned'));
-function card(item){
+function avatarCard(item){
  const id=String(item.id);
  const owned=state.owned[id]===true||id==='a01';
  const active=state.equipped.avatarId===id;
@@ -54,18 +87,73 @@ function card(item){
  }
  box.append(image,name,data,action);return box;
 }
+function carCard(car){
+ const box=document.createElement('article');box.className='shop-item shop-car-item';
+ const image=document.createElement('div');image.className='shop-image shop-car-image';
+ const src=window.RACING_SPRITES?.[car.sprite];
+ if(src){
+  const img=document.createElement('img');img.className='shop-car-sprite';img.src=src;
+  img.alt=car.name+' 탈것';img.loading='lazy';image.append(img);
+ }else{
+  const placeholder=document.createElement('span');placeholder.className='shop-car-placeholder';
+  placeholder.textContent='🏎️';placeholder.setAttribute('aria-hidden','true');image.append(placeholder);
+ }
+ const name=document.createElement('h3');name.textContent=String(car.sprite).padStart(2,'0')+' · '+car.name;
+ const details=document.createElement('div');details.className='shop-item-details';
+ const price=document.createElement('span');price.className='shop-price';price.textContent='기존 기본 제공';
+ const owned=document.createElement('span');owned.className='shop-owned';owned.textContent='보유함';
+ details.append(price,owned);
+ const action=document.createElement('a');action.className='shop-action-link';
+ action.href='join.html';action.textContent='레이싱 대기실에서 선택';
+ box.append(image,name,details,action);
+ return box;
+}
+function backgroundCard(item){
+ const box=document.createElement('article');box.className='shop-item shop-background-item';
+ const image=document.createElement('div');image.className='shop-image';
+ const preview=document.createElement('div');preview.className='shop-background-preview';
+ preview.style.background='linear-gradient(135deg,'+item.colors.join(',')+')';
+ const avatar=createAvatarImage('a01',{size:'sm',decorative:true});
+ const example=document.createElement('span');example.textContent='내 이름';
+ preview.append(avatar,example);image.append(preview);
+ const name=document.createElement('h3');name.textContent=item.name;
+ const details=document.createElement('div');details.className='shop-item-details';
+ const price=document.createElement('span');price.className='shop-price';
+ price.textContent=item.starter?'기존 기본 제공':'색상 상품 · 추후 판매';
+ const owned=document.createElement('span');owned.className='shop-owned';
+ owned.textContent=item.starter?'보유함':'미출시';
+ details.append(price,owned);
+ const action=document.createElement('button');action.type='button';action.disabled=true;
+ action.className='secondary';action.textContent=item.starter?'현재 기본 배경':'구매 준비 중';
+ box.append(image,name,details,action);
+ return box;
+}
 function render(){
- $('shop-owned-count').textContent='('+itemList().filter(i=>state.owned[i.id]===true||i.id==='a01').length+')';
+ const visible=state.category==='avatar'
+  ? itemList().filter(item=>state.tab!=='owned'||state.owned[item.id]===true||item.id==='a01')
+  : state.category==='car'?STARTER_CARS
+  : BACKGROUND_PRESETS.filter(item=>state.tab!=='owned'||item.starter);
+ const ownedCount=state.category==='avatar'
+  ? itemList().filter(item=>state.owned[item.id]===true||item.id==='a01').length
+  : state.category==='car'?STARTER_CARS.length:BACKGROUND_PRESETS.filter(item=>item.starter).length;
+ $('shop-owned-count').textContent='('+ownedCount+')';
  $('shop-balance').textContent=state.balance===null?'—':fmt(state.balance.balance);
  $('shop-wallet-time').textContent=state.balance?.updatedAt?
    '최근 동기화 '+new Date(state.balance.updatedAt).toLocaleTimeString('ko-KR'):'은행 잔액 동기화 대기';
- $('shop-help').textContent=state.enabled
-   ? '구매 요청은 보통 1분 이내 처리됩니다. 실제 금액은 학급은행 거래내역에 기록됩니다.'
-   : '상점 구매는 현재 비활성화되어 있습니다. 내 보관함의 캐릭터 장착은 무료로 이용할 수 있습니다.';
- const items=itemList().filter(i=>state.tab!=='owned'||state.owned[i.id]===true||i.id==='a01');
+ $('shop-help').textContent=state.category==='avatar'
+   ? (state.enabled
+       ? '기존 캐릭터 20종은 기본 소유입니다. 신규 유료 상품은 추후 별도 추가합니다.'
+       : '기존 캐릭터 20종은 기본 제공됩니다. 내 보관함에서 캐릭터를 장착할 수 있고, 상점 구매는 현재 비활성화되어 있습니다.')
+   : state.category==='car'
+       ? '기존 레이싱 탈것 30종은 모두 기본 보유입니다. 실제 선택은 레이싱 게임방 대기실에서 하며, 향후 새 탈것만 유료로 추가합니다.'
+       : '현재 대기실의 밝은 배경은 기본 제공됩니다. 다른 색상은 디자인 미리보기이며 보유권·장착·구매 기능은 아직 준비 중입니다.';
  const grid=$('shop-catalog');grid.replaceChildren();
- if(!items.length){const p=document.createElement('p');p.textContent='보유한 캐릭터가 없습니다.';grid.append(p);}
- else for(const item of items)grid.append(card(item));
+ if(!visible.length){
+  const empty=document.createElement('p');empty.textContent='이 분류에서 보유한 상품이 없습니다.';grid.append(empty);
+ }else for(const item of visible){
+  grid.append(state.category==='avatar'?avatarCard(item):state.category==='car'?carCard(item):backgroundCard(item));
+ }
+ $('shop-orders-panel').hidden=state.category!=='avatar';
  const orders=$('shop-orders');orders.replaceChildren();
  const list=Object.entries(state.orders||{}).map(([id,row])=>({id,...row})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,7);
  if(!list.length){orders.textContent='아직 구매 요청이 없습니다.';return;}
