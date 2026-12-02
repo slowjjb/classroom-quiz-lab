@@ -41,8 +41,15 @@ try{
   const shopCatalog=await check('v9 catalog anonymous permitted','v9/shop/catalog',true);
   if(shopCatalog.status===200){
     const catalog=await shopCatalog.json();
-    const ok=!!catalog&&Object.keys(catalog).length===20&&catalog.a01?.price===0;
-    console.log('v9 catalog has 20 products and free starter: '+(ok?'OK':'UNEXPECTED'));
+    // Catalogue grew from 20 free characters to 20 characters + 8 background
+    // entries in Build 632. This live probe is READ ONLY.
+    const baseAvatars=Array.from({length:20},(_,i)=>'a'+String(i+1).padStart(2,'0'));
+    const pastel=Array.from({length:7},(_,i)=>'b'+String(i+1).padStart(2,'0'));
+    const ok=!!catalog&&Object.keys(catalog).length===28
+      &&baseAvatars.every(id=>catalog[id]?.price===0&&catalog[id]?.category==='avatar')
+      &&catalog.b00?.price===0&&catalog.b00?.category==='background'
+      &&pastel.every(id=>catalog[id]?.price===100&&catalog[id]?.category==='background');
+    console.log('v9 catalog has 20 free avatars + 1 free background + 7 pastel backgrounds at 100: '+(ok?'OK':'UNEXPECTED'));
     if(!ok)failure=true;
   }
   await check('v9 private bank balance anonymous refused','v9/shop/balances/bank-50154',false);
