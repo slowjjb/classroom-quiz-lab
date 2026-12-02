@@ -8,7 +8,10 @@ const rules=JSON.parse(read('database.rules.json')).rules;
 test('v8 generator reproduces the checked-in Firebase rules without weakening v0-v7',()=>{
  const uid=rules.v2.versionCheck['.read'].match(/auth\.uid === '([A-Za-z0-9_-]+)'/)?.[1];
  assert.ok(uid);
- assert.deepEqual(JSON.parse(makeRulesV8(uid)),{rules});
+ const {v9:stagedShop,...throughV8}=rules;
+ const previous=structuredClone(throughV8);
+ previous.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate']=previous.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'].split(' && (!(auth.uid.matches')[0];
+ assert.deepEqual(JSON.parse(makeRulesV8(uid)),{rules:previous});
 });
 
 test('bank custom users must have verified claims and matching UID',()=>{
@@ -77,10 +80,10 @@ test('student login permits switching from an existing Google or bank account',(
 
 test('release version, public UI and imported modules advance together',()=>{
  const version=JSON.parse(read('version.json'));
- assert.equal(version.build,625);
- assert.equal(version.version,'6.0.0-alpha.29');
+ assert.equal(version.build,626);
+ assert.equal(version.version,'6.0.0-alpha.30');
  for(const path of ['login.html','index.html','rooms.html','join.html','js/version.js','js/version-guard.js']){
-   assert.match(read(path),/6\.0\.0-alpha\.29/);
+   assert.match(read(path),/6\.0\.0-alpha\.30/);
  }
  assert.match(read('index.html'),/학급은행 계정으로/);
 });

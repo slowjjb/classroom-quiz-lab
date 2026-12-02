@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createContext,runInContext} from 'node:vm';
+const source=readFileSync(new URL('../bank-finance-appscript/PurplekitSettlement.gs',import.meta.url),'utf8');
+
+function sandbox({balance=1000,owned=false,failMirror=false,staleFormula=false}={}){
+ const state={starting:balance,tx:[],receipts:[],inventory:owned?[['50154','a02','old','legacy']]:[],
+  approved:[],rejected:[],commits:0,failMirror};
+ const env={
+   CFG:{SSID:'test-bank-no-live-money'},
+   Utilities:{formatDate:()=>'2026-12-01 23:00:00'},
+   SpreadsheetApp:{flush(){}},
+   Sheets:{Spreadsheets:{batchUpdate({requests}){
+      // In production Sheets API validates/commits these together, not in 3 separate calls.
+      assert.equal(requests.length,3);
+      for(const {sheet,obj} of requests){
+       if(sheet==='tx')state.tx.push(obj);
+       if(sheet==='owned')state.inventory.push([obj.studentId,obj.itemId,obj.acquiredAt,obj.txId]);
+       if(sheet==='receipts')state.receipts.push([obj.requestKey,obj.studentId,obj.itemId,obj.price,obj.txId,obj.createdAt]);
+      }
+      state.commits++;
+   }}}
+ };
+ const ctx=createContext(env);
+ runInContext(source+'\n;globalThis.__purchase=shopPurchase_;',ctx);
+ // The tests replace sheet/database I/O only. The actual shopPurchase_ control
+ // flow, price list, accounting guards and receipt retry logic are executed.
+ ctx.shopAccount_=id=>id==='50154'
+   ? {id:'50154',name:'학생(테스트)',balance:staleFormula?state.starting:state.starting-state.tx.reduce((s,r)=>s+r.금액,0),role:'STUDENT',status:'ACTIVE'}
+   : id==='SHOP'?{id:'SHOP',name:'상점',balance:0,role:'MASTER',status:'ACTIVE'}:null;
+ ctx.shopReceiptSheet_=()=> 'receipts';
+ ctx.shopOwnSheet_=()=> 'owned';
+ ctx.shopTxSheet_=()=> 'tx';
+ ctx.shopRows_=(sheet)=>sheet==='receipts'?state.receipts:sheet==='owned'?state.inventory:state.tx;
+ ctx.shopAppend_=(sheet,headers,obj)=>({sheet,obj});
+ ctx.shopDb_=(path,method,value)=>({path,method,value});
+ ctx.shopApprove_=(uid,req,item,price,txId,sid)=>{
+   if(state.failMirror){state.failMirror=false;throw new Error('network timeout during mirror');}
+   state.approved.push({uid,req,item,price,txId,sid});
+ };
+ ctx.shopReject_=(uid,req,reason)=>state.rejected.push({uid,req,reason});
+ return {purchase:ctx.__purchase,state};
+}
+test('one successful purchase creates one debit, one ownership and one durable receipt',()=>{
+ const {purchase,state}=sandbox({balance:400});
+ purchase('bank-50154','-Ntest1-abcdef123456','a02');
+ assert.equal(state.commits,1);
+ assert.equal(state.tx.length,1);
+ assert.equal(state.tx[0].금액,250);
+ assert.equal(state.tx[0].출금ID,'50154');
+ assert.equal(state.tx[0].입금ID,'SHOP');
+ assert.equal(state.inventory.length,1);
+ assert.equal(state.inventory[0][1],'a02');
+ assert.equal(state.receipts.length,1);
+ assert.equal(state.approved.length,1);
+});
+test('repeated request ID cannot debit twice after successful settlement',()=>{
+ const {purchase,state}=sandbox({balance:400});
+ purchase('bank-50154','-Ntest1-abcdef123456','a02');
+ purchase('bank-50154','-Ntest1-abcdef123456','a02');
+ assert.equal(state.commits,1);assert.equal(state.tx.length,1);assert.equal(state.receipts.length,1);
+ assert.equal(state.approved.length,2);
+});
+test('Firebase mirror failure and retry do not produce another debit',()=>{
+ const {purchase,state}=sandbox({balance:400,failMirror:true});
+ assert.throws(()=>purchase('bank-50154','-Ntest1-abcdef123456','a02'),/network timeout/);
+ assert.equal(state.commits,1);
+ purchase('bank-50154','-Ntest1-abcdef123456','a02');
+ assert.equal(state.commits,1);
+ assert.equal(state.tx.length,1);
+ assert.equal(state.approved.length,1);
+});
+test('insufficient bank balance, already owned and invalid SKU are rejected without debit',()=>{
+ for(const scenario of [{balance:100},{balance:400,owned:true}]){
+  const {purchase,state}=sandbox(scenario);
+  purchase('bank-50154','-Ntest1-abcdef123456','a02');
+  assert.equal(state.commits,0);assert.equal(state.tx.length,0);
+  assert.equal(state.rejected.length,1);
+ }
+ const x=sandbox();
+ x.purchase('bank-50154','-Ntest1-abcdef123456','a99');
+ assert.equal(x.state.commits,0);assert.equal(x.state.rejected.length,1);
+});
+test('worker is intended only for bank project and locks with existing bank payments',()=>{
+ assert.match(source,/SSID:CFG\.SSID/);
+ assert.doesNotMatch(source,/PURPLEKIT_AUTH/);
+ assert.match(source,/function shopTick\(\)\{[\s\S]*?LockService\.getScriptLock\(\)/);
+ assert.match(source,/if\(!lock\.tryLock\(2000\)\)return/);
+ assert.match(source,/PKSHOP_PAYMENTS_ENABLED/);
+ assert.match(source,/shopDb_\('v9\/shop\/enabled','put',false\)/);
+ assert.doesNotMatch(source,/api_studentTransfer/); // Leave deployed bank methods unchanged
+});
+
+test('two different purchases cannot exceed one bank balance even with stale sheet formulas',()=>{
+ const {purchase,state}=sandbox({balance:400,staleFormula:true});
+ const remaining=Object.create(null);
+ purchase('bank-50154','-Ntest1-abcdef123456','a02',remaining); // 250
+ purchase('bank-50154','-Ntest2-abcdef123456','a03',remaining); // 200 > 150
+ assert.equal(state.commits,1);
+ assert.equal(state.tx.length,1);
+ assert.equal(state.rejected.length,1);
+ assert.match(state.rejected[0].reason,/잔액/);
+ assert.equal(remaining['50154'],150);
+});
+
+test('audit is read-only and reports only aggregate legacy counts',()=>{
+ assert.match(source,/function shopReadOnlyAudit\(\)/);
+ const block=source.slice(source.indexOf('function shopReadOnlyAudit()'));
+ assert.doesNotMatch(block,/setValues|appendRow|batchUpdate|\.deleteRow|\.insertSheet|shopDb_\(/);
+ assert.match(block,/oldPurchaseTransactions/);
+ assert.match(block,/equipmentRecords/);
+ assert.match(block,/ownershipRecords/);
+ assert.doesNotMatch(block,/password:/);
+});
