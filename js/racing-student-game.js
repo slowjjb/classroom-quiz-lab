@@ -233,9 +233,13 @@ async function submitAnswer(value){
  void sound.unlock().then(()=>sound.play('submit'));
  for(const button of $('racing-student-options').querySelectorAll('button'))button.disabled=true;
  $('racing-student-submit').disabled=true;
- notice('답을 제출했습니다. 선생님이 채점하는 중…');
+ notice('답안 전송 중…');
+ const sendStarted=performance.now();
  try{
   await set(ref(db,'v6/answers/'+code+'/'+uid+'/'+nonce),{value:String(value).slice(0,200),at:serverTimestamp()});
+  const sendMs=Math.round(performance.now()-sendStarted);
+  if(sendMs>1300)console.warn('[레이싱 답안 전송 지연]',{sendMs});
+  notice('답안 전송 완료 · 선생님 화면에서 채점 중…');
  }catch(err){
   submitting=false;submittedNonce='';notice('답안 제출 실패: '+formatError(err),true);
   for(const button of $('racing-student-options').querySelectorAll('button'))button.disabled=false;
