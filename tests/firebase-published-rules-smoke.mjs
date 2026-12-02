@@ -29,6 +29,26 @@ try{
   await check('v8 bankLoginReady anonymous permitted','v8/bankLoginReady',true);
   await check('v8 bankStudentCheck anonymous refused','v8/bankStudentCheck',false);
   await check('v7 guestUpgradeCheck remains permitted','v7/guestUpgradeCheck',true);
+  // Live RTDB shop v9 smoke checks. Read-only; never touches student wallets,
+  // purchase requests or bank ownership records. Tests deployment, not just files.
+  const shopEnabled=await check('v9 shop/enabled anonymous permitted','v9/shop/enabled',true);
+  if(shopEnabled.status===200){
+    const val=await shopEnabled.json();
+    const safe=val===false;
+    console.log('v9 shop purchase flag is OFF: '+(safe?'OK':'UNEXPECTED'));
+    if(!safe)failure=true;
+  }
+  const shopCatalog=await check('v9 catalog anonymous permitted','v9/shop/catalog',true);
+  if(shopCatalog.status===200){
+    const catalog=await shopCatalog.json();
+    const ok=!!catalog&&Object.keys(catalog).length===20&&catalog.a01?.price===0;
+    console.log('v9 catalog has 20 products and free starter: '+(ok?'OK':'UNEXPECTED'));
+    if(!ok)failure=true;
+  }
+  await check('v9 private bank balance anonymous refused','v9/shop/balances/bank-50154',false);
+  await check('v9 private ownership anonymous refused','v9/shop/owned/bank-50154',false);
+  await check('v9 private equipment anonymous refused','v9/shop/equipped/bank-50154',false);
+  await check('v9 private purchase requests anonymous refused','v9/shop/requests/bank-50154',false);
   const noAuth=await fetch(base+'/v8/bankLoginReady.json',{signal:AbortSignal.timeout(20000)});
   const protectedAnon=[401,403].includes(noAuth.status);
   console.log('v8 bankLoginReady unauthenticated refused: HTTP '+noAuth.status+(protectedAnon?' OK':' UNEXPECTED'));
