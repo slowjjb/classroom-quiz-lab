@@ -20,6 +20,8 @@ test('6 premium Joseon sprites coexist with the 20 original free avatars',()=>{
   assert.match(avatarImageUrl(id),new RegExp('/images/avatars/'+id+'\\.png'));
  }
  assert.equal(normalizeAvatarId('a27'),'a01');
+ assert.match(read('js/join.js'),/AVATARS\.filter\(item=>item\.starter!==false\)/);
+ assert.match(read('js/join.js'),/avatar\.id===id&&avatar\.starter!==false/);
 });
 test('all 6 premium full-body sprites are 256px transparent RGBA PNGs',()=>{
  for(const [id] of premium){
