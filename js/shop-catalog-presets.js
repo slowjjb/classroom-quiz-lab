@@ -316,18 +316,42 @@ export const BACKGROUND_PRESETS = Object.freeze([
   }
 ]);
 
-// Whitelist-only rendering helpers for student/teacher room cards.
-// Never interpret arbitrary user-provided color strings as CSS.
+// All card surfaces (teacher/student waiting rooms and store previews) use
+// one trusted background ID. No CSS text or image URL is accepted from students.
 export const backgroundPreset = id=>BACKGROUND_PRESETS.find(item=>item.id===id)||BACKGROUND_PRESETS[0];
 export const validBackgroundId = id=>BACKGROUND_PRESETS.some(item=>item.id===id);
+
+// Pattern layers are intentionally pre-approved CSS, never stored as student input.
+// Adding a future patterned item only needs a new catalog ID and a pattern key.
+// No patterned products are for sale in Build 635.
+export const BACKGROUND_PATTERN_LAYERS=Object.freeze({
+  'soft-dots':Object.freeze({
+    image:'radial-gradient(circle,rgba(55,79,133,.15) 1.8px,transparent 2.4px)',
+    size:'23px 23px'
+  }),
+  'soft-stripes':Object.freeze({
+    image:'repeating-linear-gradient(130deg,transparent 0 18px,rgba(55,79,133,.075) 18px 21px)',
+    size:'auto'
+  })
+});
+export const backgroundPatternLayer = key =>
+  Object.prototype.hasOwnProperty.call(BACKGROUND_PATTERN_LAYERS,key)
+    ? BACKGROUND_PATTERN_LAYERS[key] : null;
+
 export function applyCardBackground(element,id){
   const chosen=backgroundPreset(id);
   if(chosen.id==='b00'){
-    element.style.removeProperty('background');
+    // Restore the original default without affecting sizing or the avatar.
+    for(const prop of ['background','background-color','--pk-card-base','--pk-card-pattern','--pk-card-pattern-size'])
+      element.style.removeProperty(prop);
     element.removeAttribute('data-background-id');
-  }else{
-    element.style.backgroundColor=chosen.colors[0];
-    element.style.background=chosen.colors[0];
-    element.dataset.backgroundId=chosen.id;
+    return;
   }
+  const pattern=backgroundPatternLayer(chosen.pattern);
+  element.style.setProperty('--pk-card-base',chosen.colors[0]);
+  element.style.setProperty('--pk-card-pattern',pattern?.image||'none');
+  element.style.setProperty('--pk-card-pattern-size',pattern?.size||'auto');
+  // Inline fallback keeps existing cards usable if the new stylesheet is cached.
+  element.style.background=chosen.colors[0];
+  element.dataset.backgroundId=chosen.id;
 }
