@@ -1,6 +1,6 @@
 // Public build identifier: increment the build number on every protocol-changing release.
-export const APP_VERSION = '6.0.0-alpha.38';
-export const APP_BUILD = 634;
+export const APP_VERSION = '6.0.0-alpha.39';
+export const APP_BUILD = 635;
 export function classifyVersion(latest,roomMinBuild=0){
   const requested=Number(roomMinBuild)||0;
   const published=Number(latest?.build)||0;
