@@ -142,7 +142,7 @@ function shopGrantAllExisting_(){
     }
   }
   if(added.length)ownerSh.getRange(ownerSh.getLastRow()+1,1,added.length,4).setValues(added);
-  return {students,newOwnershipRows:added.length,avatarsPerStudent:PKSHOP.ITEMS.length};
+  return {students,newOwnershipRows:added.length,avatarsPerStudent:PKSHOP.ITEMS.filter(([itemId,,price])=>/^a(0[1-9]|1[0-9]|20)$/.test(itemId)&&price===0).length};
 }
 /**
  * Run manually in the ORIGINAL bank finance Apps Script project, after updating
