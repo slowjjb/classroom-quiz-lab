@@ -1,13 +1,13 @@
 import { startQuizView, stopQuizView, setAvatarRoster } from './classic-student.js?v=3.14';
-import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.30';
-import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.30';
-import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.30';
-import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.30';
+import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.31';
+import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.31';
+import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.31';
+import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.31';
 import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
 import {getBankStudentName} from './bank-name-prefill.js';
-import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.30';
+import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.31';
 import { browserLocalPersistence, setPersistence, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, get, set, remove, onValue, onDisconnect, push, serverTimestamp, runTransaction, update } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const NAME_KEY='quizlab-v2-display-name', SESSION_KEY='quizlab-v2-active-room';
 const params=new URLSearchParams(location.search);
 let activeCode='', activeUser=null, sessionRef=null, unsubRoom=null, unsubConnection=null, joining=false, active=false, ended=false;
-let currentAvatarId='a01', avatarSaving=false, leaving=false;
+let currentAvatarId='a01', avatarSaving=false, leaving=false, bankShopActive=false;
 const savedName=localStorage.getItem(NAME_KEY); if(savedName)$('join-name').value=savedName;
 const fromUrl=params.get('code')||'';
 if(/^\d{6}$/.test(fromUrl))$('join-code').value=fromUrl;
@@ -33,6 +33,10 @@ function onlineStatus(value,ok=false){$('join-connection').textContent=value;$('
 function roomStatus(value){$('student-room-state').textContent=({lobby:'입장 가능',locked:'입장 마감',ended:'방 종료'})[value]||'상태 확인 중';}
 
 function setActive(flag){active=flag;$('join-room-btn').hidden=flag;$('leave-room-btn').hidden=!flag;$('join-code').disabled=flag;$('join-name').disabled=flag;$('student-room').hidden=!flag;$('avatar-self').hidden=!flag;}
+function syncAvatarShopEntry(){
+  $('avatar-choose').hidden=bankShopActive;
+  $('avatar-shop-link').hidden=!bankShopActive;
+}
 async function stopPresence() {
   if(unsubConnection){unsubConnection();unsubConnection=null;}
   const old=sessionRef;sessionRef=null;
@@ -48,7 +52,7 @@ async function leaveRoom(showMessage=true){
   if($('avatar-dialog').open)$('avatar-dialog').close();
   setAvatarRoster({});
   if(unsubRoom){unsubRoom();unsubRoom=null;}
-  setActive(false);ended=false;
+  setActive(false);ended=false;bankShopActive=false;syncAvatarShopEntry();
   await stopPresence();activeCode='';activeUser=null;
   onlineStatus('방에서 나왔습니다.');
   if(showMessage)feedback('대기실에서 나왔습니다. 이름은 재접속을 위해 보존됩니다.');
@@ -131,7 +135,7 @@ async function chooseAvatar(id){
   finally{avatarSaving=false;}
 }
 $('avatar-choose').addEventListener('click',()=>{
-  if(!active||ended)return;
+  if(!active||ended||bankShopActive)return;
   $('avatar-feedback').textContent='';renderOwnAvatar();
   if(!$('avatar-dialog').open)$('avatar-dialog').showModal();
 });
@@ -195,6 +199,29 @@ async function joinRoom(automatic=false){
       }else throw new Error('지원되지 않는 로그인 방식입니다. 로그인 방법을 다시 선택해 주세요.');
     }
     const user=auth.currentUser||(await signInAnonymously(auth)).user;
+    // The shop is opt-in: until its rules and backend are activated, retain the
+    // existing avatar picker and all prior gameplay behavior.
+    bankShopActive=false;let bankEquippedAvatar='';
+    if(/^bank-501\d{2}$/.test(user.uid)){
+      try{
+        const on=await get(ref(db,'v9/shop/enabled'));
+        if(on.val()===true){
+          bankShopActive=true;
+          const [equipped,owned]=await Promise.all([
+            get(ref(db,'v9/shop/equipped/'+user.uid)),
+            get(ref(db,'v9/shop/owned/'+user.uid))
+          ]);
+          const candidate=String(equipped.val()?.avatarId||'a01');
+          if(owned.val()?.[candidate]===true){bankShopActive=true;bankEquippedAvatar=candidate;}
+          else throw new Error('보관함 장착 데이터를 확인할 수 없습니다. 상점에서 캐릭터를 선택해 주세요.');
+        }
+      }catch(error){
+        // A published shop that cannot verify owned equipment must not silently
+        // turn purchases into free avatar access.
+        if(bankShopActive)throw error;
+      }
+    }
+    syncAvatarShopEntry();
     const metaSnap=await get(ref(db,`v2/rooms/${code}/meta`));
     if(!metaSnap.exists())throw new Error('해당 참여 코드의 게임 방이 없습니다.');
     const meta=metaSnap.val();
@@ -211,9 +238,12 @@ async function joinRoom(automatic=false){
       claimRef=await reserveName(code,displayName,user.uid);
       if(!profileSnap.exists()){
         if(meta.state!=='lobby')throw new Error('입장이 마감된 방입니다.');
-        await set(profileRef,{name:displayName,joinedAt:Date.now(),clientBuild:APP_BUILD});
-      }else if(Number(profileSnap.val()?.clientBuild)!==APP_BUILD){
-        await update(profileRef,{clientBuild:APP_BUILD});
+        await set(profileRef,{name:displayName,joinedAt:Date.now(),clientBuild:APP_BUILD,...(bankShopActive?{avatarId:bankEquippedAvatar}:{})});
+      }else{
+        const changes={};
+        if(Number(profileSnap.val()?.clientBuild)!==APP_BUILD)changes.clientBuild=APP_BUILD;
+        if(bankShopActive&&profileSnap.val()?.avatarId!==bankEquippedAvatar)changes.avatarId=bankEquippedAvatar;
+        if(Object.keys(changes).length)await update(profileRef,changes);
       }
     }catch(error){
       if(claimRef)await releaseOrphanClaim(claimRef,profileRef);
@@ -222,7 +252,7 @@ async function joinRoom(automatic=false){
     localStorage.setItem(NAME_KEY,displayName);$('join-name').value=displayName;
     sessionStorage.setItem(SESSION_KEY,JSON.stringify({code,name:displayName}));
     activeCode=code;activeUser=user;setActive(true);ended=false;
-    currentAvatarId=normalizeAvatarId(profileSnap.val()?.avatarId);renderOwnAvatar();
+    currentAvatarId=normalizeAvatarId(bankShopActive?bankEquippedAvatar:profileSnap.val()?.avatarId);renderOwnAvatar();
     if(meta.mode==='gold')startGoldView(code,user.uid);
     else if(meta.mode==='fishing')startFishingView(code,user.uid);
     else if(meta.mode==='racing'){startRacingGarageView(code,user.uid);startRacingGame(code,user.uid);}
