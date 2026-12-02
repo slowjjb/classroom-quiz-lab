@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {STARTER_CARS,BACKGROUND_PRESETS} from '../js/shop-catalog-presets.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+
+test('all 30 existing Racing cars stay free and mirror lobby catalogue labels',()=>{
+ const garage=read('js/racing-student-garage.js');
+ const names=garage.match(/const NAMES=\[([^\]]+)\];/);
+ assert.ok(names,'Racing lobby source list');
+ const labels=[...names[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
+ assert.equal(labels.length,30);
+ assert.equal(STARTER_CARS.length,30);
+ for(let i=0;i<30;i++){
+  assert.equal(STARTER_CARS[i].name,labels[i]);
+  assert.equal(STARTER_CARS[i].sprite,i+1);
+  assert.equal(STARTER_CARS[i].price,0);
+  assert.equal(STARTER_CARS[i].starter,true);
+ }
+});
+
+test('background options are color-only mockups with exactly one free existing default',()=>{
+ assert.equal(BACKGROUND_PRESETS.length,5);
+ assert.equal(BACKGROUND_PRESETS.filter(p=>p.starter).length,1);
+ assert.equal(BACKGROUND_PRESETS[0].id,'b00');
+ assert.deepEqual(BACKGROUND_PRESETS.map(p=>p.id),['b00','b01','b02','b03','b04']);
+ const code=read('js/shop.js');
+ assert.match(code,/action\.disabled=true/);
+ assert.match(code,/다른 색상은 디자인 미리보기/);
+ assert.doesNotMatch(code,/v9\/shop\/equippedBackground/);
+});
+
+test('shop tabs and starter car visuals are separate from avatar equip/payment',()=>{
+ const html=read('shop.html'),js=read('js/shop.js');
+ for(const id of ['avatar','car','background'])assert.match(html,new RegExp('data-shop-category="'+id+'"'));
+ assert.match(js,/STARTER_CARS/);
+ assert.match(js,/BACKGROUND_PRESETS/);
+ assert.match(js,/function carCard\(car\)/);
+ assert.match(js,/function backgroundCard\(item\)/);
+ assert.match(js,/action\.href='join\.html'/);
+ assert.match(js,/state\.category==='car'\?STARTER_CARS/);
+ assert.match(js,/\$\('shop-orders-panel'\)\.hidden=state\.category!=='avatar'/);
+ assert.match(js,/await set\(ref\(db,'v9\/shop\/equipped\/'\+state\.uid\),\{avatarId:id\}\)/);
+});
+
+test('waiting area portraits increase while preserving teacher action/name layout',()=>{
+ const css=read('waiting-avatar-size.css'),rooms=read('rooms.html'),join=read('join.html');
+ assert.match(css,/grid-template-columns:70px minmax\(0,1fr\)/);
+ assert.match(css,/width:70px/);
+ assert.match(css,/width:46px;height:46px/);
+ assert.match(css,/#join-members \.student-item\.avatar-member/);
+ assert.match(rooms,/waiting-avatar-size\.css\?v=629/);
+ assert.match(join,/waiting-avatar-size\.css\?v=629/);
+ assert.match(read('js/rooms.js'),/btn\.textContent='내보내기·이름 해제'/);
+});
+
+test('release is Build 629 and no direct car/background purchases exist',()=>{
+ const ver=JSON.parse(read('version.json'));
+ assert.equal(ver.build,629);
+ assert.equal(ver.version,'6.0.0-alpha.33');
+ assert.match(read('shop.html'),/캐릭터·자동차·배경 상점/);
+ assert.match(read('shop.html'),/build629/);
+ const shop=read('js/shop.js');
+ assert.match(shop,/const newRef=push\(ref\(db,'v9\/shop\/requests\/'\+state\.uid\)\)/);
+ assert.doesNotMatch(shop,/await set\(.*car\.id/);
+ assert.doesNotMatch(shop,/await set\(.*item\.colors/);
+});
