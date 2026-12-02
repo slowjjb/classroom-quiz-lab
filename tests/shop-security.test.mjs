@@ -65,3 +65,20 @@ test('all shop product assets resolve from the existing 20 PNG characters',()=>{
  }
  assert.match(backend,/\\['a01','우주 탐험가',0\\]/);
 });
+
+test('shop login return is whitelisted and survives Apps Script return URL without query',()=>{
+ const login=read('js/student-login.js');
+ const html=read('shop.html');
+ assert.match(html,/login\.html\?next=shop/);
+ assert.match(login,/params\.get\('next'\)==='shop'/);
+ assert.match(login,/sessionStorage\.setItem\(nextKey,'shop'\)/);
+ assert.match(login,/sessionStorage\.getItem\(nextKey\)/);
+ assert.match(login,/savedNext==='shop'\?new URL\('shop\.html',location\.href\):destination/);
+ assert.match(login,/Guests cannot shop/);
+});
+test('shop preview equips already-owned avatar without turning payments on',()=>{
+ const shop=read('js/shop.js');
+ assert.match(shop,/await set\(ref\(db,'v9\/shop\/equipped\/'\+state\.uid\),\{avatarId:id\}\)/);
+ assert.doesNotMatch(shop,/action\.disabled=!state\.enabled/);
+ assert.match(shop,/상점 구매는 현재 비활성화/);
+});
