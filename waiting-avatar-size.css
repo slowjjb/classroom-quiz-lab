@@ -1,13 +1,24 @@
 /* Build 629: more readable avatars inside teacher and student waiting lists.
  * Keep teacher name and action button to the right without enlarging entire grid. */
+/* Build 630: nearly fill each teacher waiting-room card with the avatar.
+ * Preserve the name and eject button column; never enlarge the entire card grid. */
 #room-detail #room-members .student-item:not(.room-member-offline){
-  grid-template-columns:70px minmax(0,1fr);
-  gap:4px 9px;
+  grid-template-columns:84px minmax(0,1fr);
+  grid-template-rows:minmax(22px,auto) auto;
+  gap:3px 9px;
+  padding:3px 8px 3px 4px;
+  min-height:90px;
+  overflow:hidden;
 }
 #room-detail #room-members .student-item:not(.room-member-offline)>.avatar-pixel{
-  width:70px;
-  height:70px;
-  max-width:100%;
+  width:84px;
+  height:84px;
+  max-width:none;
+  object-fit:contain;
+  transform:scale(1.12);
+  transform-origin:center;
+  align-self:center;
+  justify-self:center;
 }
 #join-members .student-item.avatar-member{min-height:62px;gap:10px}
 #join-members .student-item.avatar-member .avatar-pixel{
@@ -16,10 +27,13 @@
 #join-members .student-item.avatar-member span{font-size:14px}
 @media(max-width:490px){
  #room-detail #room-members .student-item:not(.room-member-offline){
-   grid-template-columns:62px minmax(0,1fr);
+   grid-template-columns:72px minmax(0,1fr);
+   min-height:80px;
+   padding:3px 7px 3px 4px;
  }
  #room-detail #room-members .student-item:not(.room-member-offline)>.avatar-pixel{
-   width:62px;height:62px;
+   width:72px;height:72px;
+   transform:scale(1.10);
  }
  #join-members .student-item.avatar-member .avatar-pixel{width:42px;height:42px;flex-basis:42px}
 }
