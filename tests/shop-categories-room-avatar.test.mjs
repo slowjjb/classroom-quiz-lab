@@ -34,9 +34,9 @@ test('background options are color-only mockups with exactly one free existing d
   assert.equal(item.colors[0],item.colors[1],item.id+' must be a flat color, not a gradient');
  }
  const code=read('js/shop.js');
- assert.match(code,/action\.disabled=true/);
+ assert.match(code,/state.enabled&&registered/);
  assert.match(code,/무늬 없는 파스텔 배경 7종/);
- assert.match(code,/실제 구매와 장착은 비활성화/);
+ assert.match(code,/현재 구매는 비활성화/);
  assert.doesNotMatch(code,/v9\/shop\/equippedBackground/);
 });
 
@@ -49,8 +49,8 @@ test('shop tabs and starter car visuals are separate from avatar equip/payment',
  assert.match(js,/function backgroundCard\(item\)/);
  assert.match(js,/action\.href='join\.html'/);
  assert.match(js,/state\.category==='car'\?STARTER_CARS/);
- assert.match(js,/\$\('shop-orders-panel'\)\.hidden=state\.category!=='avatar'/);
- assert.match(js,/await set\(ref\(db,'v9\/shop\/equipped\/'\+state\.uid\),\{avatarId:id\}\)/);
+ assert.match(js,/\$\('shop-orders-panel'\)\.hidden=state\.category==='car'/);
+ assert.match(js,/await set\(ref\(db,'v9\/shop\/equipped\/'\+state\.uid\),\{avatarId:id,backgroundId:state\.equipped\.backgroundId\|\|'b00'\}\)/);
 });
 
 test('waiting area portraits increase while preserving teacher action/name layout',()=>{
@@ -70,12 +70,12 @@ test('waiting area portraits increase while preserving teacher action/name layou
  assert.match(read('js/rooms.js'),/btn\.textContent='내보내기·이름 해제'/);
 });
 
-test('release is Build 632 and no direct car/background purchases exist',()=>{
+test('release is Build 633 and no direct car purchases exist',()=>{
  const ver=JSON.parse(read('version.json'));
- assert.equal(ver.build,632);
- assert.equal(ver.version,'6.0.0-alpha.36');
+ assert.equal(ver.build,633);
+ assert.equal(ver.version,'6.0.0-alpha.37');
  assert.match(read('shop.html'),/캐릭터·자동차·배경 상점/);
- assert.match(read('shop.html'),/build632/);
+ assert.match(read('shop.html'),/build633/);
  const shop=read('js/shop.js');
  assert.match(shop,/const newRef=push\(ref\(db,'v9\/shop\/requests\/'\+state\.uid\)\)/);
  assert.doesNotMatch(shop,/await set\(.*car\.id/);
