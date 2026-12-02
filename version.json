@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.29",
-  "build": 625,
+  "version": "6.0.0-alpha.30",
+  "build": 626,
   "minSupportedBuild": 412,
-  "purpose": "교사/학생 Firebase 로그인 세션 분리, 학급은행 학생 이름 자동 입력(별명 수정 가능)"
+  "purpose": "학급은행 가상화폐 연동 캐릭터 상점·보관함 미리보기(결제 비활성), 안전한 로그인 복귀"
 }
