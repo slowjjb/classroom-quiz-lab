@@ -2,7 +2,7 @@
 // The bank server alone decides purchase prices and appends transactions.
 import {auth,db,isConfigured,formatError} from './firebase.js';
 import {AVATARS,createAvatarImage} from './avatars.js';
-import {STARTER_CARS,BACKGROUND_PRESETS} from './shop-catalog-presets.js?v=build632';
+import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId} from './shop-catalog-presets.js?v=build633';
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {ref,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
@@ -121,10 +121,22 @@ function backgroundCard(item){
  const price=document.createElement('span');price.className='shop-price';
  price.textContent=item.starter?'기본 무료':fmt(item.price);
  const owned=document.createElement('span');owned.className='shop-owned';
- owned.textContent=item.starter?'보유함':'출시 준비';
+ const isOwned=item.starter||state.owned[item.id]===true;
+ const active=(state.equipped.backgroundId||'b00')===item.id;
+ owned.textContent=isOwned?'보유함':state.catalog[item.id]?.price===100?'구매 가능':'출시 준비';
  details.append(price,owned);
- const action=document.createElement('button');action.type='button';action.disabled=true;
- action.className='secondary';action.textContent=item.starter?'현재 기본 배경':'100원 · 구매 준비 중';
+ const action=document.createElement('button');action.type='button';action.className='secondary';
+ if(active){action.textContent='현재 장착 중';action.disabled=true;}
+ else if(isOwned){
+  action.textContent='이 배경 장착';
+  action.addEventListener('click',()=>void equipBackground(item.id,action));
+ }else{
+  const registered=state.catalog[item.id]?.category==='background'&&state.catalog[item.id]?.price===100;
+  const pending=Object.values(state.orders).some(o=>o.itemId===item.id&&!o.status);
+  action.textContent=pending?'결제 처리 중…':state.enabled&&registered?'100원 · 구매하기':'100원 · 구매 준비 중';
+  action.disabled=!state.enabled||!registered||pending;
+  action.addEventListener('click',()=>void buy(item.id,item,action));
+ }
  box.append(image,name,details,action);
  return box;
 }
@@ -132,10 +144,10 @@ function render(){
  const visible=state.category==='avatar'
   ? itemList().filter(item=>state.tab!=='owned'||state.owned[item.id]===true||item.id==='a01')
   : state.category==='car'?STARTER_CARS
-  : BACKGROUND_PRESETS.filter(item=>state.tab!=='owned'||item.starter);
+  : BACKGROUND_PRESETS.filter(item=>state.tab!=='owned'||item.starter||state.owned[item.id]===true);
  const ownedCount=state.category==='avatar'
   ? itemList().filter(item=>state.owned[item.id]===true||item.id==='a01').length
-  : state.category==='car'?STARTER_CARS.length:BACKGROUND_PRESETS.filter(item=>item.starter).length;
+  : state.category==='car'?STARTER_CARS.length:BACKGROUND_PRESETS.filter(item=>item.starter||state.owned[item.id]===true).length;
  $('shop-owned-count').textContent='('+ownedCount+')';
  $('shop-balance').textContent=state.balance===null?'—':fmt(state.balance.balance);
  $('shop-wallet-time').textContent=state.balance?.updatedAt?
@@ -146,14 +158,14 @@ function render(){
        : '기존 캐릭터 20종은 기본 제공됩니다. 내 보관함에서 캐릭터를 장착할 수 있고, 상점 구매는 현재 비활성화되어 있습니다.')
    : state.category==='car'
        ? '기존 레이싱 탈것 30종은 모두 기본 보유입니다. 실제 선택은 레이싱 게임방 대기실에서 하며, 향후 새 탈것만 유료로 추가합니다.'
-       : '기본 배경은 무료입니다. 무늬 없는 파스텔 배경 7종은 각각 100원으로 출시 예정이며, 지금은 미리보기만 가능합니다. 실제 구매와 장착은 비활성화되어 있습니다.';
+       : (state.enabled?'기본 배경은 무료, 단색 파스텔 배경 7종은 각각 100원입니다. 구매 승인은 학급은행 서버에서 처리됩니다.':'기본 배경은 무료입니다. 무늬 없는 파스텔 배경 7종은 각각 100원이며, 현재 구매는 비활성화되어 있습니다. 기존 보유 배경은 장착할 수 있습니다.');
  const grid=$('shop-catalog');grid.replaceChildren();
  if(!visible.length){
   const empty=document.createElement('p');empty.textContent='이 분류에서 보유한 상품이 없습니다.';grid.append(empty);
  }else for(const item of visible){
   grid.append(state.category==='avatar'?avatarCard(item):state.category==='car'?carCard(item):backgroundCard(item));
  }
- $('shop-orders-panel').hidden=state.category!=='avatar';
+ $('shop-orders-panel').hidden=state.category==='car';
  const orders=$('shop-orders');orders.replaceChildren();
  const list=Object.entries(state.orders||{}).map(([id,row])=>({id,...row})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,7);
  if(!list.length){orders.textContent='아직 구매 요청이 없습니다.';return;}
@@ -166,6 +178,10 @@ function render(){
 }
 async function buy(id,item,button){
  if(!state.uid||!state.enabled||state.owned[id]||!Number.isSafeInteger(Number(item.price)))return;
+ // Do not let the browser's decorative preview price substitute for the
+ // authenticated server catalog price and category.
+ const approved=state.catalog[id];
+ if(!approved||approved.category!=='background'||approved.price!==100||item.price!==100)return;
  if(!confirm(item.name+'을(를) '+fmt(item.price)+'에 구매하시겠습니까?\n학급은행 잔액에서 차감됩니다.'))return;
  button.disabled=true;
  try{
@@ -175,11 +191,22 @@ async function buy(id,item,button){
  }catch(e){say('구매 요청 실패: '+formatError(e),'error');}
  finally{render();}
 }
+async function equipBackground(id,button){
+ if(!state.uid||!validBackgroundId(id)||(id!=='b00'&&state.owned[id]!==true))return;
+ button.disabled=true;
+ try{
+   const avatarId=state.equipped.avatarId||'a01';
+   if(state.owned[avatarId]!==true)throw new Error('현재 장착한 캐릭터 보유권을 확인해 주세요.');
+   await set(ref(db,'v9/shop/equipped/'+state.uid),{avatarId,backgroundId:id});
+   say('배경 장착 저장 완료! 다음 게임방에 입장하면 대기실에도 적용됩니다.','success');
+ }catch(e){say('배경 장착 실패: '+formatError(e),'error');}
+ finally{render();}
+}
 async function equip(id,button){
  if(!state.uid||!state.owned[id]&&! (id==='a01'))return;
  button.disabled=true;
  try{
-   await set(ref(db,'v9/shop/equipped/'+state.uid),{avatarId:id});
+   await set(ref(db,'v9/shop/equipped/'+state.uid),{avatarId:id,backgroundId:state.equipped.backgroundId||'b00'});
    say('장착 저장 완료! 다음 게임방 입장에서 이 캐릭터를 사용합니다.','success');
  }catch(e){say('장착 실패: '+formatError(e),'error');}
  finally{render();}
