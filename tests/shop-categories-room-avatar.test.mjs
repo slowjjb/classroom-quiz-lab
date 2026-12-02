@@ -57,7 +57,7 @@ test('waiting area portraits increase while preserving teacher action/name layou
  assert.match(read('js/rooms.js'),/btn\.textContent='내보내기·이름 해제'/);
 });
 
-test('release is Build 629 and no direct car/background purchases exist',()=>{
+test('release is Build 630 and no direct car/background purchases exist',()=>{
  const ver=JSON.parse(read('version.json'));
  assert.equal(ver.build,630);
  assert.equal(ver.version,'6.0.0-alpha.34');
