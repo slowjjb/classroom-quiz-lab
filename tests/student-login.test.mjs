@@ -85,7 +85,7 @@ test('release version, public UI and imported modules advance together',()=>{
  for(const path of ['login.html','index.html','rooms.html','join.html','js/version.js','js/version-guard.js']){
    assert.match(read(path),/6\.0\.0-alpha\.32/);
  }
- assert.match(read('index.html'),/학급은행 계정으로/);
+ assert.match(read('index.html'),/비회원·학급은행 로그인/);
 });
 
 test('successful Apps Script bank login hides all credential inputs and shows the enter button',()=>{
