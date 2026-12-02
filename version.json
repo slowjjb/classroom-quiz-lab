@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.34",
-  "build": 630,
+  "version": "6.0.0-alpha.35",
+  "build": 631,
   "minSupportedBuild": 412,
-  "purpose": "교사용 대기실 카드 안 캐릭터 표시 극대화, 이름·내보내기 버튼 유지"
+  "purpose": "교사용 대기실 카드의 학생 이름·내보내기 버튼 세로 중앙 정렬"
 }
