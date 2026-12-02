@@ -123,7 +123,8 @@ function backgroundCard(item){
  const owned=document.createElement('span');owned.className='shop-owned';
  const isOwned=item.starter||state.owned[item.id]===true;
  const active=(state.equipped.backgroundId||'b00')===item.id;
- owned.textContent=isOwned?'보유함':state.catalog[item.id]?.price===100?'구매 가능':'출시 준비';
+ const registered=state.catalog[item.id]?.category==='background'&&state.catalog[item.id]?.price===100;
+ owned.textContent=isOwned?'보유함':state.enabled&&registered?'구매 가능':'판매 준비 중';
  details.append(price,owned);
  const action=document.createElement('button');action.type='button';action.className='secondary';
  if(active){action.textContent='현재 장착 중';action.disabled=true;}
@@ -131,10 +132,14 @@ function backgroundCard(item){
   action.textContent='이 배경 장착';
   action.addEventListener('click',()=>void equipBackground(item.id,action));
  }else{
-  const registered=state.catalog[item.id]?.category==='background'&&state.catalog[item.id]?.price===100;
   const pending=Object.values(state.orders).some(o=>o.itemId===item.id&&!o.status);
-  action.textContent=pending?'결제 처리 중…':state.enabled&&registered?'100원 · 구매하기':'100원 · 구매 준비 중';
-  action.disabled=!state.enabled||!registered||pending;
+  const balanceReady=state.balance!==null&&Number.isSafeInteger(Number(state.balance.balance));
+  const sufficient=balanceReady&&Number(state.balance.balance)>=100;
+  action.textContent=pending?'결제 처리 중…'
+    :!state.enabled||!registered?'100원 · 구매 준비 중'
+    :!balanceReady?'은행 잔액 동기화 대기'
+    :!sufficient?'잔액 부족':'100원 · 구매하기';
+  action.disabled=!state.enabled||!registered||pending||!sufficient;
   action.addEventListener('click',()=>void buy(item.id,item,action));
  }
  box.append(image,name,details,action);
