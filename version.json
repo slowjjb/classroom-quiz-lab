@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.35",
-  "build": 631,
+  "version": "6.0.0-alpha.36",
+  "build": 632,
   "minSupportedBuild": 412,
-  "purpose": "교사용 대기실 카드의 학생 이름·내보내기 버튼 세로 중앙 정렬"
+  "purpose": "기본 무료 배경+7종 단색 파스텔 배경(각 100원) 상품 설계, 실제 결제 비활성"
 }
