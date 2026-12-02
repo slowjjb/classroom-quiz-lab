@@ -1,10 +1,13 @@
 /* Build 629: more readable avatars inside teacher and student waiting lists.
  * Keep teacher name and action button to the right without enlarging entire grid. */
-/* Build 630: nearly fill each teacher waiting-room card with the avatar.
- * Preserve the name and eject button column; never enlarge the entire card grid. */
+/* Build 631: keep the full-size portrait from Build 630 and vertically center
+ * the name and eject button, without moving or scaling the portrait. */
 #room-detail #room-members .student-item:not(.room-member-offline){
   grid-template-columns:84px minmax(0,1fr);
-  grid-template-rows:minmax(22px,auto) auto;
+  /* Equal flexible space above and below the name+button group. */
+  grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);
+  grid-template-areas:"avatar ." "avatar identity" "avatar action" "avatar .";
+  align-content:stretch;
   gap:3px 9px;
   padding:3px 8px 3px 4px;
   min-height:90px;
