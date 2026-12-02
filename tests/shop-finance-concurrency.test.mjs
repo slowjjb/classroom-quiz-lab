@@ -27,7 +27,7 @@ function sandbox({balance=1000,owned=false,failMirror=false,staleFormula=false}=
  // The tests replace sheet/database I/O only. The actual shopPurchase_ control
  // flow, price list, accounting guards and receipt retry logic are executed.
  // Simulate a future premium SKU while the original 20 are permanently free.
- ctx.shopCatalog_=()=>({a02:{id:'a02',price:250},a03:{id:'a03',price:200}});
+ ctx.shopCatalog_=()=>({a02:{id:'a02',price:250},a03:{id:'a03',price:200},b01:{id:'b01',price:100,category:'background'},b02:{id:'b02',price:100,category:'background'}});
  ctx.shopAccount_=id=>id==='50154'
    ? {id:'50154',name:'학생(테스트)',balance:staleFormula?state.starting:state.starting-state.tx.reduce((s,r)=>s+r.금액,0),role:'STUDENT',status:'ACTIVE'}
    : id==='SHOP'?{id:'SHOP',name:'상점',balance:0,role:'MASTER',status:'ACTIVE'}:null;
@@ -114,4 +114,37 @@ test('audit is read-only and reports only aggregate legacy counts',()=>{
  assert.match(block,/equipmentRecords/);
  assert.match(block,/ownershipRecords/);
  assert.doesNotMatch(block,/password:/);
+});
+
+test('real background SKU b01 charges exactly 100 and categorizes the original ledger transaction',()=>{
+ const {purchase,state}=sandbox({balance:100});
+ purchase('bank-50154','-Ntest4-abcdef123456','b01');
+ assert.equal(state.commits,1);
+ assert.equal(state.tx.length,1);
+ assert.equal(state.tx[0].금액,100);
+ assert.equal(state.tx[0].거래목적,'퍼플킷배경구매');
+ assert.equal(state.inventory[0][1],'b01');
+ assert.equal(state.receipts[0][3],100);
+ purchase('bank-50154','-Ntest4-abcdef123456','b01');
+ assert.equal(state.commits,1,'same request ID is never charged twice');
+});
+
+test('one 100-unit balance cannot buy two different colors in the same worker tick',()=>{
+ const {purchase,state}=sandbox({balance:100,staleFormula:true});
+ const remaining=Object.create(null);
+ purchase('bank-50154','-Ntest5-abcdef123456','b01',remaining);
+ purchase('bank-50154','-Ntest6-abcdef123456','b02',remaining);
+ assert.equal(state.commits,1);
+ assert.equal(state.tx[0].금액,100);
+ assert.equal(state.rejected.length,1);
+ assert.match(state.rejected[0].reason,/잔액/);
+ assert.equal(remaining['50154'],0);
+});
+
+test('background preflight never executes a debit or auto-activates the payment worker',()=>{
+ const block=source.slice(source.indexOf('function shopStageBackgroundCatalog()'),source.indexOf('/** Time trigger worker;'));
+ assert.match(block,/PKSHOP_PAYMENTS_ENABLED/);
+ assert.match(block,/shopDb_\('v9\/shop\/enabled','get'\)/);
+ assert.match(block,/shopDb_\('v9\/shop\/catalog','put',catalog\)/);
+ assert.doesNotMatch(block,/batchUpdate|shopPurchase_|shopTick\(\)|shopEnablePayments\(\)|shopAppend_|shopSyncBalances_/);
 });
