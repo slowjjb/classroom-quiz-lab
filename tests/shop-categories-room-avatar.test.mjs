@@ -50,7 +50,7 @@ test('shop tabs and starter car visuals are separate from avatar equip/payment',
  assert.match(js,/action\.href='join\.html'/);
  assert.match(js,/state\.category==='car'\?STARTER_CARS/);
  assert.match(js,/\$\('shop-orders-panel'\)\.hidden=state\.category==='car'/);
- assert.match(js,/state.enabled\\?\\{avatarId:id,backgroundId:state\\.equipped\\.backgroundId/);
+ assert.ok(js.includes('state.enabled?{avatarId:id,backgroundId:state.equipped.backgroundId'));
 });
 
 test('waiting area portraits increase while preserving teacher action/name layout',()=>{
