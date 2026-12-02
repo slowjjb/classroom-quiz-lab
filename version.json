@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.36",
-  "build": 632,
+  "version": "6.0.0-alpha.37",
+  "build": 633,
   "minSupportedBuild": 412,
-  "purpose": "기본 무료 배경+7종 단색 파스텔 배경(각 100원) 상품 설계, 실제 결제 비활성"
+  "purpose": "100원 배경 구매·보유권·장착 및 대기실 표시(운영 결제 OFF, 게시 전 테스트)"
 }
