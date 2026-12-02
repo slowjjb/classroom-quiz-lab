@@ -1,3 +1,4 @@
+import {runRacingGradeBatch} from './racing-grade-batch.js';
 // Purplekit Racing v6 alpha5 — teacher-authoritative playable multiplayer.
 // Reuses existing QR rooms, Firebase identities, question sets and v6 rules.
 import {db,auth,formatError} from './firebase.js';
@@ -332,14 +333,9 @@ async function pump(){
    if(st?.phase!=='question'||!answer||!run.roster?.[uid])continue;
    pending.push([uid,st,answer]);
   }
-  let cursor=0;
-  const work=async()=>{
-   while(cursor<pending.length&&roomCode===code&&pub?.state==='playing'&&!pub?.pauseStartedAt){
-    const [uid,st,answer]=pending[cursor++];
-    await processAnswer(uid,st,answer);
-   }
-  };
-  await Promise.all(Array.from({length:Math.min(RACING_PARALLEL_GRADERS,pending.length)},work));
+  await runRacingGradeBatch(pending,RACING_PARALLEL_GRADERS,
+   ()=>roomCode===code&&pub?.state==='playing'&&!pub?.pauseStartedAt,
+   async([uid,st,answer])=>processAnswer(uid,st,answer));
   if(roomCode===code&&winnerPending?.code===roomCode&&pub?.state==='playing'&&!operation){
    const winner=winnerPending;
    await publishRaceResults(roomCode,{endRace:true});
