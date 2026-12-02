@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.32",
-  "build": 628,
+  "version": "6.0.0-alpha.33",
+  "build": 629,
   "minSupportedBuild": 412,
-  "purpose": "기존 캐릭터 20종 무상 기본소유 정책과 메인 학생·상점 카드 반응형 배치"
+  "purpose": "캐릭터·레이싱 탈것·배경 상점 분류와 대기실 캐릭터 확대(결제 OFF)"
 }
