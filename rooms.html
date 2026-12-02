@@ -24,14 +24,14 @@
       <p id="room-auth-message" class="helper" aria-live="polite">Google 로그인 상태를 확인하고 있습니다.</p>
       <div class="button-row"><button id="room-login" class="btn btn-primary" disabled>교사 Google 로그인</button><button id="room-retry" class="btn btn-outline" hidden>권한 다시 확인</button><button id="room-logout" class="btn btn-quiet" hidden>로그아웃</button></div>
       <details class="avatar-rules-help">
-        <summary>v8 통합 보안 규칙 설정 <span class="pill pill-neutral">학급은행 학생 로그인</span></summary>
-        <p>기존 익명 학생과 클래식·골드·피싱·레이싱 권한을 유지하면서 인증된 학급은행 학생 계정 권한을 추가한 <strong>v8 전체 통합 규칙</strong>입니다. <b>학급은행 로그인 활성화를 위해 Firebase Realtime Database → 규칙에 직접 게시해야 합니다.</b> 게시 전에도 비회원 게임은 그대로 이용할 수 있습니다. 교사 로그인 후 아래 버튼으로 생성한 규칙을 복사해 게시하세요. 기존 학생 데이터를 삭제할 필요는 없습니다.</p>
-        <button type="button" id="avatar-copy-rules" class="btn btn-outline btn-small">v8 전체 통합 보안 규칙 복사</button>
+        <summary>v9 전체 통합 보안 규칙 설정 <span class="pill pill-neutral">학급은행·상점 구매 권한</span></summary>
+        <p>기존 익명 학생과 클래식·골드·피싱·레이싱 권한을 유지하면서 인증된 학급은행 학생 계정 권한을 추가한 <strong>v9 전체 통합 규칙</strong>입니다. <b>새 배경 구매 권한을 사용하려면 기존 규칙을 안전하게 백업한 뒤 Firebase Realtime Database → 규칙에 이번 v9 전체 통합 규칙을 게시해야 합니다.</b> 게시 전에도 비회원 게임은 그대로 이용할 수 있습니다. 교사 로그인 후 아래 버튼으로 생성한 규칙을 복사해 게시하세요. 기존 학생 데이터를 삭제할 필요는 없습니다.</p>
+        <button type="button" id="avatar-copy-rules" class="btn btn-outline btn-small">v9 전체 통합 보안 규칙 복사</button>
         <p id="avatar-rules-message" class="helper" role="status"></p>
       </details>
       <div id="room-rules-guide" class="setup-guide" hidden>
         <strong>Firebase 통합 보안 규칙을 적용해야 합니다.</strong>
-        <p>로그인한 교사 UID를 이용해 <strong>v0~v8</strong> 전체 규칙을 생성합니다. Firebase Realtime Database의 규칙에 게시하고 GitHub의 `database.rules.json`에도 같은 내용을 저장하세요.</p>
+        <p>로그인한 교사 UID를 이용해 <strong>v0~v9</strong> 전체 규칙을 생성합니다. Firebase Realtime Database의 규칙에 게시하고 GitHub의 `database.rules.json`에도 같은 내용을 저장하세요.</p>
         <div class="button-row"><button class="btn btn-outline" id="room-copy-rules">전체 규칙 복사</button><button class="btn btn-outline" id="room-download-rules">규칙 JSON 다운로드</button></div>
         <p id="room-rules-status" class="helper" aria-live="polite"></p>
       </div>
@@ -73,7 +73,7 @@
         </div>
         <div id="room-version-rules-warning" class="setup-guide" hidden role="alert">
           <strong>⚠️ 레이싱 v6은 통합 보안 규칙을 적용해야 합니다.</strong>
-          <p>새 게임 방은 학생의 실행 버전을 서버에서도 확인합니다. 교사 인증 영역에서 <b>v8 전체 통합 보안 규칙 복사</b>를 누르고 Firebase Realtime Database → 규칙에 붙여넣은 뒤 게시하세요. 게시 후 위쪽 <b>권한 다시 확인</b>을 눌러 주세요. 기존 게임방은 계속 이용할 수 있습니다.</p>
+          <p>새 게임 방은 학생의 실행 버전을 서버에서도 확인합니다. 교사 인증 영역에서 <b>v9 전체 통합 보안 규칙 복사</b>를 누르고 Firebase Realtime Database → 규칙에 붙여넣은 뒤 게시하세요. 게시 후 위쪽 <b>권한 다시 확인</b>을 눌러 주세요. 기존 게임방은 계속 이용할 수 있습니다.</p>
           <button id="room-version-refresh" class="btn btn-outline btn-small" type="button">교사용 페이지 새로고침</button>
         </div>
         <div class="button-row"><button class="btn btn-primary" id="room-create">6자리 참여 코드로 방 만들기</button></div>
