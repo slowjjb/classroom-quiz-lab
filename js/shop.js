@@ -2,7 +2,7 @@
 // The bank server alone decides purchase prices and appends transactions.
 import {auth,db,isConfigured,formatError} from './firebase.js';
 import {AVATARS,createAvatarImage} from './avatars.js';
-import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId} from './shop-catalog-presets.js?v=build633';
+import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=build635';
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {ref,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
@@ -112,7 +112,9 @@ function backgroundCard(item){
  const box=document.createElement('article');box.className='shop-item shop-background-item';
  const image=document.createElement('div');image.className='shop-image';
  const preview=document.createElement('div');preview.className='shop-background-preview';
- preview.style.background=item.finish==='solid'?item.colors[0]:'linear-gradient(135deg,'+item.colors.join(',')+')';
+ // Same approved paint as the live waiting-room card; transparent PNG above it.
+ if(item.id==='b00')preview.style.background='linear-gradient(135deg,'+item.colors.join(',')+')';
+ else applyCardBackground(preview,item.id);
  const avatar=createAvatarImage('a01',{size:'sm',decorative:true});
  const example=document.createElement('span');example.textContent='내 이름';
  preview.append(avatar,example);image.append(preview);
