@@ -21,6 +21,9 @@ const PKSHOP={
     ['a13','눈꽃 펭귄',0],['a14','아기 드래곤',0],['a15','호랑이 용사',0],
     ['a16','수중 친구',0],['a17','미니 로봇',0],['a18','왕관 슬라임',0],
     ['a19','우주 외계인',0],['a20','버섯 요정',0],
+    // Premium Joseon collection. Legacy a01-a20 free grant stays unchanged.
+    ['a21','포졸',200],['a22','수문장',200],['a23','양반',200],
+    ['a24','왕',200],['a25','중전',200],['a26','궁녀',200],
     // Original background is free; seven NEW flat pastel backgrounds cost 100.
     // All money processing stays disabled until backend and Firebase authorization are released.
     ['b00','기본 배경',0],['b01','파스텔 민트',100],['b02','파스텔 하늘',100],
@@ -292,6 +295,44 @@ function shopStageBackgroundCatalog(){
     }
     shopDb_('v9/shop/catalog','put',catalog);
     return {backgrounds:7,price:100,paymentsEnabled:false};
+  }finally{lock.releaseLock();}
+}
+
+/**
+ * Publish ONLY six 200-unit premium avatars to the trusted Firebase catalog.
+ * Unlike initial setup, this can run while the existing 100-unit background shop
+ * remains ON. It never starts/stops payments, writes ownership, or debits accounts.
+ * Must be run only after the corresponding v9 Firebase rules are published.
+ */
+function shopPublishJoseonAvatars(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
+    const store=shopAccount_(PKSHOP.MERCHANT);
+    if(!store||store.status!=='ACTIVE'||store.role!=='MASTER')
+      throw Error('활성 SHOP 계좌를 먼저 확인해 주세요.');
+    const existing=shopDb_('v9/shop/catalog','get')||{};
+    const desired=shopCatalog_();
+    // Require all current free avatars and background products to remain
+    // identical before publishing the expanded catalog.
+    for(const id of Object.keys(existing)){
+      if(!desired[id]||existing[id].id!==desired[id].id||
+         existing[id].name!==desired[id].name||
+         existing[id].category!==desired[id].category||
+         existing[id].price!==desired[id].price)
+        throw Error('기존 상품 '+id+' 정보가 달라 게시를 중단했습니다.');
+    }
+    for(const id of Object.keys(desired).filter(k=>!/^a2[1-6]$/.test(k))){
+      if(!existing[id])throw Error('기존 상품 '+id+'이 없어 게시를 중단했습니다.');
+    }
+    for(let n=21;n<=26;n++){
+      const id='a'+n;
+      if(desired[id]?.price!==200||desired[id]?.category!=='avatar')
+        throw Error('조선 캐릭터 6종 가격 확인이 실패했습니다.');
+    }
+    shopDb_('v9/shop/catalog','put',desired);
+    return {newAvatars:6,price:200,totalCatalogItems:Object.keys(desired).length,
+      paymentsStateUnchanged:true};
   }finally{lock.releaseLock();}
 }
 

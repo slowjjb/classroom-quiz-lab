@@ -106,7 +106,7 @@
                   ".validate": false
                 },
                 "avatarId": {
-                  ".validate": "newData.isString() && newData.val().matches(/^a(0[1-9]|1[0-9]|20)$/) && (!(auth.uid.matches(/^bank-501[0-9]{2}$/) && root.child('v9/shop/enabled').val() === true) || root.child('v9/shop/owned/' + auth.uid + '/' + newData.val()).val() === true)"
+                  ".validate": "((newData.isString() && newData.val().matches(/^a(0[1-9]|1[0-9]|20)$/)) || (newData.isString() && newData.val().matches(/^a2[1-6]$/) && auth.uid.matches(/^bank-501[0-9]{2}$/) && root.child('v9/shop/owned/' + auth.uid + '/' + newData.val()).val() === true)) && (!(auth.uid.matches(/^bank-501[0-9]{2}$/) && root.child('v9/shop/enabled').val() === true) || root.child('v9/shop/owned/' + auth.uid + '/' + newData.val()).val() === true)"
                 },
                 "clientBuild": {
                   ".validate": "newData.isNumber() && newData.val() >= 412 && newData.val() <= 9999"
@@ -543,7 +543,7 @@
             ".write": "auth != null && auth.token.firebase.sign_in_provider === 'custom' && auth.token.bankStudent === true && auth.uid === 'bank-' + auth.token.bankAccountId && auth.uid === $uid && newData.exists() && newData.child('avatarId').isString() && root.child('v9/shop/owned/' + $uid + '/' + newData.child('avatarId').val()).val() === true && (!newData.child('backgroundId').exists() || newData.child('backgroundId').val() === 'b00' || (newData.child('backgroundId').isString() && root.child('v9/shop/owned/' + $uid + '/' + newData.child('backgroundId').val()).val() === true))",
             ".validate": "newData.hasChildren(['avatarId'])",
             "avatarId": {
-              ".validate": "newData.isString() && newData.val().matches(/^a(0[1-9]|1[0-9]|20)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^a(0[1-9]|1[0-9]|2[0-6])$/)"
             },
             "$other": {
               ".validate": false
@@ -560,7 +560,7 @@
               ".write": "auth != null && auth.token.firebase.sign_in_provider === 'custom' && auth.token.bankStudent === true && auth.uid === 'bank-' + auth.token.bankAccountId && auth.uid === $uid && $req.matches(/^[-A-Za-z0-9_]{12,40}$/) && !data.exists() && newData.exists() && root.child('v9/shop/enabled').val() === true",
               ".validate": "newData.hasChildren(['itemId','createdAt'])",
               "itemId": {
-                ".validate": "newData.isString() && newData.val().matches(/^b0[1-7]$/)"
+                ".validate": "newData.isString() && newData.val().matches(/^(b0[1-7]|a2[1-6])$/)"
               },
               "createdAt": {
                 ".validate": "newData.isNumber() && newData.val() >= now - 120000 && newData.val() <= now + 120000"

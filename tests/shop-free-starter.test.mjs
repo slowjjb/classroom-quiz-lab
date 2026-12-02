@@ -27,10 +27,15 @@ function fixture(){
 test('legacy 20-character catalog is permanently free',()=>{
  const {ctx}=fixture();
  const catalog=ctx.shopCatalog_();
- assert.equal(Object.keys(catalog).length,28);
+ assert.equal(Object.keys(catalog).length,34);
  for(let i=1;i<=20;i++){
   const id='a'+String(i).padStart(2,'0');
   assert.equal(catalog[id].price,0,id);
+  assert.equal(catalog[id].category,'avatar');
+ }
+ for(let i=21;i<=26;i++){
+  const id='a'+i;
+  assert.equal(catalog[id].price,200,id);
   assert.equal(catalog[id].category,'avatar');
  }
  assert.equal(catalog.b00.price,0);
@@ -115,4 +120,12 @@ test('student account sync never calls the purchase or payment worker',()=>{
  assert.match(block,/shopSyncOwned_\(\)/);
  assert.match(block,/shopSyncBalances_\(\)/);
  assert.doesNotMatch(block,/shopPurchase_|shopTick\(|shopEnablePayments\(|batchUpdate|shopAppend_/);
+});
+
+test('new paid Joseon avatar SKUs are never auto-granted to existing students',()=>{
+ const {ctx,data,writes}=fixture();
+ const result=ctx.shopGrantAllExisting_();
+ assert.equal(result.avatarsPerStudent,20);
+ assert.ok(writes.every(row=>/^a(0[1-9]|1[0-9]|20)$/.test(row[1])));
+ assert.equal(data.filter(r=>/^a2[1-6]$/.test(r[1])).length,0);
 });

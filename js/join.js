@@ -1,14 +1,14 @@
 import { startQuizView, stopQuizView, setAvatarRoster } from './classic-student.js?v=3.14';
-import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.39';
-import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.39';
-import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.39';
-import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.39';
-import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js';
+import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.40';
+import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.40';
+import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.40';
+import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.40';
+import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js?v=build636';
 import {applyCardBackground,validBackgroundId} from './shop-catalog-presets.js?v=build635';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
 import {getBankStudentName} from './bank-name-prefill.js';
-import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.39';
+import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,showOutdatedNotice,openFreshPage} from './version-guard.js?v=6.0.0-alpha.40';
 import { browserLocalPersistence, setPersistence, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, get, set, remove, onValue, onDisconnect, push, serverTimestamp, runTransaction, update } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
@@ -111,7 +111,7 @@ function renderOwnAvatar(){
 }
 function buildAvatarPicker(){
   const grid=$('avatar-grid');grid.replaceChildren();
-  for(const avatar of AVATARS){
+  for(const avatar of AVATARS.filter(item=>item.starter!==false)){
     const button=document.createElement('button');button.type='button';
     button.className='avatar-choice';button.dataset.avatarId=avatar.id;
     button.setAttribute('aria-label',`${avatar.name} 선택`);
@@ -123,7 +123,7 @@ function buildAvatarPicker(){
 }
 async function chooseAvatar(id){
   if(!active||!activeCode||!activeUser||ended||avatarSaving)return;
-  if(!AVATARS.some(avatar=>avatar.id===id))return;
+  if(!AVATARS.some(avatar=>avatar.id===id&&avatar.starter!==false))return;
   avatarSaving=true;
   const requestedCode=activeCode,requestedUid=activeUser.uid;
   $('avatar-feedback').textContent='캐릭터를 저장하고 있습니다…';

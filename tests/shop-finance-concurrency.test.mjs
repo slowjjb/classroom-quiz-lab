@@ -27,7 +27,7 @@ function sandbox({balance=1000,owned=false,failMirror=false,staleFormula=false}=
  // The tests replace sheet/database I/O only. The actual shopPurchase_ control
  // flow, price list, accounting guards and receipt retry logic are executed.
  // Simulate a future premium SKU while the original 20 are permanently free.
- ctx.shopCatalog_=()=>({a02:{id:'a02',price:250},a03:{id:'a03',price:200},b01:{id:'b01',price:100,category:'background'},b02:{id:'b02',price:100,category:'background'}});
+ ctx.shopCatalog_=()=>({a02:{id:'a02',price:250},a03:{id:'a03',price:200},b01:{id:'b01',price:100,category:'background'},b02:{id:'b02',price:100,category:'background'},a21:{id:'a21',price:200,category:'avatar'},a22:{id:'a22',price:200,category:'avatar'}});
  ctx.shopAccount_=id=>id==='50154'
    ? {id:'50154',name:'학생(테스트)',balance:staleFormula?state.starting:state.starting-state.tx.reduce((s,r)=>s+r.금액,0),role:'STUDENT',status:'ACTIVE'}
    : id==='SHOP'?{id:'SHOP',name:'상점',balance:0,role:'MASTER',status:'ACTIVE'}:null;
@@ -147,4 +147,31 @@ test('background preflight never executes a debit or auto-activates the payment 
  assert.match(block,/shopDb_\('v9\/shop\/enabled','get'\)/);
  assert.match(block,/shopDb_\('v9\/shop\/catalog','put',catalog\)/);
  assert.doesNotMatch(block,/batchUpdate|shopPurchase_|shopTick\(\)|shopEnablePayments\(\)|shopAppend_|shopSyncBalances_/);
+});
+
+test('premium Joseon avatar a21 is charged 200 exactly once with an avatar receipt',()=>{
+ const {purchase,state}=sandbox({balance:200});
+ purchase('bank-50154','-Ntest7-abcdef123456','a21');
+ assert.equal(state.commits,1);
+ assert.equal(state.tx[0].금액,200);
+ assert.equal(state.tx[0].거래목적,'퍼플킷캐릭터구매');
+ assert.equal(state.inventory[0][1],'a21');
+ assert.equal(state.receipts[0][3],200);
+ purchase('bank-50154','-Ntest7-abcdef123456','a21');
+ assert.equal(state.commits,1,'idempotency must prevent a second debit');
+});
+
+test('200-unit premium avatar declines on insufficient balance without ledger writes',()=>{
+ const {purchase,state}=sandbox({balance:199});
+ purchase('bank-50154','-Ntest8-abcdef123456','a22');
+ assert.equal(state.commits,0);
+ assert.equal(state.rejected.length,1);
+ assert.match(state.rejected[0].reason,/잔액/);
+});
+
+test('premium avatar catalog publication cannot start payments or write transactions',()=>{
+ const block=source.slice(source.indexOf('function shopPublishJoseonAvatars()'),source.indexOf('/** Time trigger worker;'));
+ assert.match(block,/shopDb_\('v9\/shop\/catalog','put',desired\)/);
+ assert.match(block,/paymentsStateUnchanged:true/);
+ assert.doesNotMatch(block,/shopEnablePayments\(|shopTick\(|shopPurchase_\(|batchUpdate|shopAppend_|shopSyncBalances_/);
 });
