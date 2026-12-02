@@ -212,8 +212,11 @@ export const STARTER_CARS = Object.freeze([
     "starter": true
   }
 ]);
-/** The current pale waiting-room background is the only enabled default.
- * Color variants are previews until trusted ownership & equip rules exist. */
+/** Background product prototypes. b00 is permanently free.
+ * Seven flat pastel swatches are 100 class-bank currency each.
+ * Prices are product specifications ONLY; purchase/equip remains disabled
+ * until backend authorization, published rules and bank settlement are verified.
+ * Future patterned finishes must be separate product IDs priced above 100. */
 export const BACKGROUND_PRESETS = Object.freeze([
   {
     "id": "b00",
@@ -222,42 +225,93 @@ export const BACKGROUND_PRESETS = Object.freeze([
       "#f5f8fd",
       "#e8effa"
     ],
-    "starter": true
+    "starter": true,
+    "price": 0,
+    "finish": "default",
+    "pattern": null
   },
   {
     "id": "b01",
-    "name": "민트",
+    "name": "파스텔 민트",
     "colors": [
-      "#e6fff2",
-      "#c9f4e2"
+      "#DFF5ED",
+      "#DFF5ED"
     ],
-    "starter": false
+    "starter": false,
+    "price": 100,
+    "finish": "solid",
+    "pattern": null
   },
   {
     "id": "b02",
-    "name": "하늘",
+    "name": "파스텔 하늘",
     "colors": [
-      "#e6f3ff",
-      "#cfe1ff"
+      "#E1F0FF",
+      "#E1F0FF"
     ],
-    "starter": false
+    "starter": false,
+    "price": 100,
+    "finish": "solid",
+    "pattern": null
   },
   {
     "id": "b03",
-    "name": "복숭아",
+    "name": "파스텔 복숭아",
     "colors": [
-      "#ffefe6",
-      "#ffd8d2"
+      "#FFE5D7",
+      "#FFE5D7"
     ],
-    "starter": false
+    "starter": false,
+    "price": 100,
+    "finish": "solid",
+    "pattern": null
   },
   {
     "id": "b04",
-    "name": "연보라",
+    "name": "파스텔 라벤더",
     "colors": [
-      "#f3ebff",
-      "#ded5ff"
+      "#EDE3FF",
+      "#EDE3FF"
     ],
-    "starter": false
+    "starter": false,
+    "price": 100,
+    "finish": "solid",
+    "pattern": null
+  },
+  {
+    "id": "b05",
+    "name": "파스텔 버터",
+    "colors": [
+      "#FFF3CF",
+      "#FFF3CF"
+    ],
+    "starter": false,
+    "price": 100,
+    "finish": "solid",
+    "pattern": null
+  },
+  {
+    "id": "b06",
+    "name": "파스텔 로즈",
+    "colors": [
+      "#FBE0ED",
+      "#FBE0ED"
+    ],
+    "starter": false,
+    "price": 100,
+    "finish": "solid",
+    "pattern": null
+  },
+  {
+    "id": "b07",
+    "name": "파스텔 세이지",
+    "colors": [
+      "#E9F0DB",
+      "#E9F0DB"
+    ],
+    "starter": false,
+    "price": 100,
+    "finish": "solid",
+    "pattern": null
   }
 ]);
