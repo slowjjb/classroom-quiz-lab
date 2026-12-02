@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.37",
-  "build": 633,
+  "version": "6.0.0-alpha.38",
+  "build": 634,
   "minSupportedBuild": 412,
-  "purpose": "100원 배경 구매·보유권·장착 및 대기실 표시(운영 결제 OFF, 게시 전 테스트)"
+  "purpose": "신규 학급은행 학생 계정의 무료 캐릭터·잔액 안전 동기화, 비활성 구매 문구 정정"
 }
