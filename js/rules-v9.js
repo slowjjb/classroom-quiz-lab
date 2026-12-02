@@ -11,7 +11,7 @@ export function makeRulesV9(teacherUid){
    balances:{"$uid":{'.read':bank+" && auth.uid === $uid",'.write':false}},
    owned:{"$uid":{'.read':bank+" && auth.uid === $uid",'.write':false}},
    equipped:{"$uid":{
-     '.read':"auth != null",
+     '.read':bank+" && auth.uid === $uid",
      '.write':bank+" && auth.uid === $uid && newData.exists() && newData.child('avatarId').isString() && root.child('v9/shop/owned/' + $uid + '/' + newData.child('avatarId').val()).val() === true",
      '.validate':"newData.hasChildren(['avatarId'])",
      avatarId:{'.validate':"newData.isString() && newData.val().matches(/^a(0[1-9]|1[0-9]|20)$/)"},
@@ -20,7 +20,7 @@ export function makeRulesV9(teacherUid){
    requests:{"$uid":{
      '.read':bank+" && auth.uid === $uid",
      "$req":{
-       '.write':bank+" && auth.uid === $uid && !data.exists() && root.child('v9/shop/enabled').val() === true",
+       '.write':bank+" && auth.uid === $uid && $req.matches(/^[-A-Za-z0-9_]{12,40}$/) && !data.exists() && newData.exists() && root.child('v9/shop/enabled').val() === true",
        '.validate':"newData.hasChildren(['itemId','createdAt'])",
        itemId:{'.validate':"newData.isString() && newData.val().matches(/^a(0[1-9]|1[0-9]|20)$/)"},
        createdAt:{'.validate':"newData.isNumber() && newData.val() >= now - 120000 && newData.val() <= now + 120000"},
