@@ -79,6 +79,7 @@ test('shop login return is whitelisted and survives Apps Script return URL witho
 test('shop preview equips already-owned avatar without turning payments on',()=>{
  const shop=read('js/shop.js');
  assert.match(shop,/await set\(ref\(db,'v9\/shop\/equipped\/'\+state\.uid\),\{avatarId:id\}\)/);
- assert.doesNotMatch(shop,/action\.disabled=!state\.enabled/);
+ const ownedBranch=shop.slice(shop.indexOf('else if(owned){'),shop.indexOf('}else{',shop.indexOf('else if(owned){'));
+ assert.doesNotMatch(ownedBranch,/action\.disabled/);
  assert.match(shop,/상점 구매는 현재 비활성화/);
 });
