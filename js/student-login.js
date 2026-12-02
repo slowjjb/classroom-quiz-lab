@@ -7,11 +7,14 @@ import {get,ref} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-databa
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),roomCode=params.get('code')||'';
-const destination=new URL('join.html',location.href);
-if(/^\d{6}$/.test(roomCode))destination.searchParams.set('code',roomCode);
+const nextPage=params.get('next')==='shop'?'shop':'';
+const destination=new URL(nextPage==='shop'?'shop.html':'join.html',location.href);
+if(nextPage!=='shop'&&/^\d{6}$/.test(roomCode))destination.searchParams.set('code',roomCode);
+if(nextPage==='shop')$('student-direct-join').textContent='상점으로 돌아가기';
 $('student-direct-join').href=destination.href;
 const guestButton=$('student-guest-start'),bankButton=$('student-bank-start');
 const stateKey='purplekit-bank-login-state';
+const nextKey='purplekit-bank-login-next';
 let ready=false,busy=false,bankReady=false,checking=0;
 const status=(message,kind='')=>{
  const el=$('student-login-feedback');el.textContent=message;el.dataset.kind=kind;
@@ -35,7 +38,9 @@ async function handleReturn(){
  // Strip bearer token from the address immediately, before any async work.
  history.replaceState(null,'',location.pathname+location.search);
  const expected=sessionStorage.getItem(stateKey);
+ const savedNext=sessionStorage.getItem(nextKey);
  sessionStorage.removeItem(stateKey);
+ sessionStorage.removeItem(nextKey);
  if(!expected||state!==expected){
    status('로그인 요청 확인에 실패했습니다. 퍼플킷 로그인 버튼부터 다시 시작해 주세요.','error');
    return true;
@@ -49,7 +54,8 @@ async function handleReturn(){
    if(bankName)saveBankStudentName(sessionStorage,credential.user.uid,bankName);
    if(previous!==credential.user.uid)sessionStorage.removeItem('quizlab-v2-active-room');
    status('학급은행 학생 계정으로 로그인했습니다. 게임으로 이동합니다.','success');
-   location.replace(destination.href);
+   const afterBank=savedNext==='shop'?new URL('shop.html',location.href):destination;
+   location.replace(afterBank.href);
  }catch(error){
    status(formatError(error),'error');
  }finally{busy=false;updateButtons();}
@@ -64,7 +70,8 @@ async function guestStart(){
      sessionStorage.removeItem('quizlab-v2-active-room');
    }
    if(!auth.currentUser)await signInAnonymously(auth);
-   location.assign(destination.href);
+   // Guests cannot shop; a guest login always leads to the normal game entry.
+   location.assign(new URL('join.html',location.href).href);
  }catch(error){status(formatError(error),'error');}
  finally{busy=false;updateButtons();}
 }
@@ -72,6 +79,8 @@ function bankStart(){
  if(!ready||busy||!bankReady)return;
  const state=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');
  sessionStorage.setItem(stateKey,state);
+ if(nextPage==='shop')sessionStorage.setItem(nextKey,'shop');
+ else sessionStorage.removeItem(nextKey);
  const url=new URL(bankAuthUrl);
  url.searchParams.set('state',state);
  if(/^\d{6}$/.test(roomCode))url.searchParams.set('code',roomCode);
