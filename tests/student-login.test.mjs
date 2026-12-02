@@ -80,7 +80,7 @@ test('release version, public UI and imported modules advance together',()=>{
  assert.equal(version.build,626);
  assert.equal(version.version,'6.0.0-alpha.30');
  for(const path of ['login.html','index.html','rooms.html','join.html','js/version.js','js/version-guard.js']){
-   assert.match(read(path),/6\.0\.0-alpha\.29/);
+   assert.match(read(path),/6\.0\.0-alpha\.30/);
  }
  assert.match(read('index.html'),/학급은행 계정으로/);
 });
