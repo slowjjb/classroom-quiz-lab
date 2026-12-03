@@ -49,8 +49,8 @@ test('shop tabs and starter car visuals are separate from avatar equip/payment',
  assert.match(js,/function carCard\(car\)/);
  assert.match(js,/function backgroundCard\(item\)/);
  assert.match(js,/action\.href='join\.html'/);
- assert.match(js,/state\.category==='car'\?STARTER_CARS/);
- assert.match(js,/\$\('shop-orders-panel'\)\.hidden=state\.category==='car'/);
+ assert.match(js,/state\.category==='car'\?\[\.\.\.STARTER_CARS,\.\.\.PREMIUM_RIDES\]/);
+ assert.match(js,/\$\('shop-orders-panel'\)\.hidden=false/);
  assert.ok(js.includes('state.enabled?{avatarId:id,backgroundId:state.equipped.backgroundId'));
 });
 
