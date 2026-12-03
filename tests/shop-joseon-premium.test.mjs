@@ -38,7 +38,7 @@ test('200-unit avatars cannot bypass server catalog and cannot be granted for fr
  const shop=read('js/shop.js');
  assert.match(shop,/const registered=premium&&state.catalog\[id\]\?\.category==='avatar'&&state.catalog\[id\]\?\.price===200/);
  assert.match(shop,/action.disabled=!premium\|\|!registered\|\|!state.enabled\|\|pending\|\|!sufficient/);
- assert.match(shop,/const isJoseon=\/\^a2\[1-6\]\$\/\.test\(id\)/);
+ assert.match(shop,/const isJoseon=\/\^a2\[1-8\]\$\/\.test\(id\)/);
  const server=read('bank-finance-appscript/PurplekitSettlement.gs');
  assert.match(server,/function shopPublishJoseonAvatars\(\)/);
  assert.match(server,/\['a21','포졸',200\]/);
@@ -47,8 +47,8 @@ test('200-unit avatars cannot bypass server catalog and cannot be granted for fr
 });
 test('premium product IDs are accepted only by bank-authorized rules',()=>{
  const rules=JSON.parse(read('database.rules.json')).rules;
- assert.match(rules.v9.shop.requests['$uid']['$req'].itemId['.validate'],/a2\[1-6\]/);
- assert.match(rules.v9.shop.equipped['$uid'].avatarId['.validate'],/2\[0-6\]/);
- assert.match(rules.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'],/a2\[1-6\]/);
+ assert.match(rules.v9.shop.requests['$uid']['$req'].itemId['.validate'],/a2\[1-8\]/);
+ assert.match(rules.v9.shop.equipped['$uid'].avatarId['.validate'],/2\[0-8\]/);
+ assert.match(rules.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'],/a2\[1-8\]/);
  assert.match(rules.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'],/v9\/shop\/owned/);
 });
