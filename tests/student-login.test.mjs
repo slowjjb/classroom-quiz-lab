@@ -81,8 +81,8 @@ test('student login permits switching from an existing Google or bank account',(
 
 test('release version, public UI and imported modules advance together',()=>{
  const version=JSON.parse(read('version.json'));
- assert.equal(version.build,636);
- assert.equal(version.version,'6.0.0-alpha.40');
+ assert.equal(version.build,637);
+ assert.equal(version.version,'6.0.0-alpha.41');
  for(const path of ['login.html','index.html','rooms.html','join.html','js/version.js','js/version-guard.js']){
    assert.match(read(path),/6\.0\.0-alpha\.40/);
  }
