@@ -2,20 +2,20 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#234dd0"><title>게임 방 관리 | 퍼플킷 v6.0.0-alpha.41</title>
-  <link rel="stylesheet" href="styles.css?v=6.0.0-alpha.41"><link rel="stylesheet" href="room-bulk.css?v=5.0.11"><link rel="stylesheet" href="arcade.css?v=3.14"><link rel="stylesheet" href="responsive-v3.6.css?v=3.14"><link rel="stylesheet" href="avatars.css?v=3.14"><link rel="stylesheet" href="gold.css?v=6.0.0-alpha.41"><link rel="stylesheet" href="fishing.css?v=6.0.0-alpha.41"><link rel="stylesheet" href="racing-lobby.css?v=6.0.0-alpha.41">
+  <meta name="theme-color" content="#234dd0"><title>게임 방 관리 | 퍼플킷 v6.0.0-alpha.42</title>
+  <link rel="stylesheet" href="styles.css?v=6.0.0-alpha.42"><link rel="stylesheet" href="room-bulk.css?v=5.0.11"><link rel="stylesheet" href="arcade.css?v=3.14"><link rel="stylesheet" href="responsive-v3.6.css?v=3.14"><link rel="stylesheet" href="avatars.css?v=3.14"><link rel="stylesheet" href="gold.css?v=6.0.0-alpha.42"><link rel="stylesheet" href="fishing.css?v=6.0.0-alpha.42"><link rel="stylesheet" href="racing-lobby.css?v=6.0.0-alpha.42">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-  <script type="module" src="js/rooms.js?v=6.0.0-alpha.41"></script>
-  <script type="module" src="js/classic-host.js?v=6.0.0-alpha.41"></script>
-  <script type="module" src="js/gold-host.js?v=6.0.0-alpha.41"></script>
-  <script type="module" src="js/fishing-host.js?v=6.0.0-alpha.41"></script>
-  <script type="module" src="js/racing-host-lobby.js?v=6.0.0-alpha.41"></script>
-  <script type="module" src="js/racing-host-game.js?v=6.0.0-alpha.41"></script>
+  <script type="module" src="js/rooms.js?v=6.0.0-alpha.42"></script>
+  <script type="module" src="js/classic-host.js?v=6.0.0-alpha.42"></script>
+  <script type="module" src="js/gold-host.js?v=6.0.0-alpha.42"></script>
+  <script type="module" src="js/fishing-host.js?v=6.0.0-alpha.42"></script>
+  <script type="module" src="js/racing-host-lobby.js?v=6.0.0-alpha.42"></script>
+  <script type="module" src="js/racing-host-game.js?v=6.0.0-alpha.42"></script>
   <link rel="stylesheet" href="waiting-avatar-size.css?v=631">
   <link rel="stylesheet" href="room-background-theme.css?v=635">
 </head>
 <body class="arcade-theme">
-  <div class="shell rooms-shell"><header class="site-header"><a class="brand" href="./"><span class="brand-emblem" aria-hidden="true"><span class="brand-icon">P</span><span class="brand-spark brand-spark-a"></span><span class="brand-spark brand-spark-b"></span></span><span class="brand-lockup"><span class="brand-kicker">PURPLEKIT</span><span class="brand-name">퍼플킷</span></span></a><span class="version">실시간 게임 방 · v6.0.0-alpha.41</span></header>
+  <div class="shell rooms-shell"><header class="site-header"><a class="brand" href="./"><span class="brand-emblem" aria-hidden="true"><span class="brand-icon">P</span><span class="brand-spark brand-spark-a"></span><span class="brand-spark brand-spark-b"></span></span><span class="brand-lockup"><span class="brand-kicker">PURPLEKIT</span><span class="brand-name">퍼플킷</span></span></a><span class="version">실시간 게임 방 · v6.0.0-alpha.42</span></header>
   <main class="page-content rooms-page">
     <div class="page-heading rooms-heading"><span class="eyebrow">PURPLEKIT · TEACHER STUDIO</span><h1>게임 방 만들기</h1><p>문제 세트를 선택하고 학생들이 입장하면, 한 화면에서 출제·채점·순위까지 진행할 수 있습니다.</p></div>
     <div class="rooms-dashboard">
@@ -192,10 +192,10 @@
 
       <section class="panel racing-host-panel" id="racing-host-panel" hidden aria-label="레이싱 자동차 배정 현황">
   <div class="panel-header"><h2>🏎️ 레이싱 v6 · 자동차 선택 대기실</h2><span class="pill pill-neutral" id="racing-host-phase">대기 중</span></div>
-  <p><strong id="racing-host-selected">0 / 30대 선택 · 0명 확정</strong></p>
+  <p><strong id="racing-host-selected">0 / 35대 선택 · 0명 확정</strong></p>
   <p id="racing-host-status" class="feedback" role="status">레이싱 Firebase 연결을 준비하고 있습니다.</p>
   <p id="racing-host-hint" class="helper">학생이 기존 QR 코드로 입장하여 자동차를 확정하면 이곳에 실시간 반영됩니다.</p>
-  <div id="racing-host-lanes" class="racing-host-lanes" aria-label="30대 차량 점유 현황"></div>
+  <div id="racing-host-lanes" class="racing-host-lanes" aria-label="35대 차량 점유 현황"></div>
   <p class="helper">교사 화면을 켜두면 차량 배정과 실제 문제 채점·경주 이동이 자동으로 처리됩니다.</p>
   <section id="racing-play-controls" class="racing-play-controls" hidden aria-label="실시간 레이싱 경주">
     <div class="racing-compact-toolbar">
@@ -398,6 +398,6 @@
     <div class="tip">테스트에서는 가상 학생 이름만 사용하세요. 기존 참가자 명단과 참여 코드를 유지합니다. v3 정답은 교사용 경로에만 저장됩니다.</div>
     <p class="notice"><strong>v2.2 동시 접속 검증:</strong> 자동으로 별도 가상 학생 5·15·30명을 입장시키려면 <a href="loadtest.html">동시 접속 테스트 도구 열기 →</a></p>
     <a class="back-link" href="teacher.html">← 기존 교사 접속 현황</a>
-  </main><footer>PURPLEKIT · v6.0.0-alpha.41</footer></div>
+  </main><footer>PURPLEKIT · v6.0.0-alpha.42</footer></div>
 </body>
 </html>
