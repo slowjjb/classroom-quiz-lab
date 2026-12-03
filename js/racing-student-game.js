@@ -3,6 +3,7 @@ import {gameIsPaused,gameRemainingSeconds,renderStudentPause} from './game-pause
 import {db,formatError} from './firebase.js';
 import {ref,onValue,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 import {racingStandings,RACING_REWARDS} from './racing-game-core.js';
+import {racingRideImage} from './premium-racing-rides.js?v=build638';
 import {createRacingAudio,RACING_TRACKS} from './racing-audio.js?v=6.0.0-alpha.26';
 import {fullQuestionImageUrl} from './image-utils.js';
 const $=id=>document.getElementById(id);
@@ -193,7 +194,7 @@ function render(){
  $('racing-student-hits').textContent='정답 '+(me?.correct||0)+' / '+(me?.answered||0)+'회';
  $('racing-student-progress').style.width=Math.min(100,Math.max(0,meters/goal*100))+'%';
  $('racing-student-place').textContent=(ranking.findIndex(x=>x.uid===uid)+1||'—')+'위';
- const car=$('racing-student-car-image');car.src=window.RACING_SPRITES?.[Number(me?.carId||0)]||'';
+ const car=$('racing-student-car-image');car.src=racingRideImage(me?.carId||0);
  car.style.left='clamp(0px, calc('+Math.min(100,Math.max(0,meters/goal*100))+'% - 20px), calc(100% - 45px))';
  $('racing-student-playing').hidden=state!=='playing';
  $('racing-student-finished').hidden=state!=='finished';

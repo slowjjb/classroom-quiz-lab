@@ -36,11 +36,11 @@ export function addRacingV6Rules(existingRules, teacherUid) {
       '.read':teacher,'.write':teacher,
       '$uid':{
         '.read':`${teacher} || (${owner})`,
-        '.write':`${ownerMember} && (${racing}) && (${lobby}) && newData.exists() && (!data.exists() || newData.child('seq').val() > data.child('seq').val())`,
-        '.validate':`newData.hasChildren(['seq','action','carId','at']) && newData.child('seq').isNumber() && newData.child('seq').val() > 0 && newData.child('action').isString() && (newData.child('action').val() === 'claim' || newData.child('action').val() === 'cancel') && newData.child('carId').isString() && ((newData.child('action').val() === 'claim' && newData.child('carId').val().matches(/^(0[1-9]|[12][0-9]|30)$/)) || (newData.child('action').val() === 'cancel' && newData.child('carId').val() === '00')) && (${atTime})`,
+        '.write':`${ownerMember} && (${racing}) && (${lobby}) && newData.exists() && (!data.exists() || newData.child('seq').val() > data.child('seq').val()) && (newData.child('action').val() !== 'claim' || newData.child('carId').val().matches(/^(0[1-9]|[12][0-9]|30)$/) || (auth != null && auth.uid.matches(/^bank-501[0-9]{2}$/) && root.child('v9/shop/owned/' + auth.uid + '/c' + newData.child('carId').val()).val() === true))`,
+        '.validate':`newData.hasChildren(['seq','action','carId','at']) && newData.child('seq').isNumber() && newData.child('seq').val() > 0 && newData.child('action').isString() && (newData.child('action').val() === 'claim' || newData.child('action').val() === 'cancel') && newData.child('carId').isString() && ((newData.child('action').val() === 'claim' && newData.child('carId').val().matches(/^(0[1-9]|[12][0-9]|3[0-5])$/)) || (newData.child('action').val() === 'cancel' && newData.child('carId').val() === '00')) && (${atTime})`,
         seq:{'.validate':'newData.isNumber() && newData.val() > 0'},
         action:{'.validate':"newData.isString() && (newData.val() === 'claim' || newData.val() === 'cancel')"},
-        carId:{'.validate':"newData.isString() && newData.val().matches(/^(0[0-9]|[12][0-9]|30)$/)"},
+        carId:{'.validate':"newData.isString() && newData.val().matches(/^(0[0-9]|[12][0-9]|3[0-5])$/)"},
         at:{'.validate':'newData.isNumber()'},
         '$other':{'.validate':false}
       }

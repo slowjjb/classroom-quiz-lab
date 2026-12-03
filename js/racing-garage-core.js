@@ -1,7 +1,7 @@
 // Pure, deterministic v6 garage registry transition.
 // No Firebase imports: safe to run with node --test offline.
 const UID_RE=/^[A-Za-z0-9_-]{8,128}$/;
-const CAR_RE=/^(0[1-9]|[12][0-9]|30)$/;
+const CAR_RE=/^(0[1-9]|[12][0-9]|3[0-5])$/;
 export function normalizedRacingGarage(raw){
  const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
  return {slots:{...object(raw?.slots)},byUid:{...object(raw?.byUid)},lastAction:{...object(raw?.lastAction)}};

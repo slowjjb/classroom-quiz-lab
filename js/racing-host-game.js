@@ -10,6 +10,7 @@ import {chooseRacingReward,racingScore,scoreRacingAnswer,racingStandings} from '
 import {createRacingAudio,RACING_TRACKS} from './racing-audio.js?v=6.0.0-alpha.26';
 import {buildGoldAccuracy} from './gold-analytics.js';
 import {normalizedRacingGarage} from './racing-garage-core.js';
+import {racingRideImage} from './premium-racing-rides.js?v=build638';
 import {renderRacingFinalResults,resetRacingFinalResults} from './racing-results.js?v=6.0.0-alpha.26';
 const $=id=>document.getElementById(id);
 let code='',room=null,run=null,pub=null,states={},answers={},garage=null,unsubs=[],token=0,processing=false,operation=false,attempted=new Set(),focus=false,rankingSignature='',lastRacePhase='',resultsMode='first',finalizing=false,winnerPending=null;
@@ -123,7 +124,7 @@ function render(){
   const percent=Math.min(100,Math.max(0,Number(p.meters||0)/meters*100));
   name.textContent=(place<=3?['🥇','🥈','🥉'][place-1]:place+'위')+' '+p.name;
   name.title=p.name;
-  const sprite=window.RACING_SPRITES?.[Number(p.carId)];
+  const sprite=racingRideImage(p.carId);
   if(sprite&&car.getAttribute('src')!==sprite)car.src=sprite;
   // left 0% -> 100%; translateX from 0% -> -100% of the sprite width.
   // The resulting physical car travels fully along the road and stops
@@ -136,7 +137,7 @@ function render(){
   if(row.parentNode!==list)list.append(row);
  }
  for(const [uid,record] of laneRows){if(!visible.has(uid)){record.row.remove();laneRows.delete(uid)}}
- if(!racers.length)list.textContent='게임을 준비하면 자동차 30종이 각자의 레인에서 달립니다.';
+ if(!racers.length)list.textContent='게임을 준비하면 탈것 35종이 각자의 레인에서 달립니다.';
 }
 function setFocus(value){
  focus=Boolean(value);const el=$('racing-play-controls');if(!el)return;el.classList.toggle('racing-play-focus',focus);

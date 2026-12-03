@@ -30,7 +30,7 @@ beforeEach(async()=>{
    enabled:false,
    catalog:{a01:{name:'우주 탐험가',price:0},a21:{name:'포졸',category:'avatar',price:200},a27:{name:'조선 궁수',category:'avatar',price:200},a28:{name:'조선 장수',category:'avatar',price:200},b01:{name:'파스텔 민트',category:'background',price:100},b02:{name:'파스텔 하늘',category:'background',price:100}},
    balances:{'bank-50154':{balance:500},'bank-50155':{balance:750}},
-   owned:{'bank-50154':{a01:true,a02:true,a21:true,a27:true,a28:true,b01:true},'bank-50155':{a01:true}},
+   owned:{'bank-50154':{a01:true,a02:true,a21:true,a27:true,a28:true,c31:true,b01:true},'bank-50155':{a01:true}},
    equipped:{'bank-50154':{avatarId:'a01',backgroundId:'b00'}},
   });
  });
@@ -159,4 +159,29 @@ test('existing bank custom-token login probe remains accessible, but other provi
  await assertSucceeds(get(ref(bank('50154'),'v8/bankStudentCheck')));
  await assertFails(get(ref(google(),'v8/bankStudentCheck')));
  await assertSucceeds(get(ref(guest(),'v8/bankLoginReady')));
+});
+
+test('premium racing car claims require verified bank ownership, while legacy 01 stays free',async()=>{
+ const now=Date.now();
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const db=ctx.database();
+  await set(ref(db,'v2/rooms/654321'),{
+   meta:{mode:'racing',state:'lobby'},
+   members:{
+    'bank-50154':{profile:{name:'보유자',avatarId:'a01',joinedAt:now}},
+    'bank-50155':{profile:{name:'미보유자',avatarId:'a01',joinedAt:now}},
+    'guest-test':{profile:{name:'비회원',avatarId:'a01',joinedAt:now}}
+   }
+  });
+  await set(ref(db,'v6/public/654321'),{state:'lobby',finishMeters:40});
+ });
+ const request=(uid,db,id,num)=>set(ref(db,'v6/carRequests/654321/'+uid),{
+  seq:now+num,action:'claim',carId:id,at:serverTimestamp()
+ });
+ await assertSucceeds(request('bank-50154',bank('50154'),'31',1));
+ await assertFails(request('bank-50155',bank('50155'),'31',2));
+ await assertFails(request('guest-test',guest(),'31',3));
+ await assertSucceeds(request('bank-50155',bank('50155'),'01',4));
+ await assertSucceeds(request('guest-test',guest(),'02',5));
+ await assertFails(request('bank-50154',bank('50154'),'36',6));
 });

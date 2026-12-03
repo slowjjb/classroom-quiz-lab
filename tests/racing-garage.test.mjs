@@ -50,9 +50,16 @@ test('30종 전부 서로 다른 학생에게 배정 가능하고 31번째는 �
  assert.equal(fail.lastAction['student_0000000031'].status,'already_taken');
 });
 test('잘못된 번호와 UID는 반영하지 않는다',()=>{
- assert.equal(applyCarRequest(null,alice,claim('31',1)),undefined);
+ assert.equal(applyCarRequest(null,alice,claim('36',1)),undefined);
  assert.equal(applyCarRequest(null,'bad',claim('01',1)),undefined);
  assert.equal(applyCarRequest(null,alice,claim('0',1)),undefined);
+});
+test('신규 탈것 31~35도 서버에서 고유 차량으로 인식한다',()=>{
+ let g=normalizedRacingGarage(null);
+ for(let i=31;i<=35;i++)g=applyCarRequest(g,'newstudent_'+i,claim(String(i),i));
+ assert.equal(Object.keys(g.slots).length,5);
+ assert.equal(g.byUid.newstudent_35,'35');
+ assert.equal(applyCarRequest(g,alice,claim('36',40)),undefined);
 });
 test('순수 함수는 이전 레지스트리를 변경하지 않는다',()=>{
  const before=applyCarRequest(null,alice,claim('01',1));
