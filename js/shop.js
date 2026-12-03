@@ -81,7 +81,7 @@ function avatarCard(item){
    action.addEventListener('click',()=>void equip(id,action));
  }else{
    const pending=Object.values(state.orders).some(o=>o.itemId===id&&!o.status);
-   const premium=/^a2[1-6]$/.test(id);
+   const premium=/^a2[1-8]$/.test(id);
    const registered=premium&&state.catalog[id]?.category==='avatar'&&state.catalog[id]?.price===200;
    const balanceReady=state.balance!==null&&Number.isSafeInteger(Number(state.balance.balance));
    const sufficient=balanceReady&&Number(state.balance.balance)>=200;
@@ -168,7 +168,7 @@ function render(){
    '최근 동기화 '+new Date(state.balance.updatedAt).toLocaleTimeString('ko-KR'):'은행 잔액 동기화 대기';
  $('shop-help').textContent=state.category==='avatar'
    ? (state.enabled
-       ? '기존 캐릭터 20종은 기본 소유입니다. 조선 캐릭터 6종은 각 200원이며, 상품 서버 등록이 끝나면 구매할 수 있습니다.'
+       ? '기존 캐릭터 20종은 기본 소유입니다. 조선 캐릭터 8종은 각 200원이며, 상품 서버 등록이 끝나면 구매할 수 있습니다.'
        : '기존 캐릭터 20종은 기본 제공됩니다. 내 보관함에서 캐릭터를 장착할 수 있고, 상점 구매는 현재 비활성화되어 있습니다.')
    : state.category==='car'
        ? '기존 레이싱 탈것 30종은 모두 기본 보유입니다. 실제 선택은 레이싱 게임방 대기실에서 하며, 향후 새 탈것만 유료로 추가합니다.'
@@ -196,7 +196,7 @@ async function buy(id,item,button){
  // authenticated server catalog price and category.
  const approved=state.catalog[id];
  const isPastel=/^b0[1-7]$/.test(id)&&approved?.category==='background'&&approved.price===100&&item.price===100;
- const isJoseon=/^a2[1-6]$/.test(id)&&approved?.category==='avatar'&&approved.price===200&&item.price===200;
+ const isJoseon=/^a2[1-8]$/.test(id)&&approved?.category==='avatar'&&approved.price===200&&item.price===200;
  if(!isPastel&&!isJoseon)return;
  if(!confirm(item.name+'을(를) '+fmt(item.price)+'에 구매하시겠습니까?\n학급은행 잔액에서 차감됩니다.'))return;
  button.disabled=true;
