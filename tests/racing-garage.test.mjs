@@ -38,7 +38,7 @@ test('중복 처리된 요청은 트랜잭션을 중단한다',()=>{
  assert.equal(applyCarRequest(g,alice,claim('17',100)),undefined);
  assert.equal(applyCarRequest(g,alice,claim('18',99)),undefined);
 });
-test('30종 전부 서로 다른 학생에게 배정 가능하고 31번째는 거부',()=>{
+test('기존 무료 30종 전부 서로 다른 학생에게 배정 가능하고 중복 배정은 거부',()=>{
  let g=normalizedRacingGarage(null);
  for(let i=1;i<=30;i++){
   const uid='student_'+String(i).padStart(10,'0');
@@ -50,7 +50,7 @@ test('30종 전부 서로 다른 학생에게 배정 가능하고 31번째는 �
  assert.equal(fail.lastAction['student_0000000031'].status,'already_taken');
 });
 test('잘못된 번호와 UID는 반영하지 않는다',()=>{
- assert.equal(applyCarRequest(null,alice,claim('31',1)),undefined);
+ assert.equal(applyCarRequest(null,alice,claim('36',1)),undefined);
  assert.equal(applyCarRequest(null,'bad',claim('01',1)),undefined);
  assert.equal(applyCarRequest(null,alice,claim('0',1)),undefined);
 });
@@ -59,4 +59,17 @@ test('순수 함수는 이전 레지스트리를 변경하지 않는다',()=>{
  const snapshot=JSON.stringify(before);
  applyCarRequest(before,bob,claim('02',2));
  assert.equal(JSON.stringify(before),snapshot);
+});
+
+test('새로운 31~35번 탈것도 중복 없이 선택·취소·재선택할 수 있다',()=>{
+ let g=normalizedRacingGarage(null);
+ g=applyCarRequest(g,alice,claim('31',1));
+ assert.equal(g.byUid[alice],'31');
+ g=applyCarRequest(g,bob,claim('31',2));
+ assert.equal(g.lastAction[bob].status,'already_taken');
+ g=applyCarRequest(g,alice,cancel(3));
+ assert.equal(g.slots['31'],undefined);
+ g=applyCarRequest(g,bob,claim('35',4));
+ assert.equal(g.byUid[bob],'35');
+ assert.equal(applyCarRequest(g,bob,claim('36',5)),undefined);
 });
