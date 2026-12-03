@@ -30,6 +30,8 @@ const PKSHOP={
     ['b00','기본 배경',0],['b01','파스텔 민트',100],['b02','파스텔 하늘',100],
     ['b03','파스텔 복숭아',100],['b04','파스텔 라벤더',100],
     ['b05','파스텔 버터',100],['b06','파스텔 로즈',100],['b07','파스텔 세이지',100],
+    ['b08','수원화성 성벽',300],['b09','경복궁 궁궐',300],
+    ['b10','초가집 마을',300],['b11','조선 바닷가',300],['b12','조선 전쟁터',300],
     ['c31','판옥선',200],['c32','거북선',200],['c33','60년대 탱크',200],
     ['c34','최신 탱크',200],['c35','미래 탱크',200]
   ]
@@ -240,11 +242,11 @@ function shopReject_(uid,reqId,reason){
 function shopPurchase_(uid,reqId,itemId,remainingByStudent){
   const studentId=uid.slice(5),item=shopCatalog_()[itemId];
   if(!item||!Number.isSafeInteger(item.price)||item.price<=0||item.price>PKSHOP.MAX_PRICE){shopReject_(uid,reqId,'판매하지 않는 상품입니다.');return;}
-  // Check backend catalog before charging a new ride (no premature payment).
-  if(item.category==='car'){
+  // New cars AND illustrated backgrounds must be published before any debit.
+  if(item.category==='car'||/^b(0[8-9]|1[0-2])$/.test(itemId)){
     const approved=shopDb_('v9/shop/catalog/'+itemId,'get');
-    if(!approved||approved.id!==itemId||approved.category!=='car'||approved.price!==item.price){
-      shopReject_(uid,reqId,'신규 탈것 상품 등록이 완료되지 않았습니다.');return;
+    if(!approved||approved.id!==itemId||approved.category!==item.category||approved.price!==item.price){
+      shopReject_(uid,reqId,'신규 상품 등록이 완료되지 않았습니다.');return;
     }
   }
   const student=shopAccount_(studentId),store=shopAccount_(PKSHOP.MERCHANT);
@@ -322,7 +324,7 @@ function shopPublishJoseonAvatars(){
     if(!store||store.status!=='ACTIVE'||store.role!=='MASTER')
       throw Error('활성 SHOP 계좌를 먼저 확인해 주세요.');
     const existing=shopDb_('v9/shop/catalog','get')||{};
-    const desired=Object.fromEntries(Object.entries(shopCatalog_()).filter(([id])=>!/^a2[78]$/.test(id)&&!/^c3[1-5]$/.test(id)));
+    const desired=Object.fromEntries(Object.entries(shopCatalog_()).filter(([id])=>!/^a2[78]$/.test(id)&&!/^c3[1-5]$/.test(id)&&!/^b(0[8-9]|1[0-2])$/.test(id)));
     // Require all current free avatars and background products to remain
     // identical before publishing the expanded catalog.
     for(const id of Object.keys(existing)){
@@ -361,7 +363,7 @@ function shopPublishArcherGeneralAvatars(){
       throw Error('활성 SHOP 계좌가 아닙니다.');
     const catalog=shopDb_('v9/shop/catalog','get')||{};
     const full=shopCatalog_();
-    const expected=Object.fromEntries(Object.entries(full).filter(([id])=>!/^c3[1-5]$/.test(id)));
+    const expected=Object.fromEntries(Object.entries(full).filter(([id])=>!/^c3[1-5]$/.test(id)&&!/^b(0[8-9]|1[0-2])$/.test(id)));
     // This publisher is additive only; reject unexpected or altered stock.
     for(const id of Object.keys(expected).filter(k=>!/^a2[78]$/.test(k))){
       const old=catalog[id],item=expected[id];
@@ -407,7 +409,7 @@ function shopPublishPremiumRides(){
       throw Error('기존 조선 궁수/장수 상품 등록이 불완전합니다.');
     // The old 34 catalog items must be complete and unchanged.
     for(const [id,item] of Object.entries(expected)){
-      if(/^c3[1-5]$/.test(id)||optional.includes(id))continue;
+      if(/^c3[1-5]$/.test(id)||/^b(0[8-9]|1[0-2])$/.test(id)||optional.includes(id))continue;
       const old=catalog[id];
       if(!old||old.id!==item.id||old.name!==item.name||
          old.category!==item.category||old.price!==item.price)
@@ -431,6 +433,50 @@ function shopPublishPremiumRides(){
     return {newRides:Object.keys(additions),totalCatalogItems:
       Object.keys(catalog).length+Object.keys(additions).length,
       price:200,paymentsStateUnchanged:true,existingStockPreserved:true};
+  }finally{lock.releaseLock();}
+}
+
+/**
+ * Publish five approved 300-unit illustrated backgrounds safely while the
+ * existing store is ON or OFF. Never grants ownership, debits money or resets
+ * the catalog. Must run in the original bank Apps Script project.
+ */
+function shopPublishIllustratedBackgrounds(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
+    const merchant=shopAccount_(PKSHOP.MERCHANT);
+    if(!merchant||merchant.status!=='ACTIVE'||merchant.role!=='MASTER')
+      throw Error('활성 SHOP 계좌를 확인할 수 없습니다.');
+    const catalog=shopDb_('v9/shop/catalog','get')||{};
+    const expected=shopCatalog_();
+    const newIds=['b08','b09','b10','b11','b12'];
+    // All original 20 avatars + original 8 backgrounds must still exist.
+    for(const [id,item] of Object.entries(expected)){
+      if(!/^a(0[1-9]|1[0-9]|20)$/.test(id)&&!/^b0[0-7]$/.test(id))continue;
+      const old=catalog[id];
+      if(!old||old.id!==item.id||old.name!==item.name||
+         old.category!==item.category||old.price!==item.price)
+        throw Error('기존 상품 '+id+' 불일치로 배경 등록을 중단했습니다.');
+    }
+    // Validate every existing record before adding anything; never overwrite.
+    for(const [id,old] of Object.entries(catalog)){
+      const item=expected[id];
+      if(!item||old.id!==item.id||old.name!==item.name||
+         old.category!==item.category||old.price!==item.price)
+        throw Error('기존 상품 '+id+'의 가격 또는 분류가 다릅니다.');
+    }
+    const additions={};
+    for(const id of newIds){
+      const item=expected[id];
+      if(!item||item.category!=='background'||item.price!==300)
+        throw Error('신규 그림 배경 300원 가격 확인 실패');
+      if(!catalog[id])additions[id]=item;
+    }
+    if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
+    return {newBackgrounds:Object.keys(additions),
+      totalCatalogItems:Object.keys(catalog).length+Object.keys(additions).length,
+      price:300,paymentsStateUnchanged:true,existingStockPreserved:true};
   }finally{lock.releaseLock();}
 }
 

@@ -2,7 +2,7 @@
 // The bank server alone decides purchase prices and appends transactions.
 import {auth,db,isConfigured,formatError} from './firebase.js';
 import {AVATARS,createAvatarImage} from './avatars.js?v=build638';
-import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=build635';
+import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=bg640';
 import {PREMIUM_RIDES,racingRideImage} from './premium-racing-rides.js?v=build639';
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {ref,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
@@ -146,6 +146,7 @@ function backgroundCard(item){
  // Same approved paint as the live waiting-room card; transparent PNG above it.
  if(item.id==='b00')preview.style.background='linear-gradient(135deg,'+item.colors.join(',')+')';
  else applyCardBackground(preview,item.id);
+ if(item.finish==='illustration')preview.classList.add('shop-illustrated-preview');
  const avatar=createAvatarImage('a01',{size:'sm',decorative:true});
  const example=document.createElement('span');example.textContent='내 이름';
  preview.append(avatar,example);image.append(preview);
@@ -156,7 +157,8 @@ function backgroundCard(item){
  const owned=document.createElement('span');owned.className='shop-owned';
  const isOwned=item.starter||state.owned[item.id]===true;
  const active=(state.equipped.backgroundId||'b00')===item.id;
- const registered=state.catalog[item.id]?.category==='background'&&state.catalog[item.id]?.price===100;
+ const registered=!item.starter&&state.catalog[item.id]?.category==='background'&&state.catalog[item.id]?.price===item.price;
+ owned.className='shop-owned'+(isOwned?'':state.enabled&&registered?' shop-available':' shop-coming');
  owned.textContent=isOwned?'보유함':state.enabled&&registered?'구매 가능':'판매 준비 중';
  details.append(price,owned);
  const action=document.createElement('button');action.type='button';action.className='secondary';
@@ -167,12 +169,13 @@ function backgroundCard(item){
  }else{
   const pending=Object.values(state.orders).some(o=>o.itemId===item.id&&!o.status);
   const balanceReady=state.balance!==null&&Number.isSafeInteger(Number(state.balance.balance));
-  const sufficient=balanceReady&&Number(state.balance.balance)>=100;
+  const sufficient=balanceReady&&Number(state.balance.balance)>=item.price;
   action.textContent=pending?'결제 처리 중…'
-    :!state.enabled||!registered?'100원 · 구매 준비 중'
+    :!state.enabled||!registered?fmt(item.price)+' · 구매 준비 중'
     :!balanceReady?'은행 잔액 동기화 대기'
-    :!sufficient?'잔액 부족':'100원 · 구매하기';
+    :!sufficient?'잔액 부족':fmt(item.price)+' · 구매하기';
   action.disabled=!state.enabled||!registered||pending||!sufficient;
+  action.className=action.disabled?'secondary':'';
   action.addEventListener('click',()=>void buy(item.id,item,action));
  }
  box.append(image,name,details,action);
@@ -196,7 +199,7 @@ function render(){
        : '기존 캐릭터 20종은 기본 제공됩니다. 내 보관함에서 캐릭터를 장착할 수 있고, 상점 구매는 현재 비활성화되어 있습니다.')
    : state.category==='car'
        ? '기존 레이싱 탈것 30종은 무료입니다. 신규 탈것 5종은 각 200원이며, 학급은행 서버 상품 목록에 등록되면 구매할 수 있습니다.'
-       : (state.enabled?'기본 배경은 무료, 단색 파스텔 배경 7종은 각각 100원입니다. 구매 승인은 학급은행 서버에서 처리됩니다.':'기본 배경은 무료입니다. 무늬 없는 파스텔 배경 7종은 각각 100원이며, 현재 구매는 비활성화되어 있습니다. 기존 보유 배경은 장착할 수 있습니다.');
+       : (state.enabled?'기본 배경은 무료, 무늬 없는 파스텔 배경 7종은 각 100원, 조선 그림 배경 5종은 각 300원입니다. 구매 승인은 학급은행 서버에서 처리됩니다.':'기본 배경은 무료입니다. 무늬 없는 파스텔 배경 7종은 각 100원, 조선 그림 배경 5종은 각 300원이며, 현재 구매는 비활성화되어 있습니다. 기존 보유 배경은 장착할 수 있습니다.');
  const grid=$('shop-catalog');grid.replaceChildren();
  if(!visible.length){
   const empty=document.createElement('p');empty.textContent='이 분류에서 보유한 상품이 없습니다.';grid.append(empty);
@@ -220,9 +223,10 @@ async function buy(id,item,button){
  // authenticated server catalog price and category.
  const approved=state.catalog[id];
  const isPastel=/^b0[1-7]$/.test(id)&&approved?.category==='background'&&approved.price===100&&item.price===100;
+ const isIllustrated=/^b(0[8-9]|1[0-2])$/.test(id)&&approved?.category==='background'&&approved.price===300&&item.price===300;
  const isJoseon=/^a2[1-8]$/.test(id)&&approved?.category==='avatar'&&approved.price===200&&item.price===200;
  const isCar=/^c3[1-5]$/.test(id)&&approved?.category==='car'&&approved.price===200&&item.price===200;
- if(!isPastel&&!isJoseon&&!isCar)return;
+ if(!isPastel&&!isIllustrated&&!isJoseon&&!isCar)return;
  if(!confirm(item.name+'을(를) '+fmt(item.price)+'에 구매하시겠습니까?\n학급은행 잔액에서 차감됩니다.'))return;
  button.disabled=true;
  try{

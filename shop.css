@@ -50,3 +50,9 @@
 /* Build639 UI hotfix: distinguish premium rides available to buy from owned/preparing rides. */
 .shop-car-item .shop-owned.shop-available{background:#eee7ff;color:#6037b8}
 .shop-car-item .shop-owned.shop-coming{background:#f1f3f7;color:#66748d}
+
+/* Illustrated card backgrounds: show enough right-side scenery in the shop preview. */
+.shop-background-preview.shop-illustrated-preview{width:100%;min-height:82px}
+.shop-background-item .shop-owned{background:#e9faf0;color:#13814a}
+.shop-background-item .shop-owned.shop-available{background:#eee7ff;color:#6037b8}
+.shop-background-item .shop-owned.shop-coming{background:#f1f3f7;color:#66748d}
