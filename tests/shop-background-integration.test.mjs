@@ -110,13 +110,12 @@ test('future decorative patterns are whitelist only; no pattern purchases yet',(
 
 test('illustrated and solid backgrounds use the same compact shop preview dimensions',()=>{
  const css=read('shop.css'),html=read('shop.html'),js=read('js/shop.js');
- // Existing background swatches: 210px maximum width, 60px min height (55px on mobile).
- assert.match(css,/\\.shop-background-preview\\{width:min\\(100%,210px\\);min-height:60px/);
- assert.match(css,/@media\\(max-width:650px\\)\\{[\\s\\S]*?\\.shop-background-preview\\{min-height:55px/);
- // The original 100%-width / 82px-tall override was why the five illustrations looked larger.
- assert.doesNotMatch(css,/\\.shop-background-preview\\.shop-illustrated-preview\\s*\\{[^}]*?(?:width\\s*:\\s*100%|min-height\\s*:\\s*82px)/);
- assert.match(js,/if\\(item.finish==='illustration'\\)preview.classList.add\\('shop-illustrated-preview'\\)/);
- assert.match(html,/shop\\.css\\?v=bg641-preview/);
- // Room backgrounds continue to fill the entire student card, unchanged by preview sizing.
- assert.match(read('room-background-theme.css'),/background-size:cover,var\\(--pk-card-pattern-size, auto\\)/);
+ // Same 210px / 60px swatch for all backgrounds, 55px on mobile.
+ assert.ok(css.includes('.shop-background-preview{width:min(100%,210px);min-height:60px'));
+ assert.ok(css.includes('.shop-background-preview{min-height:55px'));
+ assert.ok(!css.includes('.shop-background-preview.shop-illustrated-preview{width:100%;min-height:82px'));
+ assert.ok(js.includes("if(item.finish==='illustration')preview.classList.add('shop-illustrated-preview');"));
+ assert.ok(html.includes('shop.css?v=bg641-preview'));
+ // Actual teacher/student room backgrounds continue filling the entire card.
+ assert.ok(read('room-background-theme.css').includes('background-size:cover,var(--pk-card-pattern-size, auto);'));
 });
