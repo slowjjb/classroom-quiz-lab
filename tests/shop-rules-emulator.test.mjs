@@ -30,7 +30,7 @@ beforeEach(async()=>{
    enabled:false,
    catalog:{a01:{name:'우주 탐험가',price:0},a21:{name:'포졸',category:'avatar',price:200},a27:{name:'조선 궁수',category:'avatar',price:200},a28:{name:'조선 장수',category:'avatar',price:200},b01:{name:'파스텔 민트',category:'background',price:100},b02:{name:'파스텔 하늘',category:'background',price:100}},
    balances:{'bank-50154':{balance:500},'bank-50155':{balance:750}},
-   owned:{'bank-50154':{a01:true,a02:true,a21:true,a27:true,a28:true,b01:true},'bank-50155':{a01:true}},
+   owned:{'bank-50154':{a01:true,a02:true,a21:true,a27:true,a28:true,b01:true,c31:true,c35:true},'bank-50155':{a01:true}},
    equipped:{'bank-50154':{avatarId:'a01',backgroundId:'b00'}},
   });
  });
@@ -159,4 +159,30 @@ test('existing bank custom-token login probe remains accessible, but other provi
  await assertSucceeds(get(ref(bank('50154'),'v8/bankStudentCheck')));
  await assertFails(get(ref(google(),'v8/bankStudentCheck')));
  await assertSucceeds(get(ref(guest(),'v8/bankLoginReady')));
+});
+
+test('racing free 01-30 works for guests; premium 31-35 needs verified bank ownership',async()=>{
+ const teacherUid=JSON.parse(rules).rules.v2.versionCheck['.read'].split("auth.uid === '")[1]?.split("'")[0];
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const db=ctx.database(),code='123456';
+  await set(ref(db,'v2/rooms/'+code),{
+   meta:{state:'lobby',mode:'racing',hostUid:teacherUid},
+   nameClaims:{Alice:'bank-50154',Bob:'bank-50155',Guest:'guest-test'},
+   members:{
+    'bank-50154':{profile:{name:'Alice',joinedAt:Date.now(),avatarId:'a01'}},
+    'bank-50155':{profile:{name:'Bob',joinedAt:Date.now(),avatarId:'a01'}},
+    'guest-test':{profile:{name:'Guest',joinedAt:Date.now(),avatarId:'a01'}}
+   }
+  });
+  await set(ref(db,'v6/public/'+code),{state:'lobby',finishMeters:20});
+ });
+ const submit=(who,key,carId)=>set(ref(who,'v6/carRequests/123456/'+key+'/-dummy'),{seq:1,action:'claim',carId,at:serverTimestamp()});
+ // No one is allowed to claim an asset just because it is present in the gallery.
+ for(const carId of ['31','32','35'])await assertFails(submit(guest(),'guest-test',carId));
+ await assertFails(submit(bank('50155'),'bank-50155','31'));
+ await assertFails(submit(bank('50154'),'bank-50154','32'));
+ for(const carId of ['31','35'])await assertSucceeds(submit(bank('50154'),'bank-50154',carId));
+ await assertSucceeds(submit(guest(),'guest-test','01'));
+ await assertSucceeds(submit(bank('50155'),'bank-50155','30'));
+ await assertFails(submit(bank('50154'),'bank-50154','36'));
 });
