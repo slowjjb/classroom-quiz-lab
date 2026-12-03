@@ -6,10 +6,10 @@ import {applyCarRequest,normalizedRacingGarage} from './racing-garage-core.js';
 
 const CODE_RE=/^\d{6}$/;
 const UID_RE=/^[A-Za-z0-9_-]{8,128}$/;
-const CAR_RE=/^(0[1-9]|[12][0-9]|30)$/;
+const CAR_RE=/^(0[1-9]|[12][0-9]|3[0-5])$/;
 const ensureCode=code=>{const s=String(code||'');if(!CODE_RE.test(s))throw Error('참여 코드는 숫자 6자리여야 합니다.');return s};
 const ensureUid=uid=>{if(typeof uid!=='string'||!UID_RE.test(uid))throw Error('유효한 학생 UID가 필요합니다.');return uid};
-export const racingCarId=value=>{const n=Number(value);if(!Number.isInteger(n)||n<1||n>30)throw Error('자동차 번호는 1~30 사이여야 합니다.');return String(n).padStart(2,'0')};
+export const racingCarId=value=>{const n=Number(value);if(!Number.isInteger(n)||n<1||n>35)throw Error('자동차 번호는 1~35 사이여야 합니다.');return String(n).padStart(2,'0')};
 export const emptyRacingGarage=()=>({slots:{},byUid:{},lastAction:{}});
 const garagePath=code=>'v6/carRegistry/'+ensureCode(code);
 const requestPath=code=>'v6/carRequests/'+ensureCode(code);
