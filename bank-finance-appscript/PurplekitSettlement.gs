@@ -24,6 +24,7 @@ const PKSHOP={
     // Premium Joseon collection. Legacy a01-a20 free grant stays unchanged.
     ['a21','포졸',200],['a22','수문장',200],['a23','양반',200],
     ['a24','왕',200],['a25','중전',200],['a26','궁녀',200],
+    ['a27','조선 궁수',200],['a28','조선 장수',200],
     // Original background is free; seven NEW flat pastel backgrounds cost 100.
     // All money processing stays disabled until backend and Firebase authorization are released.
     ['b00','기본 배경',0],['b01','파스텔 민트',100],['b02','파스텔 하늘',100],
@@ -312,7 +313,7 @@ function shopPublishJoseonAvatars(){
     if(!store||store.status!=='ACTIVE'||store.role!=='MASTER')
       throw Error('활성 SHOP 계좌를 먼저 확인해 주세요.');
     const existing=shopDb_('v9/shop/catalog','get')||{};
-    const desired=shopCatalog_();
+    const desired=Object.fromEntries(Object.entries(shopCatalog_()).filter(([id])=>!/^a2[78]$/.test(id)));
     // Require all current free avatars and background products to remain
     // identical before publishing the expanded catalog.
     for(const id of Object.keys(existing)){
@@ -333,6 +334,46 @@ function shopPublishJoseonAvatars(){
     shopDb_('v9/shop/catalog','put',desired);
     return {newAvatars:6,price:200,totalCatalogItems:Object.keys(desired).length,
       paymentsStateUnchanged:true};
+  }finally{lock.releaseLock();}
+}
+
+/**
+ * Add the two NEW 200-unit avatars without altering any existing catalog,
+ * real payments flag, bank balances, ownership, or finance transaction sheets.
+ * Run after the Build 637 Firebase rules have been published and this script
+ * is installed in the ORIGINAL school bank Apps Script project.
+ */
+function shopPublishArcherGeneralAvatars(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
+    const shop=shopAccount_(PKSHOP.MERCHANT);
+    if(!shop||shop.status!=='ACTIVE'||shop.role!=='MASTER')
+      throw Error('활성 SHOP 계좌가 아닙니다.');
+    const catalog=shopDb_('v9/shop/catalog','get')||{};
+    const expected=shopCatalog_();
+    // This publisher is additive only; reject unexpected or altered stock.
+    for(const id of Object.keys(expected).filter(k=>!/^a2[78]$/.test(k))){
+      const old=catalog[id],item=expected[id];
+      if(!old||old.id!==item.id||old.name!==item.name||
+         old.price!==item.price||old.category!==item.category)
+        throw Error('기존 상품 '+id+' 정보가 달라 추가를 중단했습니다.');
+    }
+    for(const id of Object.keys(catalog)){
+      const old=catalog[id],item=expected[id];
+      if(!item||old.id!==item.id||old.name!==item.name||
+         old.price!==item.price||old.category!==item.category)
+        throw Error('기존 상품 '+id+' 수정 위험이 있어 중단했습니다.');
+    }
+    const additions={};
+    for(const id of ['a27','a28']){
+      if(expected[id]?.price!==200||expected[id].category!=='avatar')
+        throw Error('신규 캐릭터의 서버 가격을 확인할 수 없습니다.');
+      if(!catalog[id])additions[id]=expected[id];
+    }
+    if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
+    return {added:Object.keys(additions),totalCatalogItems:Object.keys(expected).length,
+      price:200,paymentsStateUnchanged:true,existingStockPreserved:true};
   }finally{lock.releaseLock();}
 }
 
