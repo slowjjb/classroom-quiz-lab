@@ -52,3 +52,22 @@
 .join-page #join-members .student-item[data-background-id]{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 2px 7px rgba(34,48,83,.05);
 }
+
+/* Illustration SKU b08–b12 only: zoom the artwork out slightly so palaces,
+ * fortress roofs and seaside pavilions have breathing room inside the card.
+ * The approved background color fills the remaining space seamlessly.
+ * Pastel swatches and default b00 keep the original full-card paint. */
+:is(
+  #room-detail #room-members .student-item,
+  .join-page #join-members .student-item,
+  .shop-background-preview
+):is(
+  [data-background-id="b08"],
+  [data-background-id="b09"],
+  [data-background-id="b10"],
+  [data-background-id="b11"],
+  [data-background-id="b12"]
+)::before {
+  background-size:auto 85%,var(--pk-card-pattern-size,auto);
+  background-position:right center,center center;
+}
