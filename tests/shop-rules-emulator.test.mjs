@@ -176,7 +176,8 @@ test('racing free 01-30 works for guests; premium 31-35 needs verified bank owne
   });
   await set(ref(db,'v6/public/'+code),{state:'lobby',finishMeters:20});
  });
- const submit=(who,key,carId)=>set(ref(who,'v6/carRequests/123456/'+key+'/-dummy'),{seq:1,action:'claim',carId,at:serverTimestamp()});
+ let seq=0;
+ const submit=(who,key,carId)=>set(ref(who,'v6/carRequests/123456/'+key),{seq:++seq,action:'claim',carId,at:serverTimestamp()});
  // No one is allowed to claim an asset just because it is present in the gallery.
  for(const carId of ['31','32','35'])await assertFails(submit(guest(),'guest-test',carId));
  await assertFails(submit(bank('50155'),'bank-50155','31'));
