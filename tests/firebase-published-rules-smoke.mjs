@@ -51,23 +51,27 @@ try{
     const pastel=Array.from({length:7},(_,i)=>'b'+String(i+1).padStart(2,'0'));
     const premium=Array.from({length:8},(_,i)=>'a'+String(i+21).padStart(2,'0'));
     const premiumCars=Array.from({length:5},(_,i)=>'c'+String(i+31));
+    const illustrated=Array.from({length:5},(_,i)=>'b'+String(i+8).padStart(2,'0'));
+    const publishedArt=illustrated.filter(id=>Object.prototype.hasOwnProperty.call(catalog||{},id));
     const publishedPremium=premium.filter(id=>Object.prototype.hasOwnProperty.call(catalog||{},id));
     const publishedCars=premiumCars.filter(id=>Object.prototype.hasOwnProperty.call(catalog||{},id));
     const stageValid=[0,6,8].includes(publishedPremium.length)
       && publishedPremium.every((id,i)=>id===premium[i])
       && publishedPremium.every(id=>catalog[id]?.price===200&&catalog[id]?.category==='avatar')
+      && [0,5].includes(publishedArt.length)
+      && publishedArt.every(id=>catalog[id]?.price===300&&catalog[id]?.category==='background')
       && [0,5].includes(publishedCars.length)
       && publishedCars.every((id,i)=>id===premiumCars[i])
       && publishedCars.every(id=>catalog[id]?.price===200&&catalog[id]?.category==='car')
       && (publishedCars.length===0||publishedPremium.length>=6);
     const ok=!!catalog&&stageValid
-      &&Object.keys(catalog).length===28+publishedPremium.length+publishedCars.length
+      &&Object.keys(catalog).length===28+publishedPremium.length+publishedCars.length+publishedArt.length
       &&baseAvatars.every(id=>catalog[id]?.price===0&&catalog[id]?.category==='avatar')
       &&catalog.b00?.price===0&&catalog.b00?.category==='background'
       &&pastel.every(id=>catalog[id]?.price===100&&catalog[id]?.category==='background');
     console.log('v9 catalog legacy 28 + staged avatars 0/6/8 + staged rides 0/5: '+(ok?'OK':'UNEXPECTED')
       +' (live count '+Object.keys(catalog||{}).length
-      +', avatars '+publishedPremium.length+', rides '+publishedCars.length+')');
+      +', avatars '+publishedPremium.length+', rides '+publishedCars.length+', illustrated '+publishedArt.length+')');
     if(!ok)failure=true;
   }
   await check('v9 private bank balance anonymous refused','v9/shop/balances/bank-50154',false);

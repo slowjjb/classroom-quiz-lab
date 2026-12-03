@@ -20,19 +20,24 @@ test('all 30 existing Racing cars stay free and mirror lobby catalogue labels',(
  }
 });
 
-test('background options are color-only mockups with exactly one free existing default',()=>{
- assert.equal(BACKGROUND_PRESETS.length,8);
+test('original seven pastel colors stay flat while five illustrated 300-unit products are added',()=>{
+ assert.equal(BACKGROUND_PRESETS.length,13);
  assert.equal(BACKGROUND_PRESETS.filter(p=>p.starter).length,1);
  assert.equal(BACKGROUND_PRESETS[0].id,'b00');
  assert.equal(BACKGROUND_PRESETS[0].price,0);
- assert.deepEqual(BACKGROUND_PRESETS.map(p=>p.id),['b00','b01','b02','b03','b04','b05','b06','b07']);
- for(const item of BACKGROUND_PRESETS.slice(1)){
+ assert.deepEqual(BACKGROUND_PRESETS.map(p=>p.id),Array.from({length:13},(_,i)=>'b'+String(i).padStart(2,'0')));
+ for(const item of BACKGROUND_PRESETS.slice(1,8)){
   assert.equal(item.price,100,item.id);
   assert.equal(item.starter,false);
   assert.equal(item.finish,'solid');
   assert.equal(item.pattern,null);
   assert.match(item.colors[0],/^#[A-F0-9]{6}$/);
   assert.equal(item.colors[0],item.colors[1],item.id+' must be a flat color, not a gradient');
+ }
+ for(const item of BACKGROUND_PRESETS.slice(8)){
+  assert.equal(item.price,300);assert.equal(item.starter,false);
+  assert.equal(item.finish,'illustration');assert.equal(item.pattern,null);
+  assert.match(item.imageUrl,/^images\/backgrounds\/b(0[8-9]|1[0-2])\.webp$/);
  }
  const code=read('js/shop.js');
  assert.match(code,/state.enabled&&registered/);
@@ -76,7 +81,7 @@ test('release is Build 639 and only authorized 200-unit car purchases are possib
  assert.equal(ver.build,639);
  assert.equal(ver.version,'6.0.0-alpha.43');
  assert.match(read('shop.html'),/캐릭터·자동차·배경 상점/);
- assert.match(read('shop.html'),/build639-ui1/);
+ assert.match(read('shop.html'),/js\/shop\.js\?v=bg640/);
  const shop=read('js/shop.js');
  assert.match(shop,/const newRef=push\(ref\(db,'v9\/shop\/requests\/'\+state\.uid\)\)/);
  assert.doesNotMatch(shop,/await set\(.*car\.id/);

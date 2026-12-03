@@ -28,9 +28,9 @@ beforeEach(async()=>{
  await env.withSecurityRulesDisabled(async ctx=>{
   await set(ref(ctx.database(),'v9/shop'),{
    enabled:false,
-   catalog:{a01:{name:'우주 탐험가',price:0},a21:{name:'포졸',category:'avatar',price:200},a27:{name:'조선 궁수',category:'avatar',price:200},a28:{name:'조선 장수',category:'avatar',price:200},b01:{name:'파스텔 민트',category:'background',price:100},b02:{name:'파스텔 하늘',category:'background',price:100}},
+   catalog:{a01:{name:'우주 탐험가',price:0},a21:{name:'포졸',category:'avatar',price:200},a27:{name:'조선 궁수',category:'avatar',price:200},a28:{name:'조선 장수',category:'avatar',price:200},b01:{name:'파스텔 민트',category:'background',price:100},b02:{name:'파스텔 하늘',category:'background',price:100},b08:{name:'수원화성 성벽',category:'background',price:300}},
    balances:{'bank-50154':{balance:500},'bank-50155':{balance:750}},
-   owned:{'bank-50154':{a01:true,a02:true,a21:true,a27:true,a28:true,c31:true,b01:true},'bank-50155':{a01:true}},
+   owned:{'bank-50154':{a01:true,a02:true,a21:true,a27:true,a28:true,c31:true,b01:true,b08:true},'bank-50155':{a01:true}},
    equipped:{'bank-50154':{avatarId:'a01',backgroundId:'b00'}},
   });
  });
@@ -72,7 +72,9 @@ test('users may equip only owned avatars even when payments are disabled',async(
  await assertSucceeds(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b01'}));
  await assertSucceeds(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b00'}));
  await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b02'}));
- await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b08'}));
+ await assertSucceeds(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b08'}));
+ await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b12'}));
+ await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a02',backgroundId:'b13'}));
  await assertFails(set(ref(alice,'v9/shop/equipped/bank-50155'),{avatarId:'a01',backgroundId:'b01'}));
 });
 test('new paid avatar is equippable by its owner, but never by another student',async()=>{
@@ -91,6 +93,9 @@ test('200-unit new avatar purchase requests are authorized but legacy free IDs n
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NlegacyFreeAvatar'),{itemId:'a20',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumArcher27'),{itemId:'a27',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumGeneral28'),{itemId:'a28',createdAt:serverTimestamp()}));
+ await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NillustratedBg300'),{itemId:'b08',createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidBgB13'),{itemId:'b13',createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinjectedBg300'),{itemId:'b08',price:1,createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumPanokseon31'),{itemId:'c31',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(bank('50155'),'v9/shop/requests/bank-50155/-NpremiumTank35'),{itemId:'c35',createdAt:serverTimestamp()}));
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidCar30'),{itemId:'c30',createdAt:serverTimestamp()}));
@@ -153,7 +158,9 @@ test('room member background can only be an owned pastel or free default',async(
  await assertSucceeds(update(own,{backgroundId:'b01'}));
  await assertSucceeds(update(own,{backgroundId:'b00'}));
  await assertFails(update(own,{backgroundId:'b02'}));
- await assertFails(update(own,{backgroundId:'b08'}));
+ await assertSucceeds(update(own,{backgroundId:'b08'}));
+ await assertFails(update(own,{backgroundId:'b12'}));
+ await assertFails(update(own,{backgroundId:'b13'}));
  const other=ref(bank('50155'),'v2/rooms/123456/members/bank-50154/profile');
  await assertFails(update(other,{backgroundId:'b01'}));
  const anon=ref(guest(),'v2/rooms/123456/members/guest-test/profile');
