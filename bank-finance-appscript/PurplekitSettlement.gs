@@ -473,9 +473,10 @@ function shopPublishIllustratedBackgrounds(){
         throw Error('신규 그림 배경 300원 가격 확인 실패');
       if(!catalog[id])additions[id]=item;
     }
+    const originalCount=Object.keys(catalog).length;
     if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
     return {newBackgrounds:Object.keys(additions),
-      totalCatalogItems:Object.keys(catalog).length+Object.keys(additions).length,
+      totalCatalogItems:originalCount+Object.keys(additions).length,
       price:300,paymentsStateUnchanged:true,existingStockPreserved:true};
   }finally{lock.releaseLock();}
 }
