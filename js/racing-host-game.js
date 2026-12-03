@@ -1,3 +1,5 @@
+import {registerPremiumRacingSprites} from './racing-premium-cars.js?v=build638';
+registerPremiumRacingSprites();
 import {runRacingGradeBatch} from './racing-grade-batch.js';
 // Purplekit Racing v6 alpha5 — teacher-authoritative playable multiplayer.
 // Reuses existing QR rooms, Firebase identities, question sets and v6 rules.
@@ -136,7 +138,7 @@ function render(){
   if(row.parentNode!==list)list.append(row);
  }
  for(const [uid,record] of laneRows){if(!visible.has(uid)){record.row.remove();laneRows.delete(uid)}}
- if(!racers.length)list.textContent='게임을 준비하면 자동차 30종이 각자의 레인에서 달립니다.';
+ if(!racers.length)list.textContent='게임을 준비하면 자동차가 각자의 레인에서 달립니다.';
 }
 function setFocus(value){
  focus=Boolean(value);const el=$('racing-play-controls');if(!el)return;el.classList.toggle('racing-play-focus',focus);
