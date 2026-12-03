@@ -16,11 +16,13 @@ export const AVATARS = Object.freeze([
   {id:'a23',name:'양반',kind:'사람',price:200,starter:false},
   {id:'a24',name:'왕',kind:'사람',price:200,starter:false},
   {id:'a25',name:'중전',kind:'사람',price:200,starter:false},
-  {id:'a26',name:'궁녀',kind:'사람',price:200,starter:false}
+  {id:'a26',name:'궁녀',kind:'사람',price:200,starter:false},
+  {id:'a27',name:'조선 궁수',kind:'사람',price:200,starter:false},
+  {id:'a28',name:'조선 장수',kind:'사람',price:200,starter:false}
 ]);
 const KNOWN = new Set(AVATARS.map(avatar=>avatar.id));
 export const DEFAULT_AVATAR = 'a01';
-export const avatarIdPattern = /^a(?:0[1-9]|1\d|2[0-6])$/;
+export const avatarIdPattern = /^a(?:0[1-9]|1\d|2[0-8])$/;
 export function normalizeAvatarId(value){
   return typeof value==='string'&&KNOWN.has(value)?value:DEFAULT_AVATAR;
 }
@@ -29,7 +31,7 @@ export function avatarInfo(value){
   return AVATARS.find(avatar=>avatar.id===id);
 }
 export function avatarImageUrl(value){
-  return new URL(`../images/avatars/${normalizeAvatarId(value)}.png?v=4.0`,import.meta.url).href;
+  return new URL(`../images/avatars/${normalizeAvatarId(value)}.png?v=4.1`,import.meta.url).href;
 }
 export function createAvatarImage(value,{size='sm',decorative=false}={}){
   const img=document.createElement('img');
