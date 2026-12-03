@@ -1,3 +1,5 @@
+import {registerPremiumRacingSprites} from './racing-premium-cars.js?v=build638';
+registerPremiumRacingSprites();
 import {gameIsPaused,gameRemainingSeconds,renderStudentPause} from './game-pause.js?v=6.0.0-alpha.26';
 // Racing v6 alpha5 — student race stage with teacher-graded answers.
 import {db,formatError} from './firebase.js';
