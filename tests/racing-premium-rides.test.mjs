@@ -22,9 +22,9 @@ test('all five new racing art files are full-alpha 384px right-facing assets',()
 test('legacy free 30 always accessible but new 31-35 require bank entitlement',()=>{
  for(let n=1;n<=30;n++)assert.equal(canUsePremiumRide('guest-example',n,{}),true);
  for(let n=31;n<=35;n++){
-  assert.equal(canUsePremiumRide('guest-example',n,{'c'+n:true}),false);
+  assert.equal(canUsePremiumRide('guest-example',n,{['c'+n]:true}),false);
   assert.equal(canUsePremiumRide('bank-50154',n,{}),false);
-  assert.equal(canUsePremiumRide('bank-50154',n,{'c'+n:true}),true);
+  assert.equal(canUsePremiumRide('bank-50154',n,{['c'+n]:true}),true);
  }
 });
 test('no premium paid vehicles are added to the bank purchase catalog before price approval',()=>{
