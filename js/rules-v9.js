@@ -5,6 +5,15 @@ const bank="auth != null && auth.token.firebase.sign_in_provider === 'custom' &&
 export function makeRulesV9(teacherUid){
  const data=JSON.parse(makeRulesV8(teacherUid));
  const r=data.rules;
+ const req=r.v6.carRequests['$code']['$uid'];
+ // Premium rides can only be reserved if this exact bank account owns c31-c35.
+ // Keep the base 01–30 paths untouched for guests and existing students.
+ const normal="newData.child('carId').val().matches(/^(0[1-9]|[12][0-9]|30)$/)";
+ const premium="(newData.child('carId').val().matches(/^(0[1-9]|[12][0-9]|30)$/) || (newData.child('carId').val().matches(/^3[1-5]$/) && auth != null && auth.token.firebase.sign_in_provider === 'custom' && auth.token.bankStudent === true && auth.uid === 'bank-' + auth.token.bankAccountId && root.child('v9/shop/owned/' + auth.uid + '/c' + newData.child('carId').val()).val() === true))";
+ if(!req['.validate'].includes(normal))throw Error('Racing base rules changed unexpectedly');
+ req['.validate']=req['.validate'].replace(normal,premium);
+ req.carId['.validate']=req.carId['.validate'].replace('30)$/)','3[0-5])$/)');
+
  r.v9={shop:{
    enabled:{'.read':"auth != null",'.write':false},
    catalog:{'.read':"auth != null",'.write':false},
