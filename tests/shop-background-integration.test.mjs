@@ -85,7 +85,7 @@ test('catalog staging cannot enable purchases or alter bank balances',()=>{
 
 test('paid card has one uninterrupted paint layer behind transparent sprite in both rooms',()=>{
  const css=read('room-background-theme.css'),host=read('rooms.html'),join=read('join.html'),shop=read('shop.html');
- for(const html of [host,join,shop])assert.match(html,/room-background-theme\.css\?v=bg640/);
+ for(const html of [host,join,shop])assert.match(html,/room-background-theme\.css\?v=bg642-fit/);
  assert.match(css,/#room-detail #room-members \.student-item\[data-background-id\]/);
  assert.match(css,/\.join-page #join-members \.student-item\[data-background-id\]/);
  assert.match(css,/#room-detail #room-members \.student-item\[data-background-id\] > \.avatar-pixel/);
@@ -118,4 +118,24 @@ test('illustrated and solid backgrounds use the same compact shop preview dimens
  assert.ok(html.includes('shop.css?v=bg641-preview'));
  // Actual teacher/student room backgrounds continue filling the entire card.
  assert.ok(read('room-background-theme.css').includes('background-size:cover,var(--pk-card-pattern-size, auto);'));
+});
+
+test('illustrated scene artwork is 15% smaller within the same preview and lobby card',()=>{
+ const css=read('room-background-theme.css');
+ // The base style (pastel and default card) is unchanged.
+ assert.ok(css.includes('background-size:cover,var(--pk-card-pattern-size, auto);'));
+ // Only the five illustration SKUs receive the non-repeating 85% scene artwork.
+ for(let n=8;n<=12;n++){
+  assert.ok(css.includes('[data-background-id="b'+String(n).padStart(2,'0')+'"]'));
+ }
+ assert.ok(css.includes('background-size:auto 85%,var(--pk-card-pattern-size,auto);'));
+ assert.ok(css.includes('background-position:right center,center center;'));
+ assert.ok(css.includes('background-repeat:no-repeat,repeat;'));
+ for(const path of ['shop.html','join.html','rooms.html']){
+  assert.ok(read(path).includes('room-background-theme.css?v=bg642-fit'),path);
+ }
+ // The compact store preview frame should stay identical to seven pastel cards.
+ const shopCss=read('shop.css');
+ assert.ok(shopCss.includes('.shop-background-preview{width:min(100%,210px);min-height:60px'));
+ assert.ok(!shopCss.includes('.shop-background-preview.shop-illustrated-preview{width:100%;min-height:82px'));
 });
