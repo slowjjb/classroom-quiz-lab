@@ -91,6 +91,12 @@ test('200-unit new avatar purchase requests are authorized but legacy free IDs n
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NlegacyFreeAvatar'),{itemId:'a20',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumArcher27'),{itemId:'a27',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumGeneral28'),{itemId:'a28',createdAt:serverTimestamp()}));
+ await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumPanokseon31'),{itemId:'c31',createdAt:serverTimestamp()}));
+ await assertSucceeds(set(ref(bank('50155'),'v9/shop/requests/bank-50155/-NpremiumTank35'),{itemId:'c35',createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidCar30'),{itemId:'c30',createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidCar36'),{itemId:'c36',createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NpriceInjectionCar31'),{itemId:'c31',price:1,createdAt:serverTimestamp()}));
+ await assertFails(set(ref(guest(),'v9/shop/requests/bank-50154/-NguestCar31'),{itemId:'c31',createdAt:serverTimestamp()}));
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidAvatar29'),{itemId:'a29',createdAt:serverTimestamp()}));
  await assertFails(set(ref(guest(),'v9/shop/requests/bank-50154/-NguestCannotBuy200'),{itemId:'a21',createdAt:serverTimestamp()}));
 });

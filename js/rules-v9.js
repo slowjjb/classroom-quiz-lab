@@ -23,7 +23,7 @@ export function makeRulesV9(teacherUid){
      "$req":{
        '.write':bank+" && auth.uid === $uid && $req.matches(/^[-A-Za-z0-9_]{12,40}$/) && !data.exists() && newData.exists() && root.child('v9/shop/enabled').val() === true",
        '.validate':"newData.hasChildren(['itemId','createdAt'])",
-       itemId:{'.validate':"newData.isString() && newData.val().matches(/^(b0[1-7]|a2[1-8])$/)"},
+       itemId:{'.validate':"newData.isString() && newData.val().matches(/^(b0[1-7]|a2[1-8]|c3[1-5])$/)"},
        createdAt:{'.validate':"newData.isNumber() && newData.val() >= now - 120000 && newData.val() <= now + 120000"},
        '$other':{'.validate':false}
      }
