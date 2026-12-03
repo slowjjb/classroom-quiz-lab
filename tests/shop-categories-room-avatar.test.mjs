@@ -71,12 +71,12 @@ test('waiting area portraits increase while preserving teacher action/name layou
  assert.match(read('js/rooms.js'),/btn\.textContent='내보내기·이름 해제'/);
 });
 
-test('release is Build 638 and no direct car purchases exist',()=>{
+test('release is Build 639 and only authorized 200-unit car purchases are possible',()=>{
  const ver=JSON.parse(read('version.json'));
- assert.equal(ver.build,638);
- assert.equal(ver.version,'6.0.0-alpha.42');
+ assert.equal(ver.build,639);
+ assert.equal(ver.version,'6.0.0-alpha.43');
  assert.match(read('shop.html'),/캐릭터·자동차·배경 상점/);
- assert.match(read('shop.html'),/build638/);
+ assert.match(read('shop.html'),/build639/);
  const shop=read('js/shop.js');
  assert.match(shop,/const newRef=push\(ref\(db,'v9\/shop\/requests\/'\+state\.uid\)\)/);
  assert.doesNotMatch(shop,/await set\(.*car\.id/);
@@ -88,13 +88,13 @@ test('five added rides face right, do not join the 30 free car grant and remain 
  assert.deepEqual(PREMIUM_RIDES.map(r=>r.id),['c31','c32','c33','c34','c35']);
  for(const ride of PREMIUM_RIDES){
   assert.equal(ride.starter,false);
-  assert.equal(ride.price,null,'no unapproved real student charge');
+  assert.equal(ride.price,200,'approved premium car price');
   assert.match(ride.imageUrl,/racing-assets\/premium\/c3[1-5]\.png/);
   assert.equal(canUsePremiumRide('guest-test',ride.sprite,{}),false);
   assert.equal(canUsePremiumRide('bank-50154',ride.sprite,{}),false);
   assert.equal(canUsePremiumRide('bank-50154',ride.sprite,{[ride.id]:true}),true);
  }
  for(let i=1;i<=30;i++)assert.equal(canUsePremiumRide('guest-test',i,{}),true);
- assert.match(read('js/shop.js'),/가격 미정 · 판매 준비 중/);
+ assert.match(read('js/shop.js'),/200원 · 구매 준비 중/);
  assert.match(read('js/racing-student-garage.js'),/canUsePremiumRide\(uid,i,ownedPremium\)/);
 });
