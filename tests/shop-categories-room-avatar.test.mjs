@@ -76,7 +76,7 @@ test('release is Build 639 and only authorized 200-unit car purchases are possib
  assert.equal(ver.build,639);
  assert.equal(ver.version,'6.0.0-alpha.43');
  assert.match(read('shop.html'),/캐릭터·자동차·배경 상점/);
- assert.match(read('shop.html'),/build639/);
+ assert.match(read('shop.html'),/build639-ui1/);
  const shop=read('js/shop.js');
  assert.match(shop,/const newRef=push\(ref\(db,'v9\/shop\/requests\/'\+state\.uid\)\)/);
  assert.doesNotMatch(shop,/await set\(.*car\.id/);
@@ -97,4 +97,19 @@ test('five added rides face right, do not join the 30 free car grant and remain 
  for(let i=1;i<=30;i++)assert.equal(canUsePremiumRide('guest-test',i,{}),true);
  assert.match(read('js/shop.js'),/200원 · 구매 준비 중/);
  assert.match(read('js/racing-student-garage.js'),/canUsePremiumRide\(uid,i,ownedPremium\)/);
+});
+
+test('premium ride purchase buttons match avatar primary purple while owned and inactive states stay muted',()=>{
+ const shop=read('js/shop.js'),css=read('shop.css');
+ const car=shop.slice(shop.indexOf('function carCard(car){'),shop.indexOf('function backgroundCard(item){'));
+ assert.ok(car.length>0,'car renderer must exist');
+ assert.match(car,/action\.disabled=!registered\|\|!state\.enabled\|\|pending\|\|!sufficient/);
+ assert.match(car,/action\.className=action\.disabled\?'secondary':''/);
+ assert.match(car,/action\.className='shop-action-link'/);
+ assert.match(car,/shop-available/);
+ assert.match(car,/shop-coming/);
+ assert.match(css,/\.shop-item button\{[^}]*background:#6c42ce/);
+ assert.match(css,/\.shop-item button\.secondary\{[^}]*background:#edf0ff/);
+ assert.match(css,/\.shop-car-item \.shop-owned\.shop-available\{[^}]*background:#eee7ff/);
+ assert.match(css,/\.shop-car-item \.shop-owned\.shop-coming\{[^}]*background:#f1f3f7/);
 });

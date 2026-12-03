@@ -46,3 +46,7 @@
  .shop-background-preview{min-height:55px;padding:6px}
  .shop-background-preview .avatar-pixel{width:36px;height:36px;flex-basis:36px}
 }
+
+/* Build639 UI hotfix: distinguish premium rides available to buy from owned/preparing rides. */
+.shop-car-item .shop-owned.shop-available{background:#eee7ff;color:#6037b8}
+.shop-car-item .shop-owned.shop-coming{background:#f1f3f7;color:#66748d}

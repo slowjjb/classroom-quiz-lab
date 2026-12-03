@@ -113,7 +113,8 @@ function carCard(car){
  const owned=car.starter||state.owned[car.id]===true;
  const registered=!car.starter&&/^c3[1-5]$/.test(car.id)
    &&state.catalog[car.id]?.category==='car'&&state.catalog[car.id]?.price===200;
- const badge=document.createElement('span');badge.className='shop-owned';
+ const badge=document.createElement('span');
+ badge.className='shop-owned'+(owned?'':registered&&state.enabled?' shop-available':' shop-coming');
  badge.textContent=owned?'보유함':registered&&state.enabled?'구매 가능':'판매 준비 중';
  details.append(price,badge);
  if(owned){
@@ -130,6 +131,9 @@ function carCard(car){
      :!balanceReady?'은행 잔액 동기화 대기'
      :!sufficient?'잔액 부족':'200원 · 구매하기';
    action.disabled=!registered||!state.enabled||pending||!sufficient;
+   // Keep non-purchasable buttons muted, but use the same vivid primary
+   // purple as avatar purchases whenever this ride can actually be bought.
+   action.className=action.disabled?'secondary':'';
    action.addEventListener('click',()=>void buy(car.id,car,action));
    box.append(image,name,details,action);
  }
