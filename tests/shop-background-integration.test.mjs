@@ -107,3 +107,15 @@ test('future decorative patterns are whitelist only; no pattern purchases yet',(
  for(const p of BACKGROUND_PRESETS.slice(1,8))assert.equal(p.price,100);
  for(const p of BACKGROUND_PRESETS.slice(8))assert.equal(p.price,300);
 });
+
+test('illustrated and solid backgrounds use the same compact shop preview dimensions',()=>{
+ const css=read('shop.css'),html=read('shop.html'),js=read('js/shop.js');
+ // Same 210px / 60px swatch for all backgrounds, 55px on mobile.
+ assert.ok(css.includes('.shop-background-preview{width:min(100%,210px);min-height:60px'));
+ assert.ok(css.includes('.shop-background-preview{min-height:55px'));
+ assert.ok(!css.includes('.shop-background-preview.shop-illustrated-preview{width:100%;min-height:82px'));
+ assert.ok(js.includes("if(item.finish==='illustration')preview.classList.add('shop-illustrated-preview');"));
+ assert.ok(html.includes('shop.css?v=bg641-preview'));
+ // Actual teacher/student room backgrounds continue filling the entire card.
+ assert.ok(read('room-background-theme.css').includes('background-size:cover,var(--pk-card-pattern-size, auto);'));
+});
