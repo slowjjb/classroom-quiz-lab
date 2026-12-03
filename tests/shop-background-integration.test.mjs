@@ -42,7 +42,7 @@ test('member-card backgrounds use only trusted color palette values',()=>{
  assert.ok(cleared.includes('--pk-card-pattern'));
  assert.equal(attrRemoved,true);
  applyCardBackground(node,'url(javascript:alert(1))');
- assert.equal(background,BACKGROUND_PRESETS[1].colors[0], 'no untrusted user style is applied');
+ assert.equal(background,BACKGROUND_PRESETS[8].colors[0], 'untrusted input does not change the last approved color');
  assert.equal(props.has('--pk-card-base'),false);
 });
 
