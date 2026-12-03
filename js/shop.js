@@ -3,6 +3,8 @@
 import {auth,db,isConfigured,formatError} from './firebase.js';
 import {AVATARS,createAvatarImage} from './avatars.js?v=build637';
 import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=build635';
+import {PREMIUM_RACING_CARS,registerPremiumRacingSprites} from './racing-premium-cars.js?v=build638';
+registerPremiumRacingSprites();
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {ref,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
@@ -97,7 +99,7 @@ function avatarCard(item){
 function carCard(car){
  const box=document.createElement('article');box.className='shop-item shop-car-item';
  const image=document.createElement('div');image.className='shop-image shop-car-image';
- const src=window.RACING_SPRITES?.[car.sprite];
+ const src=car.imageUrl||window.RACING_SPRITES?.[car.sprite];
  if(src){
   const img=document.createElement('img');img.className='shop-car-sprite';img.src=src;
   img.alt=car.name+' 탈것';img.loading='lazy';image.append(img);
@@ -107,11 +109,15 @@ function carCard(car){
  }
  const name=document.createElement('h3');name.textContent=String(car.sprite).padStart(2,'0')+' · '+car.name;
  const details=document.createElement('div');details.className='shop-item-details';
- const price=document.createElement('span');price.className='shop-price';price.textContent='기존 기본 제공';
- const owned=document.createElement('span');owned.className='shop-owned';owned.textContent='보유함';
+ const free=car.starter===true,has=free||state.owned[car.id]===true;
+ const price=document.createElement('span');price.className='shop-price';
+ price.textContent=free?'기존 기본 제공':'판매 가격 미정';
+ const owned=document.createElement('span');owned.className='shop-owned';owned.textContent=has?'보유함':'출시 준비';
  details.append(price,owned);
- const action=document.createElement('a');action.className='shop-action-link';
- action.href='join.html';action.textContent='레이싱 대기실에서 선택';
+ const action=has?document.createElement('a'):document.createElement('button');
+ action.className=has?'shop-action-link':'shop-action';
+ if(has){action.href='join.html';action.textContent='레이싱 대기실에서 선택';}
+ else{action.type='button';action.disabled=true;action.textContent='가격 확정 후 구매 가능';}
  box.append(image,name,details,action);
  return box;
 }
@@ -157,11 +163,11 @@ function backgroundCard(item){
 function render(){
  const visible=state.category==='avatar'
   ? itemList().filter(item=>state.tab!=='owned'||state.owned[item.id]===true||item.id==='a01')
-  : state.category==='car'?STARTER_CARS
+  : state.category==='car'?[...STARTER_CARS,...PREMIUM_RACING_CARS].filter(car=>state.tab!=='owned'||car.starter||state.owned[car.id]===true)
   : BACKGROUND_PRESETS.filter(item=>state.tab!=='owned'||item.starter||state.owned[item.id]===true);
  const ownedCount=state.category==='avatar'
   ? itemList().filter(item=>state.owned[item.id]===true||item.id==='a01').length
-  : state.category==='car'?STARTER_CARS.length:BACKGROUND_PRESETS.filter(item=>item.starter||state.owned[item.id]===true).length;
+  : state.category==='car'?STARTER_CARS.length+PREMIUM_RACING_CARS.filter(car=>state.owned[car.id]===true).length:BACKGROUND_PRESETS.filter(item=>item.starter||state.owned[item.id]===true).length;
  $('shop-owned-count').textContent='('+ownedCount+')';
  $('shop-balance').textContent=state.balance===null?'—':fmt(state.balance.balance);
  $('shop-wallet-time').textContent=state.balance?.updatedAt?
@@ -171,7 +177,7 @@ function render(){
        ? '기존 캐릭터 20종은 기본 소유입니다. 조선 캐릭터 8종은 각 200원이며, 상품 서버 등록이 끝나면 구매할 수 있습니다.'
        : '기존 캐릭터 20종은 기본 제공됩니다. 내 보관함에서 캐릭터를 장착할 수 있고, 상점 구매는 현재 비활성화되어 있습니다.')
    : state.category==='car'
-       ? '기존 레이싱 탈것 30종은 모두 기본 보유입니다. 실제 선택은 레이싱 게임방 대기실에서 하며, 향후 새 탈것만 유료로 추가합니다.'
+       ? '기존 레이싱 탈것 30종은 무료입니다. 오른쪽을 향하는 판옥선·거북선·탱크 3종, 총 5종이 신규 등록되었습니다. 신규 5종은 가격 확정 및 은행 서버 등록 전까지 구매가 잠겨 있습니다.'
        : (state.enabled?'기본 배경은 무료, 단색 파스텔 배경 7종은 각각 100원입니다. 구매 승인은 학급은행 서버에서 처리됩니다.':'기본 배경은 무료입니다. 무늬 없는 파스텔 배경 7종은 각각 100원이며, 현재 구매는 비활성화되어 있습니다. 기존 보유 배경은 장착할 수 있습니다.');
  const grid=$('shop-catalog');grid.replaceChildren();
  if(!visible.length){
