@@ -1,3 +1,5 @@
+import {registerPremiumRacingSprites} from './racing-premium-cars.js?v=build638';
+registerPremiumRacingSprites();
 // Teacher-only Racing results. Raw answer logs stay in v6/privateRuns.
 import {createAvatarImage} from './avatars.js';
 import {buildGoldAccuracy} from './gold-analytics.js';
