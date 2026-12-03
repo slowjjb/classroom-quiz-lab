@@ -382,7 +382,7 @@ function shopPublishArcherGeneralAvatars(){
       if(!catalog[id])additions[id]=expected[id];
     }
     if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
-    return {added:Object.keys(additions),totalCatalogItems:Object.keys(expected).length,
+    return {added:Object.keys(additions),totalCatalogItems:Object.keys(catalog).length+Object.keys(additions).length,
       price:200,paymentsStateUnchanged:true,existingStockPreserved:true};
   }finally{lock.releaseLock();}
 }
