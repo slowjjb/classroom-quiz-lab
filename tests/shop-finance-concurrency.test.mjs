@@ -27,7 +27,7 @@ function sandbox({balance=1000,owned=false,failMirror=false,staleFormula=false}=
  // The tests replace sheet/database I/O only. The actual shopPurchase_ control
  // flow, price list, accounting guards and receipt retry logic are executed.
  // Simulate a future premium SKU while the original 20 are permanently free.
- ctx.shopCatalog_=()=>({a02:{id:'a02',price:250},a03:{id:'a03',price:200},b01:{id:'b01',price:100,category:'background'},b02:{id:'b02',price:100,category:'background'},a21:{id:'a21',price:200,category:'avatar'},a22:{id:'a22',price:200,category:'avatar'}});
+ ctx.shopCatalog_=()=>({a02:{id:'a02',price:250},a03:{id:'a03',price:200},b01:{id:'b01',price:100,category:'background'},b02:{id:'b02',price:100,category:'background'},a21:{id:'a21',price:200,category:'avatar'},a22:{id:'a22',price:200,category:'avatar'},a27:{id:'a27',price:200,category:'avatar'},a28:{id:'a28',price:200,category:'avatar'}});
  ctx.shopAccount_=id=>id==='50154'
    ? {id:'50154',name:'학생(테스트)',balance:staleFormula?state.starting:state.starting-state.tx.reduce((s,r)=>s+r.금액,0),role:'STUDENT',status:'ACTIVE'}
    : id==='SHOP'?{id:'SHOP',name:'상점',balance:0,role:'MASTER',status:'ACTIVE'}:null;
@@ -172,6 +172,27 @@ test('200-unit premium avatar declines on insufficient balance without ledger wr
 test('premium avatar catalog publication cannot start payments or write transactions',()=>{
  const block=source.slice(source.indexOf('function shopPublishJoseonAvatars()'),source.indexOf('/** Time trigger worker;'));
  assert.match(block,/shopDb_\('v9\/shop\/catalog','put',desired\)/);
+ assert.match(block,/paymentsStateUnchanged:true/);
+ assert.doesNotMatch(block,/shopEnablePayments\(|shopTick\(|shopPurchase_\(|batchUpdate|shopAppend_|shopSyncBalances_/);
+});
+
+test('new archer a27 and general a28 each charge 200 once and write canonical avatar receipts',()=>{
+ for(const id of ['a27','a28']){
+  const {purchase,state}=sandbox({balance:200});
+  purchase('bank-50154','-Nbuild637-12345678',id);
+  assert.equal(state.commits,1);
+  assert.equal(state.tx[0].금액,200);
+  assert.equal(state.tx[0].거래목적,'퍼플킷캐릭터구매');
+  assert.equal(state.inventory[0][1],id);
+  assert.equal(state.receipts[0][3],200);
+  purchase('bank-50154','-Nbuild637-12345678',id);
+  assert.equal(state.commits,1,'same request cannot debit twice');
+ }
+});
+test('new premium catalog publisher preserves all 34 existing SKUs and never debits funds',()=>{
+ const block=source.slice(source.indexOf('function shopPublishArcherGeneralAvatars()'),source.indexOf('/** Time trigger worker;'));
+ assert.match(block,/for\(const id of \['a27','a28'\]\)/);
+ assert.match(block,/shopDb_\('v9\/shop\/catalog','patch',additions\)/);
  assert.match(block,/paymentsStateUnchanged:true/);
  assert.doesNotMatch(block,/shopEnablePayments\(|shopTick\(|shopPurchase_\(|batchUpdate|shopAppend_|shopSyncBalances_/);
 });
