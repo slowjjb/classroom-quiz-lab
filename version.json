@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0-alpha.44",
-  "build": 640,
+  "version": "6.0.0-alpha.43",
+  "build": 639,
   "minSupportedBuild": 412,
-  "purpose": "탈것 구매 가능 버튼·상태 배지 시각 구분 통일 (금융 로직 변경 없음)"
+  "purpose": "오른쪽 진행 프리미엄 탈것 5종 각 200원 판매·은행 원장·Firebase 구매 권한 준비"
 }
