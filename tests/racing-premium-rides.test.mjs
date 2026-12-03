@@ -15,7 +15,7 @@ test('all five new racing art files are full-alpha 384px right-facing assets',()
   assert.equal(bytes[25],6,'transparent RGBA');
   assert.ok(statSync(file).size<250000);
   assert.match(racingRideImage(ride.sprite),new RegExp('/premium/'+ride.id+'\\.png'));
-  assert.equal(ride.price,null,'no unapproved currency debit');
+  assert.equal(ride.price,200,'approved school-bank currency price');
   assert.equal(ride.starter,false);
  }
 });
@@ -27,10 +27,15 @@ test('legacy free 30 always accessible but new 31-35 require bank entitlement',(
   assert.equal(canUsePremiumRide('bank-50154',n,{['c'+n]:true}),true);
  }
 });
-test('no premium paid vehicles are added to the bank purchase catalog before price approval',()=>{
+test('premium vehicles have authorized 200-unit purchase paths but still require bank catalog publication',()=>{
  const bank=readFileSync(new URL('../bank-finance-appscript/PurplekitSettlement.gs',import.meta.url),'utf8');
  const shop=readFileSync(new URL('../js/shop.js',import.meta.url),'utf8');
- assert.doesNotMatch(bank,/\['c3[1-5]'/);
- assert.match(shop,/가격 미정 · 판매 준비 중/);
- assert.doesNotMatch(shop,/isCar.*200/);
+ for(const ride of PREMIUM_RIDES){
+  assert.match(bank,new RegExp("\\['"+ride.id+"','"+ride.name+"',200\\]"));
+ }
+ assert.match(shop,/const isCar=/);
+ assert.match(shop,/item\.price===200/);
+ assert.match(shop,/state\.catalog\[car\.id\]\?\.category==='car'/);
+ assert.match(shop,/200원 · 구매 준비 중/);
+ assert.match(bank,/function shopPublishPremiumRides\(\)/);
 });
