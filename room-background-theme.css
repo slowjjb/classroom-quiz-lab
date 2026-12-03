@@ -22,9 +22,11 @@
   border-radius:inherit;
   pointer-events:none;
   z-index:0;
-  background-image:var(--pk-card-pattern, none);
-  background-size:var(--pk-card-pattern-size, auto);
-  background-repeat:repeat;
+  /* A single cropped illustration sits behind the whole card; never tile it. */
+  background-image:var(--pk-card-art, none),var(--pk-card-pattern, none);
+  background-size:cover,var(--pk-card-pattern-size, auto);
+  background-position:right center,center center;
+  background-repeat:no-repeat,repeat;
 }
 
 #room-detail #room-members .student-item[data-background-id] > *,

@@ -27,7 +27,7 @@ function fixture(){
 test('legacy 20-character catalog is permanently free',()=>{
  const {ctx}=fixture();
  const catalog=ctx.shopCatalog_();
- assert.equal(Object.keys(catalog).length,41);
+ assert.equal(Object.keys(catalog).length,46);
  for(let i=1;i<=20;i++){
   const id='a'+String(i).padStart(2,'0');
   assert.equal(catalog[id].price,0,id);
@@ -48,6 +48,11 @@ test('legacy 20-character catalog is permanently free',()=>{
  for(let i=1;i<=7;i++){
   const id='b'+String(i).padStart(2,'0');
   assert.equal(catalog[id].price,100,id);
+  assert.equal(catalog[id].category,'background');
+ }
+ for(let i=8;i<=12;i++){
+  const id='b'+String(i).padStart(2,'0');
+  assert.equal(catalog[id].price,300,id);
   assert.equal(catalog[id].category,'background');
  }
 });

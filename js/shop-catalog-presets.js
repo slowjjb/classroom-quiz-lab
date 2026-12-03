@@ -313,6 +313,56 @@ export const BACKGROUND_PRESETS = Object.freeze([
     "price": 100,
     "finish": "solid",
     "pattern": null
+  },
+  {
+    "id": "b08",
+    "name": "수원화성 성벽",
+    "colors": ["#E9F4FC", "#E9F4FC"],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b08.webp"
+  },
+  {
+    "id": "b09",
+    "name": "경복궁 궁궐",
+    "colors": ["#EEF4FA", "#EEF4FA"],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b09.webp"
+  },
+  {
+    "id": "b10",
+    "name": "초가집 마을",
+    "colors": ["#F6F2E8", "#F6F2E8"],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b10.webp"
+  },
+  {
+    "id": "b11",
+    "name": "조선 바닷가",
+    "colors": ["#E7F6FF", "#E7F6FF"],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b11.webp"
+  },
+  {
+    "id": "b12",
+    "name": "조선 전쟁터",
+    "colors": ["#EAF3E8", "#EAF3E8"],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b12.webp"
   }
 ]);
 
@@ -342,7 +392,7 @@ export function applyCardBackground(element,id){
   const chosen=backgroundPreset(id);
   if(chosen.id==='b00'){
     // Restore the original default without affecting sizing or the avatar.
-    for(const prop of ['background','background-color','--pk-card-base','--pk-card-pattern','--pk-card-pattern-size'])
+    for(const prop of ['background','background-color','--pk-card-base','--pk-card-pattern','--pk-card-pattern-size','--pk-card-art'])
       element.style.removeProperty(prop);
     element.removeAttribute('data-background-id');
     return;
@@ -351,6 +401,9 @@ export function applyCardBackground(element,id){
   element.style.setProperty('--pk-card-base',chosen.colors[0]);
   element.style.setProperty('--pk-card-pattern',pattern?.image||'none');
   element.style.setProperty('--pk-card-pattern-size',pattern?.size||'auto');
+  // Image URLs come only from built-in, pre-approved product definitions.
+  const art=chosen.finish==='illustration'&&chosen.imageUrl?`url("${chosen.imageUrl}")`:'none';
+  element.style.setProperty('--pk-card-art',art);
   // Inline fallback keeps existing cards usable if the new stylesheet is cached.
   element.style.background=chosen.colors[0];
   element.dataset.backgroundId=chosen.id;
