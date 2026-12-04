@@ -47,7 +47,7 @@ function render(){
  // causes unnecessary base64 image decoding and lag on student phones.
  if(gallery.children.length!==35){
   gallery.replaceChildren();
-  for(let i=1;i<=35;i++{
+  for(let i=1;i<=35;i++){
    const button=document.createElement('button');button.type='button';button.className='racing-car-choice';
    button.dataset.carId=id(i);
    const img=document.createElement('img');img.alt='';img.loading='lazy';
@@ -56,7 +56,7 @@ function render(){
    gallery.append(button);
   }
  }
- for(let i=1;i<=35;i++{
+ for(let i=1;i<=35;i++){
   const number=id(i),owner=taken[number],mine=owner===uid,takenOther=Boolean(owner&&!mine);
   const button=gallery.children[i-1];
   button.dataset.taken=String(takenOther);button.setAttribute('aria-pressed',String(mine));
