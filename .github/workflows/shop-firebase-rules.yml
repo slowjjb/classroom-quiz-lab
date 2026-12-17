@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
       - name: Install Firebase test packages only
         run: npm install --no-save --no-audit --no-fund firebase-tools@latest firebase@latest @firebase/rules-unit-testing@latest
       - name: Verify bank-user shop security with local emulator (no production credentials)

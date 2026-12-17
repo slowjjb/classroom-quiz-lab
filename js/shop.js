@@ -1,7 +1,7 @@
 // Purplekit avatar shop, all user interaction stays on GitHub Pages.
 // The bank server alone decides purchase prices and appends transactions.
 import {auth,db,isConfigured,formatError} from './firebase.js';
-import {AVATARS,createAvatarImage} from './avatars.js?v=build638';
+import {AVATARS,createAvatarImage} from './avatars.js?v=avatars38';
 import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=bg640';
 import {PREMIUM_RIDES,racingRideImage} from './premium-racing-rides.js?v=build639';
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
@@ -82,7 +82,7 @@ function avatarCard(item){
    action.addEventListener('click',()=>void equip(id,action));
  }else{
    const pending=Object.values(state.orders).some(o=>o.itemId===id&&!o.status);
-   const premium=/^a2[1-8]$/.test(id);
+   const premium=/^a(2[1-9]|3[0-8])$/.test(id);
    const registered=premium&&state.catalog[id]?.category==='avatar'&&state.catalog[id]?.price===200;
    const balanceReady=state.balance!==null&&Number.isSafeInteger(Number(state.balance.balance));
    const sufficient=balanceReady&&Number(state.balance.balance)>=200;
@@ -224,7 +224,7 @@ async function buy(id,item,button){
  const approved=state.catalog[id];
  const isPastel=/^b0[1-7]$/.test(id)&&approved?.category==='background'&&approved.price===100&&item.price===100;
  const isIllustrated=/^b(0[8-9]|1[0-2])$/.test(id)&&approved?.category==='background'&&approved.price===300&&item.price===300;
- const isJoseon=/^a2[1-8]$/.test(id)&&approved?.category==='avatar'&&approved.price===200&&item.price===200;
+ const isJoseon=/^a(2[1-9]|3[0-8])$/.test(id)&&approved?.category==='avatar'&&approved.price===200&&item.price===200;
  const isCar=/^c3[1-5]$/.test(id)&&approved?.category==='car'&&approved.price===200&&item.price===200;
  if(!isPastel&&!isIllustrated&&!isJoseon&&!isCar)return;
  if(!confirm(item.name+'을(를) '+fmt(item.price)+'에 구매하시겠습니까?\n학급은행 잔액에서 차감됩니다.'))return;

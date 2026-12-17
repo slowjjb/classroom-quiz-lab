@@ -18,11 +18,21 @@ export const AVATARS = Object.freeze([
   {id:'a25',name:'중전',kind:'사람',price:200,starter:false},
   {id:'a26',name:'궁녀',kind:'사람',price:200,starter:false},
   {id:'a27',name:'조선 궁수',kind:'사람',price:200,starter:false},
-  {id:'a28',name:'조선 장수',kind:'사람',price:200,starter:false}
+  {id:'a28',name:'조선 장수',kind:'사람',price:200,starter:false},
+  {id:'a29',name:'남자 아이돌',kind:'사람',price:200,starter:false},
+  {id:'a30',name:'여자 아이돌',kind:'사람',price:200,starter:false},
+  {id:'a31',name:'떡볶이 장군',kind:'상상 생물',price:200,starter:false},
+  {id:'a32',name:'컵라면 마법사',kind:'상상 생물',price:200,starter:false},
+  {id:'a33',name:'오답 마왕',kind:'상상 생물',price:200,starter:false},
+  {id:'a34',name:'일본 장수',kind:'사람',price:200,starter:false},
+  {id:'a35',name:'일본 병사',kind:'사람',price:200,starter:false},
+  {id:'a36',name:'명나라 장군',kind:'사람',price:200,starter:false},
+  {id:'a37',name:'명나라 병사',kind:'사람',price:200,starter:false},
+  {id:'a38',name:'영국 근위병',kind:'사람',price:200,starter:false}
 ]);
 const KNOWN = new Set(AVATARS.map(avatar=>avatar.id));
 export const DEFAULT_AVATAR = 'a01';
-export const avatarIdPattern = /^a(?:0[1-9]|1\d|2[0-8])$/;
+export const avatarIdPattern = /^a(?:0[1-9]|1\d|2[0-9]|3[0-8])$/;
 export function normalizeAvatarId(value){
   return typeof value==='string'&&KNOWN.has(value)?value:DEFAULT_AVATAR;
 }

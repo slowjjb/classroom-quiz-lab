@@ -27,13 +27,13 @@ function fixture(){
 test('legacy 20-character catalog is permanently free',()=>{
  const {ctx}=fixture();
  const catalog=ctx.shopCatalog_();
- assert.equal(Object.keys(catalog).length,46);
+ assert.equal(Object.keys(catalog).length,56);
  for(let i=1;i<=20;i++){
   const id='a'+String(i).padStart(2,'0');
   assert.equal(catalog[id].price,0,id);
   assert.equal(catalog[id].category,'avatar');
  }
- for(let i=21;i<=28;i++){
+ for(let i=21;i<=38;i++){
   const id='a'+i;
   assert.equal(catalog[id].price,200,id);
   assert.equal(catalog[id].category,'avatar');
@@ -137,5 +137,5 @@ test('new paid Joseon avatar SKUs are never auto-granted to existing students',(
  const result=ctx.shopGrantAllExisting_();
  assert.equal(result.avatarsPerStudent,20);
  assert.ok(writes.every(row=>/^a(0[1-9]|1[0-9]|20)$/.test(row[1])));
- assert.equal(data.filter(r=>/^a2[1-8]$/.test(r[1])).length,0);
+ assert.equal(data.filter(r=>/^a(2[1-9]|3[0-8])$/.test(r[1])).length,0);
 });

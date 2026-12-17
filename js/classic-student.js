@@ -5,7 +5,7 @@ import { ref, onValue, set, serverTimestamp } from 'https://www.gstatic.com/fire
 import { ranking } from './classic-core.js?v=3.8';
 import { fullQuestionImageUrl } from './image-utils.js?v=3.4';
 import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.25';
-import { createAvatarImage } from './avatars.js';
+import { createAvatarImage } from './avatars.js?v=avatars38';
 
 const $ = id => document.getElementById(id);
 const arcade = createArcadeUi('quiz-panel', {role:'student'});

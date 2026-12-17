@@ -67,7 +67,7 @@ test('new 300-unit catalog publication is additive and preserves prices for exis
   throw Error('unexpected database mutation: '+path);
  };
  const first=vm.__publishIllustrated();
- assert.equal(first.totalCatalogItems,46);
+ assert.equal(first.totalCatalogItems,56);
  assert.equal(first.price,300);
  assert.equal(first.paymentsStateUnchanged,true);
  assert.deepEqual(Object.keys(ops[0]).sort(),ids);
