@@ -60,6 +60,14 @@ function shopCatalog_(){
   PKSHOP.ITEMS.forEach(([id,name,price])=>result[id]={id,name,category:id.startsWith('b')?'background':id.startsWith('c')?'car':'avatar',price});
   return result;
 }
+function shopEnsureInitialCatalog_(){
+  const existing=shopDb_('v9/shop/catalog','get')||{},base=shopCatalog_(),additions={};
+  for(const [id,item] of Object.entries(base)){
+    if(existing[id]&&(existing[id].id!==id||existing[id].name!==item.name||existing[id].category!==item.category||existing[id].price!==item.price))throw Error('기존 상품 불일치: '+id);
+    if(!existing[id])additions[id]=item;
+  }
+  if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
+}
 function shopSS_(){
   const ss=SpreadsheetApp.openById(PKSHOP.SSID);
   if(ss.getId()!==PKSHOP.SSID)throw Error('학급은행 원본 연결을 확인할 수 없습니다.');
@@ -183,7 +191,7 @@ function shopGrantExistingAvatars(){
       throw Error('무료 기본 캐릭터 지급 전 상점 결제를 비활성화해야 합니다.');
     shopTxSheet_();shopReceiptSheet_(false);
     const result=shopGrantAllExisting_();
-    shopDb_('v9/shop/catalog','put',shopCatalog_());
+    shopEnsureInitialCatalog_();
     shopSyncOwned_();
     return result;
   }finally{lock.releaseLock();}
@@ -203,7 +211,7 @@ function shopPrepare(){
       if(shopGrantStarter_('bank-'+a.id,a,owned,sh))owned.push([a.id,'a01',new Date(),'PKSTART']);
     }
     shopGrantAllExisting_();
-    shopDb_('v9/shop/catalog','put',shopCatalog_());
+    shopEnsureInitialCatalog_();
     shopDb_('v9/shop/enabled','put',false); // fail-closed: no purchases yet
     shopSyncBalances_();
     shopSyncOwned_();
@@ -242,9 +250,10 @@ function shopSyncBalances_(){
 }
 function shopSyncOwned_(){
   const rows=shopRows_(shopOwnSheet_(false),4);const owned={};
+  const published=shopDb_('v9/shop/catalog','get')||{};
   for(const r of rows){
     const uid='bank-'+String(r[0]),id=String(r[1]);
-    if(!/^bank-501\d{2}$/.test(uid)||!shopCatalog_()[id])continue;
+    if(!/^bank-501\d{2}$/.test(uid)||!published[id])continue;
     if(!owned[uid])owned[uid]={};owned[uid][id]=true;
   }
   shopDb_('v9/shop/owned','patch',owned);
@@ -259,15 +268,12 @@ function shopReject_(uid,reqId,reason){
   shopDb_('v9/shop/requests/'+uid+'/'+reqId,'patch',{status:'rejected',reason:String(reason).slice(0,90),processedAt:Date.now()});
 }
 function shopPurchase_(uid,reqId,itemId,remainingByStudent){
-  const studentId=uid.slice(5),item=shopCatalog_()[itemId];
-  if(!item||!Number.isSafeInteger(item.price)||item.price<=0||item.price>PKSHOP.MAX_PRICE){shopReject_(uid,reqId,'판매하지 않는 상품입니다.');return;}
-  // New cars AND illustrated backgrounds must be published before any debit.
-  if(item.category==='car'||/^b(0[8-9]|1[0-9]|2[01])$/.test(itemId)){
-    const approved=shopDb_('v9/shop/catalog/'+itemId,'get');
-    if(!approved||approved.id!==itemId||approved.category!==item.category||approved.price!==item.price){
-      shopReject_(uid,reqId,'신규 상품 등록이 완료되지 않았습니다.');return;
-    }
-  }
+  const studentId=uid.slice(5);
+  if(!/^[abc][0-9]{2}$/.test(itemId)){shopReject_(uid,reqId,'판매하지 않는 상품입니다.');return;}
+  const item=shopDb_('v9/shop/catalog/'+itemId,'get');
+  const category={a:'avatar',b:'background',c:'car'}[itemId[0]],n=Number(itemId.slice(1));
+  const free=(category==='avatar'&&n<=20)||(category==='background'&&n===0)||(category==='car'&&n<=30);
+  if(free||!item||item.id!==itemId||item.category!==category||!Number.isSafeInteger(item.price)||item.price<=0||item.price>PKSHOP.MAX_PRICE){shopReject_(uid,reqId,'판매하지 않는 상품입니다.');return;}
   const student=shopAccount_(studentId),store=shopAccount_(PKSHOP.MERCHANT);
   if(!student||student.status!=='ACTIVE'||student.role!=='STUDENT'||!store||store.status!=='ACTIVE'||store.role!=='MASTER'){
     shopReject_(uid,reqId,'활성 학생 계정 또는 상점 계정이 아닙니다.');return;
@@ -312,7 +318,7 @@ function shopPurchase_(uid,reqId,itemId,remainingByStudent){
  * payments are OFF. Never creates transactions, alters balances or starts a trigger.
  * Run this manually after updating ONLY PurplekitSettlement.gs in the bank app.
  */
-function shopStageBackgroundCatalog(){
+function shopStageBackgroundCatalog_(){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')==='true' ||
@@ -335,7 +341,7 @@ function shopStageBackgroundCatalog(){
  * remains ON. It never starts/stops payments, writes ownership, or debits accounts.
  * Must be run only after the corresponding v9 Firebase rules are published.
  */
-function shopPublishJoseonAvatars(){
+function shopPublishJoseonAvatars_(){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
@@ -373,7 +379,7 @@ function shopPublishJoseonAvatars(){
  * Run after the Build 637 Firebase rules have been published and this script
  * is installed in the ORIGINAL school bank Apps Script project.
  */
-function shopPublishArcherGeneralAvatars(){
+function shopPublishArcherGeneralAvatars_(){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
@@ -414,7 +420,7 @@ function shopPublishArcherGeneralAvatars(){
  * Works whether the two a27/a28 premium avatars have been published or not.
  * After installing the full Build639 bank file, run once manually.
  */
-function shopPublishPremiumRides(){
+function shopPublishPremiumRides_(){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
@@ -460,7 +466,7 @@ function shopPublishPremiumRides(){
  * existing store is ON or OFF. Never grants ownership, debits money or resets
  * the catalog. Must run in the original bank Apps Script project.
  */
-function shopPublishIllustratedBackgrounds(){
+function shopPublishIllustratedBackgrounds_(){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
@@ -500,7 +506,7 @@ function shopPublishIllustratedBackgrounds(){
   }finally{lock.releaseLock();}
 }
 
-function shopPublishNewAvatars(){
+function shopPublishNewAvatars_(){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
@@ -540,7 +546,7 @@ function shopPublishNewAvatars(){
   }finally{lock.releaseLock();}
 }
 
-function shopPublishNewBackgrounds(){
+function shopPublishNewBackgrounds_(){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
@@ -577,6 +583,64 @@ function shopPublishNewBackgrounds(){
     return {newBackgrounds:Object.keys(additions),
       totalCatalogItems:originalCount+Object.keys(additions).length,
       price:300,paymentsStateUnchanged:true,existingStockPreserved:true};
+  }finally{lock.releaseLock();}
+}
+
+
+/** Only this fixed repository URL is trusted. Never fetch a student-supplied URL. */
+function shopLoadOfficialCatalog_(){
+  const url='https://raw.githubusercontent.com/slowjjb/classroom-quiz-lab/main/catalog.json';
+  const res=UrlFetchApp.fetch(url,{followRedirects:false,muteHttpExceptions:true,validateHttpsCertificates:true});
+  if(res.getResponseCode()!==200)throw Error('공식 상품 목록을 읽지 못했습니다.');
+  const body=res.getContentText();
+  if(body.length>200000)throw Error('상품 목록 용량 초과');
+  const doc=JSON.parse(body);
+  if(doc.schemaVersion!==1||!Array.isArray(doc.items)||doc.items.length>297)throw Error('상품 목록 형식 오류');
+  const seen=new Set(),result={};
+  for(const item of doc.items){
+    if(!item||typeof item.id!=='string'||!(/^[abc][0-9]{2}$/.test(item.id))||seen.has(item.id))throw Error('상품 ID 오류 또는 중복');
+    const id=item.id,n=Number(id.slice(1)),category={a:'avatar',b:'background',c:'car'}[id[0]];
+    const free=(category==='avatar'&&n>=1&&n<=20)||(category==='background'&&n===0)||(category==='car'&&n>=1&&n<=30);
+    if(item.category!==category||((category==='avatar'||category==='car')&&n===0)||typeof item.name!=='string'||!item.name.trim()||item.name.length>80||item.starter!==free||!Number.isSafeInteger(item.price)||item.price<0||item.price>PKSHOP.MAX_PRICE||(free?item.price!==0:item.price===0))throw Error('상품 정보 오류: '+id);
+    if(category==='car'&&item.sprite!==n)throw Error('탈것 번호 오류: '+id);
+    seen.add(id);
+    if(category==='car'&&free)continue; // Legacy free cars are not bank inventory.
+    result[id]={id,name:item.name,category,price:item.price};
+  }
+  for(const [id,old] of Object.entries(shopCatalog_())){
+    const item=result[id];
+    if(!item||item.name!==old.name||item.category!==old.category||item.price!==old.price)throw Error('기존 상품 기준 불일치: '+id);
+  }
+  for(let n=1;n<=30;n++)if(!seen.has('c'+String(n).padStart(2,'0')))throw Error('기존 무료 탈것 누락');
+  return result;
+}
+function shopCatalogPlan_(){
+  shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
+  const merchant=shopAccount_(PKSHOP.MERCHANT);
+  if(!merchant||merchant.status!=='ACTIVE'||merchant.role!=='MASTER')throw Error('활성 SHOP 계좌 확인 실패');
+  const desired=shopLoadOfficialCatalog_(),existing=shopDb_('v9/shop/catalog','get')||{};
+  for(const [id,old] of Object.entries(existing)){
+    const item=desired[id];
+    if(!item||!old||old.id!==id||old.name!==item.name||old.category!==item.category||old.price!==item.price)throw Error('기존 상품 변경 또는 누락: '+id);
+  }
+  const additions={};
+  for(const [id,item] of Object.entries(desired))if(!existing[id])additions[id]=item;
+  return {additions,totalCatalogItems:Object.keys(desired).length};
+}
+/** Read-only preflight; no writes to Firebase, bank or ownership. */
+function shopCheckCatalog(){
+  const plan=shopCatalogPlan_();
+  const report={newItems:Object.values(plan.additions),totalCatalogItems:plan.totalCatalogItems,paymentsStateUnchanged:true};
+  console.log(JSON.stringify(report));return report;
+}
+/** Explicit teacher approval; append only, under the same lock as settlement. */
+function shopPublishCatalog(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const plan=shopCatalogPlan_();
+    if(Object.keys(plan.additions).length)shopDb_('v9/shop/catalog','patch',plan.additions);
+    const report={newItems:Object.keys(plan.additions),totalCatalogItems:plan.totalCatalogItems,paymentsStateUnchanged:true,existingStockPreserved:true};
+    console.log(JSON.stringify(report));return report;
   }finally{lock.releaseLock();}
 }
 

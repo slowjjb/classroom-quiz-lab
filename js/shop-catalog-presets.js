@@ -404,6 +404,7 @@ export function applyCardBackground(element,id){
     for(const prop of ['background','background-color','--pk-card-base','--pk-card-pattern','--pk-card-pattern-size','--pk-card-art'])
       element.style.removeProperty(prop);
     element.removeAttribute('data-background-id');
+    element.removeAttribute('data-background-finish');
     return;
   }
   const pattern=backgroundPatternLayer(chosen.pattern);
@@ -416,4 +417,5 @@ export function applyCardBackground(element,id){
   // Inline fallback keeps existing cards usable if the new stylesheet is cached.
   element.style.background=chosen.colors[0];
   element.dataset.backgroundId=chosen.id;
+  element.dataset.backgroundFinish=chosen.finish||'solid';
 }

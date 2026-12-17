@@ -32,7 +32,7 @@ export const AVATARS = Object.freeze([
 ]);
 const KNOWN = new Set(AVATARS.map(avatar=>avatar.id));
 export const DEFAULT_AVATAR = 'a01';
-export const avatarIdPattern = /^a(?:0[1-9]|1\d|2[0-9]|3[0-8])$/;
+export const avatarIdPattern = /^a(?:0[1-9]|[1-9][0-9])$/;
 export function normalizeAvatarId(value){
   return typeof value==='string'&&KNOWN.has(value)?value:DEFAULT_AVATAR;
 }

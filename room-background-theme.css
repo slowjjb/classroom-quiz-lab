@@ -61,22 +61,7 @@
   #room-detail #room-members .student-item,
   .join-page #join-members .student-item,
   .shop-background-preview
-):is(
-  [data-background-id="b08"],
-  [data-background-id="b09"],
-  [data-background-id="b10"],
-  [data-background-id="b11"],
-  [data-background-id="b12"],
-  [data-background-id="b13"],
-  [data-background-id="b14"],
-  [data-background-id="b15"],
-  [data-background-id="b16"],
-  [data-background-id="b17"],
-  [data-background-id="b18"],
-  [data-background-id="b19"],
-  [data-background-id="b20"],
-  [data-background-id="b21"]
-)::before {
+)[data-background-finish="illustration"]::before {
   background-size:auto 85%,var(--pk-card-pattern-size,auto);
   background-position:right center,center center;
 }

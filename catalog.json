@@ -1,0 +1,932 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "a01",
+      "name": "우주 탐험가",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a01.png"
+    },
+    {
+      "id": "a02",
+      "name": "별빛 마법사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a02.png"
+    },
+    {
+      "id": "a03",
+      "name": "스케이트 소년",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a03.png"
+    },
+    {
+      "id": "a04",
+      "name": "푸른 기사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a04.png"
+    },
+    {
+      "id": "a05",
+      "name": "그림 화가",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a05.png"
+    },
+    {
+      "id": "a06",
+      "name": "숲 탐험가",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a06.png"
+    },
+    {
+      "id": "a07",
+      "name": "작은 과학자",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a07.png"
+    },
+    {
+      "id": "a08",
+      "name": "그림자 닌자",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a08.png"
+    },
+    {
+      "id": "a09",
+      "name": "별여우",
+      "kind": "동물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a09.png"
+    },
+    {
+      "id": "a10",
+      "name": "냥이 탐정",
+      "kind": "동물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a10.png"
+    },
+    {
+      "id": "a11",
+      "name": "달토끼",
+      "kind": "동물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a11.png"
+    },
+    {
+      "id": "a12",
+      "name": "판다 대장",
+      "kind": "동물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a12.png"
+    },
+    {
+      "id": "a13",
+      "name": "눈꽃 펭귄",
+      "kind": "동물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a13.png"
+    },
+    {
+      "id": "a14",
+      "name": "아기 드래곤",
+      "kind": "상상 생물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a14.png"
+    },
+    {
+      "id": "a15",
+      "name": "호랑이 용사",
+      "kind": "동물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a15.png"
+    },
+    {
+      "id": "a16",
+      "name": "수중 친구",
+      "kind": "동물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a16.png"
+    },
+    {
+      "id": "a17",
+      "name": "미니 로봇",
+      "kind": "로봇",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a17.png"
+    },
+    {
+      "id": "a18",
+      "name": "왕관 슬라임",
+      "kind": "상상 생물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a18.png"
+    },
+    {
+      "id": "a19",
+      "name": "우주 외계인",
+      "kind": "상상 생물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a19.png"
+    },
+    {
+      "id": "a20",
+      "name": "버섯 요정",
+      "kind": "상상 생물",
+      "category": "avatar",
+      "price": 0,
+      "starter": true,
+      "imageUrl": "images/avatars/a20.png"
+    },
+    {
+      "id": "a21",
+      "name": "포졸",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a21.png"
+    },
+    {
+      "id": "a22",
+      "name": "수문장",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a22.png"
+    },
+    {
+      "id": "a23",
+      "name": "양반",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a23.png"
+    },
+    {
+      "id": "a24",
+      "name": "왕",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a24.png"
+    },
+    {
+      "id": "a25",
+      "name": "중전",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a25.png"
+    },
+    {
+      "id": "a26",
+      "name": "궁녀",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a26.png"
+    },
+    {
+      "id": "a27",
+      "name": "조선 궁수",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a27.png"
+    },
+    {
+      "id": "a28",
+      "name": "조선 장수",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a28.png"
+    },
+    {
+      "id": "a29",
+      "name": "남자 아이돌",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a29.png"
+    },
+    {
+      "id": "a30",
+      "name": "여자 아이돌",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a30.png"
+    },
+    {
+      "id": "a31",
+      "name": "떡볶이 장군",
+      "kind": "상상 생물",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a31.png"
+    },
+    {
+      "id": "a32",
+      "name": "컵라면 마법사",
+      "kind": "상상 생물",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a32.png"
+    },
+    {
+      "id": "a33",
+      "name": "오답 마왕",
+      "kind": "상상 생물",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a33.png"
+    },
+    {
+      "id": "a34",
+      "name": "일본 장수",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a34.png"
+    },
+    {
+      "id": "a35",
+      "name": "일본 병사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a35.png"
+    },
+    {
+      "id": "a36",
+      "name": "명나라 장군",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a36.png"
+    },
+    {
+      "id": "a37",
+      "name": "명나라 병사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a37.png"
+    },
+    {
+      "id": "a38",
+      "name": "영국 근위병",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 200,
+      "starter": false,
+      "imageUrl": "images/avatars/a38.png"
+    },
+    {
+      "id": "b00",
+      "name": "기본 배경",
+      "colors": [
+        "#f5f8fd",
+        "#e8effa"
+      ],
+      "starter": true,
+      "price": 0,
+      "finish": "default",
+      "pattern": null,
+      "category": "background"
+    },
+    {
+      "id": "b01",
+      "name": "파스텔 민트",
+      "colors": [
+        "#DFF5ED",
+        "#DFF5ED"
+      ],
+      "starter": false,
+      "price": 100,
+      "finish": "solid",
+      "pattern": null,
+      "category": "background"
+    },
+    {
+      "id": "b02",
+      "name": "파스텔 하늘",
+      "colors": [
+        "#E1F0FF",
+        "#E1F0FF"
+      ],
+      "starter": false,
+      "price": 100,
+      "finish": "solid",
+      "pattern": null,
+      "category": "background"
+    },
+    {
+      "id": "b03",
+      "name": "파스텔 복숭아",
+      "colors": [
+        "#FFE5D7",
+        "#FFE5D7"
+      ],
+      "starter": false,
+      "price": 100,
+      "finish": "solid",
+      "pattern": null,
+      "category": "background"
+    },
+    {
+      "id": "b04",
+      "name": "파스텔 라벤더",
+      "colors": [
+        "#EDE3FF",
+        "#EDE3FF"
+      ],
+      "starter": false,
+      "price": 100,
+      "finish": "solid",
+      "pattern": null,
+      "category": "background"
+    },
+    {
+      "id": "b05",
+      "name": "파스텔 버터",
+      "colors": [
+        "#FFF3CF",
+        "#FFF3CF"
+      ],
+      "starter": false,
+      "price": 100,
+      "finish": "solid",
+      "pattern": null,
+      "category": "background"
+    },
+    {
+      "id": "b06",
+      "name": "파스텔 로즈",
+      "colors": [
+        "#FBE0ED",
+        "#FBE0ED"
+      ],
+      "starter": false,
+      "price": 100,
+      "finish": "solid",
+      "pattern": null,
+      "category": "background"
+    },
+    {
+      "id": "b07",
+      "name": "파스텔 세이지",
+      "colors": [
+        "#E9F0DB",
+        "#E9F0DB"
+      ],
+      "starter": false,
+      "price": 100,
+      "finish": "solid",
+      "pattern": null,
+      "category": "background"
+    },
+    {
+      "id": "b08",
+      "name": "수원화성 성벽",
+      "colors": [
+        "#E9F4FC",
+        "#E9F4FC"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b08.webp",
+      "category": "background"
+    },
+    {
+      "id": "b09",
+      "name": "경복궁 궁궐",
+      "colors": [
+        "#EEF4FA",
+        "#EEF4FA"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b09.webp",
+      "category": "background"
+    },
+    {
+      "id": "b10",
+      "name": "초가집 마을",
+      "colors": [
+        "#F6F2E8",
+        "#F6F2E8"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b10.webp",
+      "category": "background"
+    },
+    {
+      "id": "b11",
+      "name": "조선 바닷가",
+      "colors": [
+        "#E7F6FF",
+        "#E7F6FF"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b11.webp",
+      "category": "background"
+    },
+    {
+      "id": "b12",
+      "name": "조선 전쟁터",
+      "colors": [
+        "#EAF3E8",
+        "#EAF3E8"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b12.webp",
+      "category": "background"
+    },
+    {
+      "id": "b13",
+      "name": "전장",
+      "colors": [
+        "#D5EAFB",
+        "#D5EAFB"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b13.webp",
+      "category": "background"
+    },
+    {
+      "id": "b14",
+      "name": "일본 성",
+      "colors": [
+        "#DDE4FA",
+        "#DDE4FA"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b14.webp",
+      "category": "background"
+    },
+    {
+      "id": "b15",
+      "name": "명나라 성",
+      "colors": [
+        "#F9E8E4",
+        "#F9E8E4"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b15.webp",
+      "category": "background"
+    },
+    {
+      "id": "b16",
+      "name": "해전 준비 항구",
+      "colors": [
+        "#D3E4FC",
+        "#D3E4FC"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b16.webp",
+      "category": "background"
+    },
+    {
+      "id": "b17",
+      "name": "아이돌 연습실",
+      "colors": [
+        "#E3D8FC",
+        "#E3D8FC"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b17.webp",
+      "category": "background"
+    },
+    {
+      "id": "b18",
+      "name": "아이돌 공연장",
+      "colors": [
+        "#DCC9FA",
+        "#DCC9FA"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b18.webp",
+      "category": "background"
+    },
+    {
+      "id": "b19",
+      "name": "편의점",
+      "colors": [
+        "#F3E5F4",
+        "#F3E5F4"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b19.webp",
+      "category": "background"
+    },
+    {
+      "id": "b20",
+      "name": "포장마차",
+      "colors": [
+        "#F5D6B8",
+        "#F5D6B8"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b20.webp",
+      "category": "background"
+    },
+    {
+      "id": "b21",
+      "name": "시험장",
+      "colors": [
+        "#F5E9D6",
+        "#F5E9D6"
+      ],
+      "starter": false,
+      "price": 300,
+      "finish": "illustration",
+      "pattern": null,
+      "imageUrl": "images/backgrounds/b21.webp",
+      "category": "background"
+    },
+    {
+      "id": "c01",
+      "sprite": 1,
+      "name": "레드 포뮬러",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c02",
+      "sprite": 2,
+      "name": "블루 터보",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c03",
+      "sprite": 3,
+      "name": "옐로 머슬",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c04",
+      "sprite": 4,
+      "name": "핑크 하트",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c05",
+      "sprite": 5,
+      "name": "그린 오프로더",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c06",
+      "sprite": 6,
+      "name": "경찰차",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c07",
+      "sprite": 7,
+      "name": "소방차",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c08",
+      "sprite": 8,
+      "name": "구급차",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c09",
+      "sprite": 9,
+      "name": "네온 스피더",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c10",
+      "sprite": 10,
+      "name": "레인보우 버스",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c11",
+      "sprite": 11,
+      "name": "블랙 팬텀",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c12",
+      "sprite": 12,
+      "name": "퍼플 번개",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c13",
+      "sprite": 13,
+      "name": "랠리 23",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c14",
+      "sprite": 14,
+      "name": "탐험 지프",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c15",
+      "sprite": 15,
+      "name": "옐로 택시",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c16",
+      "sprite": 16,
+      "name": "아이스크림 트럭",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c17",
+      "sprite": 17,
+      "name": "광산 덤프트럭",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c18",
+      "sprite": 18,
+      "name": "몬스터 트럭",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c19",
+      "sprite": 19,
+      "name": "통신 차량",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c20",
+      "sprite": 20,
+      "name": "골드 잠수차",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c21",
+      "sprite": 21,
+      "name": "드래곤",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c22",
+      "sprite": 22,
+      "name": "페가수스",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c23",
+      "sprite": 23,
+      "name": "유니콘",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c24",
+      "sprite": 24,
+      "name": "늑대 탈것",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c25",
+      "sprite": 25,
+      "name": "황소 수레",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c26",
+      "sprite": 26,
+      "name": "해적선",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c27",
+      "sprite": 27,
+      "name": "달 탐사차",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c28",
+      "sprite": 28,
+      "name": "호버 바이크",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c29",
+      "sprite": 29,
+      "name": "마법 빗자루",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c30",
+      "sprite": 30,
+      "name": "허스키 썰매",
+      "price": 0,
+      "starter": true,
+      "category": "car"
+    },
+    {
+      "id": "c31",
+      "sprite": 31,
+      "name": "판옥선",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c31.png"
+    },
+    {
+      "id": "c32",
+      "sprite": 32,
+      "name": "거북선",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c32.png"
+    },
+    {
+      "id": "c33",
+      "sprite": 33,
+      "name": "60년대 탱크",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c33.png"
+    },
+    {
+      "id": "c34",
+      "sprite": 34,
+      "name": "최신 탱크",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c34.png"
+    },
+    {
+      "id": "c35",
+      "sprite": 35,
+      "name": "미래 탱크",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c35.png"
+    }
+  ]
+}
