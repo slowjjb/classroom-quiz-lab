@@ -60,6 +60,14 @@ function shopCatalog_(){
   PKSHOP.ITEMS.forEach(([id,name,price])=>result[id]={id,name,category:id.startsWith('b')?'background':id.startsWith('c')?'car':'avatar',price});
   return result;
 }
+function shopEnsureInitialCatalog_(){
+  const existing=shopDb_('v9/shop/catalog','get')||{},base=shopCatalog_(),additions={};
+  for(const [id,item] of Object.entries(base)){
+    if(existing[id]&&(existing[id].id!==id||existing[id].name!==item.name||existing[id].category!==item.category||existing[id].price!==item.price))throw Error('기존 상품 불일치: '+id);
+    if(!existing[id])additions[id]=item;
+  }
+  if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
+}
 function shopSS_(){
   const ss=SpreadsheetApp.openById(PKSHOP.SSID);
   if(ss.getId()!==PKSHOP.SSID)throw Error('학급은행 원본 연결을 확인할 수 없습니다.');
@@ -183,7 +191,7 @@ function shopGrantExistingAvatars(){
       throw Error('무료 기본 캐릭터 지급 전 상점 결제를 비활성화해야 합니다.');
     shopTxSheet_();shopReceiptSheet_(false);
     const result=shopGrantAllExisting_();
-    shopDb_('v9/shop/catalog','put',shopCatalog_());
+    shopEnsureInitialCatalog_();
     shopSyncOwned_();
     return result;
   }finally{lock.releaseLock();}
@@ -203,7 +211,7 @@ function shopPrepare(){
       if(shopGrantStarter_('bank-'+a.id,a,owned,sh))owned.push([a.id,'a01',new Date(),'PKSTART']);
     }
     shopGrantAllExisting_();
-    shopDb_('v9/shop/catalog','put',shopCatalog_());
+    shopEnsureInitialCatalog_();
     shopDb_('v9/shop/enabled','put',false); // fail-closed: no purchases yet
     shopSyncBalances_();
     shopSyncOwned_();
@@ -242,9 +250,11 @@ function shopSyncBalances_(){
 }
 function shopSyncOwned_(){
   const rows=shopRows_(shopOwnSheet_(false),4);const owned={};
+  const published=shopDb_('v9/shop/catalog','get');
+  if(!published)throw Error('공식 상품 목록을 확인할 수 없습니다.');
   for(const r of rows){
     const uid='bank-'+String(r[0]),id=String(r[1]);
-    if(!/^bank-501\d{2}$/.test(uid)||!shopCatalog_()[id])continue;
+    if(!/^bank-501\d{2}$/.test(uid)||!published[id])continue;
     if(!owned[uid])owned[uid]={};owned[uid][id]=true;
   }
   shopDb_('v9/shop/owned','patch',owned);
@@ -259,15 +269,12 @@ function shopReject_(uid,reqId,reason){
   shopDb_('v9/shop/requests/'+uid+'/'+reqId,'patch',{status:'rejected',reason:String(reason).slice(0,90),processedAt:Date.now()});
 }
 function shopPurchase_(uid,reqId,itemId,remainingByStudent){
-  const studentId=uid.slice(5),item=shopCatalog_()[itemId];
-  if(!item||!Number.isSafeInteger(item.price)||item.price<=0||item.price>PKSHOP.MAX_PRICE){shopReject_(uid,reqId,'판매하지 않는 상품입니다.');return;}
-  // New cars AND illustrated backgrounds must be published before any debit.
-  if(item.category==='car'||/^b(0[8-9]|1[0-9]|2[01])$/.test(itemId)){
-    const approved=shopDb_('v9/shop/catalog/'+itemId,'get');
-    if(!approved||approved.id!==itemId||approved.category!==item.category||approved.price!==item.price){
-      shopReject_(uid,reqId,'신규 상품 등록이 완료되지 않았습니다.');return;
-    }
-  }
+  const studentId=uid.slice(5);
+  if(!/^[abc][0-9]{2}$/.test(itemId)){shopReject_(uid,reqId,'판매하지 않는 상품입니다.');return;}
+  const item=shopDb_('v9/shop/catalog/'+itemId,'get');
+  const category={a:'avatar',b:'background',c:'car'}[itemId[0]],n=Number(itemId.slice(1));
+  const free=(category==='avatar'&&n<=20)||(category==='background'&&n===0)||(category==='car'&&n<=30);
+  if(free||!item||item.id!==itemId||item.category!==category||!Number.isSafeInteger(item.price)||item.price<=0||item.price>PKSHOP.MAX_PRICE){shopReject_(uid,reqId,'판매하지 않는 상품입니다.');return;}
   const student=shopAccount_(studentId),store=shopAccount_(PKSHOP.MERCHANT);
   if(!student||student.status!=='ACTIVE'||student.role!=='STUDENT'||!store||store.status!=='ACTIVE'||store.role!=='MASTER'){
     shopReject_(uid,reqId,'활성 학생 계정 또는 상점 계정이 아닙니다.');return;
@@ -312,271 +319,61 @@ function shopPurchase_(uid,reqId,itemId,remainingByStudent){
  * payments are OFF. Never creates transactions, alters balances or starts a trigger.
  * Run this manually after updating ONLY PurplekitSettlement.gs in the bank app.
  */
-function shopStageBackgroundCatalog(){
-  const lock=LockService.getScriptLock();lock.waitLock(20000);
-  try{
-    if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')==='true' ||
-       shopDb_('v9/shop/enabled','get')!==false)
-      throw Error('구매가 비활성화된 상태에서만 상품 목록을 준비할 수 있습니다.');
-    const catalog=shopCatalog_();
-    for(let n=1;n<=7;n++){
-      const item=catalog['b'+String(n).padStart(2,'0')];
-      if(!item||item.price!==100||item.category!=='background')
-        throw Error('단색 배경 7종의 서버 가격을 확인해 주세요.');
-    }
-    shopDb_('v9/shop/catalog','put',catalog);
-    return {backgrounds:7,price:100,paymentsEnabled:false};
-  }finally{lock.releaseLock();}
+// Historical one-off publish functions retired. Use shopCheckCatalog / shopPublishCatalog.
+/** Only this fixed repository URL is trusted. Never fetch a student-supplied URL. */
+function shopLoadOfficialCatalog_(){
+  const url='https://raw.githubusercontent.com/slowjjb/classroom-quiz-lab/main/catalog.json';
+  const res=UrlFetchApp.fetch(url,{followRedirects:false,muteHttpExceptions:true,validateHttpsCertificates:true});
+  if(res.getResponseCode()!==200)throw Error('공식 상품 목록을 읽지 못했습니다.');
+  const body=res.getContentText();
+  if(body.length>200000)throw Error('상품 목록 용량 초과');
+  const doc=JSON.parse(body);
+  if(doc.schemaVersion!==1||!Array.isArray(doc.items)||doc.items.length>298)throw Error('상품 목록 형식 오류');
+  const seen=new Set(),result={};
+  for(const item of doc.items){
+    if(!item||typeof item.id!=='string'||!(/^[abc][0-9]{2}$/.test(item.id))||seen.has(item.id))throw Error('상품 ID 오류 또는 중복');
+    const id=item.id,n=Number(id.slice(1)),category={a:'avatar',b:'background',c:'car'}[id[0]];
+    const free=(category==='avatar'&&n>=1&&n<=20)||(category==='background'&&n===0)||(category==='car'&&n>=1&&n<=30);
+    if(item.category!==category||((category==='avatar'||category==='car')&&n===0)||typeof item.name!=='string'||!item.name.trim()||item.name.length>80||/[\u0000-\u001f\u007f]/.test(item.name)||item.starter!==free||!Number.isSafeInteger(item.price)||item.price<0||item.price>PKSHOP.MAX_PRICE||(free?item.price!==0:item.price===0))throw Error('상품 정보 오류: '+id);
+    if(category==='car'&&item.sprite!==n)throw Error('탈것 번호 오류: '+id);
+    seen.add(id);
+    if(category==='car'&&free)continue; // Legacy free cars are not bank inventory.
+    result[id]={id,name:item.name,category,price:item.price};
+  }
+  for(const [id,old] of Object.entries(shopCatalog_())){
+    const item=result[id];
+    if(!item||item.name!==old.name||item.category!==old.category||item.price!==old.price)throw Error('기존 상품 기준 불일치: '+id);
+  }
+  for(let n=1;n<=30;n++)if(!seen.has('c'+String(n).padStart(2,'0')))throw Error('기존 무료 탈것 누락');
+  return result;
 }
-
-/**
- * Publish ONLY six 200-unit premium avatars to the trusted Firebase catalog.
- * Unlike initial setup, this can run while the existing 100-unit background shop
- * remains ON. It never starts/stops payments, writes ownership, or debits accounts.
- * Must be run only after the corresponding v9 Firebase rules are published.
- */
-function shopPublishJoseonAvatars(){
-  const lock=LockService.getScriptLock();lock.waitLock(20000);
-  try{
-    shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
-    const store=shopAccount_(PKSHOP.MERCHANT);
-    if(!store||store.status!=='ACTIVE'||store.role!=='MASTER')
-      throw Error('활성 SHOP 계좌를 먼저 확인해 주세요.');
-    const existing=shopDb_('v9/shop/catalog','get')||{};
-    const desired=Object.fromEntries(Object.entries(shopCatalog_()).filter(([id])=>!/^a2[78]$/.test(id)&&!/^a(29|3[0-8])$/.test(id)&&!/^c3[1-5]$/.test(id)&&!/^b(0[8-9]|1[0-9]|2[01])$/.test(id)));
-    // Require all current free avatars and background products to remain
-    // identical before publishing the expanded catalog.
-    for(const id of Object.keys(existing)){
-      if(!desired[id]||existing[id].id!==desired[id].id||
-         existing[id].name!==desired[id].name||
-         existing[id].category!==desired[id].category||
-         existing[id].price!==desired[id].price)
-        throw Error('기존 상품 '+id+' 정보가 달라 게시를 중단했습니다.');
-    }
-    for(const id of Object.keys(desired).filter(k=>!/^a2[1-6]$/.test(k))){
-      if(!existing[id])throw Error('기존 상품 '+id+'이 없어 게시를 중단했습니다.');
-    }
-    for(let n=21;n<=26;n++){
-      const id='a'+n;
-      if(desired[id]?.price!==200||desired[id]?.category!=='avatar')
-        throw Error('조선 캐릭터 6종 가격 확인이 실패했습니다.');
-    }
-    shopDb_('v9/shop/catalog','put',desired);
-    return {newAvatars:6,price:200,totalCatalogItems:Object.keys(desired).length,
-      paymentsStateUnchanged:true};
-  }finally{lock.releaseLock();}
+function shopCatalogPlan_(){
+  shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
+  const merchant=shopAccount_(PKSHOP.MERCHANT);
+  if(!merchant||merchant.status!=='ACTIVE'||merchant.role!=='MASTER')throw Error('활성 SHOP 계좌 확인 실패');
+  const desired=shopLoadOfficialCatalog_(),existing=shopDb_('v9/shop/catalog','get')||{};
+  for(const [id,old] of Object.entries(existing)){
+    const item=desired[id];
+    if(!item||!old||old.id!==id||old.name!==item.name||old.category!==item.category||old.price!==item.price)throw Error('기존 상품 변경 또는 누락: '+id);
+  }
+  const additions={};
+  for(const [id,item] of Object.entries(desired))if(!existing[id])additions[id]=item;
+  return {additions,totalCatalogItems:Object.keys(desired).length};
 }
-
-/**
- * Add the two NEW 200-unit avatars without altering any existing catalog,
- * real payments flag, bank balances, ownership, or finance transaction sheets.
- * Run after the Build 637 Firebase rules have been published and this script
- * is installed in the ORIGINAL school bank Apps Script project.
- */
-function shopPublishArcherGeneralAvatars(){
-  const lock=LockService.getScriptLock();lock.waitLock(20000);
-  try{
-    shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
-    const shop=shopAccount_(PKSHOP.MERCHANT);
-    if(!shop||shop.status!=='ACTIVE'||shop.role!=='MASTER')
-      throw Error('활성 SHOP 계좌가 아닙니다.');
-    const catalog=shopDb_('v9/shop/catalog','get')||{};
-    const full=shopCatalog_();
-    const expected=Object.fromEntries(Object.entries(full).filter(([id])=>!/^a(29|3[0-8])$/.test(id)&&!/^c3[1-5]$/.test(id)&&!/^b(0[8-9]|1[0-9]|2[01])$/.test(id)));
-    // This publisher is additive only; reject unexpected or altered stock.
-    for(const id of Object.keys(expected).filter(k=>!/^a2[78]$/.test(k))){
-      const old=catalog[id],item=expected[id];
-      if(!old||old.id!==item.id||old.name!==item.name||
-         old.price!==item.price||old.category!==item.category)
-        throw Error('기존 상품 '+id+' 정보가 달라 추가를 중단했습니다.');
-    }
-    for(const id of Object.keys(catalog)){
-      const old=catalog[id],item=full[id];
-      if(!item||old.id!==item.id||old.name!==item.name||
-         old.price!==item.price||old.category!==item.category)
-        throw Error('기존 상품 '+id+' 수정 위험이 있어 중단했습니다.');
-    }
-    const additions={};
-    for(const id of ['a27','a28']){
-      if(expected[id]?.price!==200||expected[id].category!=='avatar')
-        throw Error('신규 캐릭터의 서버 가격을 확인할 수 없습니다.');
-      if(!catalog[id])additions[id]=expected[id];
-    }
-    if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
-    return {added:Object.keys(additions),totalCatalogItems:Object.keys(catalog).length+Object.keys(additions).length,
-      price:200,paymentsStateUnchanged:true,existingStockPreserved:true};
-  }finally{lock.releaseLock();}
+/** Read-only preflight; no writes to Firebase, bank or ownership. */
+function shopCheckCatalog(){
+  const plan=shopCatalogPlan_();
+  const report={newItems:Object.values(plan.additions),totalCatalogItems:plan.totalCatalogItems,paymentsStateUnchanged:true};
+  console.log(JSON.stringify(report));return report;
 }
-
-/**
- * Add five approved 200-unit premium rides without modifying existing stock,
- * any bank balance, financial record, purchase entitlement or payment trigger.
- * Works whether the two a27/a28 premium avatars have been published or not.
- * After installing the full Build639 bank file, run once manually.
- */
-function shopPublishPremiumRides(){
+/** Explicit teacher approval; append only, under the same lock as settlement. */
+function shopPublishCatalog(){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
-    shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
-    const merchant=shopAccount_(PKSHOP.MERCHANT);
-    if(!merchant||merchant.status!=='ACTIVE'||merchant.role!=='MASTER')
-      throw Error('활성 SHOP 계좌를 확인할 수 없습니다.');
-    const catalog=shopDb_('v9/shop/catalog','get')||{};
-    const expected=shopCatalog_();
-    const optional=['a27','a28'];
-    if(optional.filter(id=>!!catalog[id]).length===1)
-      throw Error('기존 조선 궁수/장수 상품 등록이 불완전합니다.');
-    // The old 34 catalog items must be complete and unchanged.
-    for(const [id,item] of Object.entries(expected)){
-      if(/^a(29|3[0-8])$/.test(id)||/^c3[1-5]$/.test(id)||/^b(0[8-9]|1[0-9]|2[01])$/.test(id)||optional.includes(id))continue;
-      const old=catalog[id];
-      if(!old||old.id!==item.id||old.name!==item.name||
-         old.category!==item.category||old.price!==item.price)
-        throw Error('기존 상품 '+id+' 검증 오류로 등록을 중단했습니다.');
-    }
-    // Reject unexpected items and never silently overwrite existing pricing.
-    for(const [id,old] of Object.entries(catalog)){
-      const item=expected[id];
-      if(!item||old.id!==item.id||old.name!==item.name||
-         old.category!==item.category||old.price!==item.price)
-        throw Error('기존 상품 '+id+'의 가격/종류가 다릅니다.');
-    }
-    const additions={};
-    for(const id of ['c31','c32','c33','c34','c35']){
-      const item=expected[id];
-      if(!item||item.category!=='car'||item.price!==200)
-        throw Error('신규 탈것 200원 가격 검증에 실패했습니다.');
-      if(!catalog[id])additions[id]=item;
-    }
-    if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
-    return {newRides:Object.keys(additions),totalCatalogItems:
-      Object.keys(catalog).length+Object.keys(additions).length,
-      price:200,paymentsStateUnchanged:true,existingStockPreserved:true};
-  }finally{lock.releaseLock();}
-}
-
-/**
- * Publish five approved 300-unit illustrated backgrounds safely while the
- * existing store is ON or OFF. Never grants ownership, debits money or resets
- * the catalog. Must run in the original bank Apps Script project.
- */
-function shopPublishIllustratedBackgrounds(){
-  const lock=LockService.getScriptLock();lock.waitLock(20000);
-  try{
-    shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
-    const merchant=shopAccount_(PKSHOP.MERCHANT);
-    if(!merchant||merchant.status!=='ACTIVE'||merchant.role!=='MASTER')
-      throw Error('활성 SHOP 계좌를 확인할 수 없습니다.');
-    const catalog=shopDb_('v9/shop/catalog','get')||{};
-    const expected=shopCatalog_();
-    const newIds=['b08','b09','b10','b11','b12'];
-    // All original 20 avatars + original 8 backgrounds must still exist.
-    for(const [id,item] of Object.entries(expected)){
-      if(!/^a(0[1-9]|1[0-9]|20)$/.test(id)&&!/^b0[0-7]$/.test(id))continue;
-      const old=catalog[id];
-      if(!old||old.id!==item.id||old.name!==item.name||
-         old.category!==item.category||old.price!==item.price)
-        throw Error('기존 상품 '+id+' 불일치로 배경 등록을 중단했습니다.');
-    }
-    // Validate every existing record before adding anything; never overwrite.
-    for(const [id,old] of Object.entries(catalog)){
-      const item=expected[id];
-      if(!item||old.id!==item.id||old.name!==item.name||
-         old.category!==item.category||old.price!==item.price)
-        throw Error('기존 상품 '+id+'의 가격 또는 분류가 다릅니다.');
-    }
-    const additions={};
-    for(const id of newIds){
-      const item=expected[id];
-      if(!item||item.category!=='background'||item.price!==300)
-        throw Error('신규 그림 배경 300원 가격 확인 실패');
-      if(!catalog[id])additions[id]=item;
-    }
-    const originalCount=Object.keys(catalog).length;
-    if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
-    return {newBackgrounds:Object.keys(additions),
-      totalCatalogItems:originalCount+Object.keys(additions).length,
-      price:300,paymentsStateUnchanged:true,existingStockPreserved:true};
-  }finally{lock.releaseLock();}
-}
-
-function shopPublishNewAvatars(){
-  const lock=LockService.getScriptLock();lock.waitLock(20000);
-  try{
-    shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
-    const merchant=shopAccount_(PKSHOP.MERCHANT);
-    if(!merchant||merchant.status!=='ACTIVE'||merchant.role!=='MASTER')
-      throw Error('활성 SHOP 계좌를 확인할 수 없습니다.');
-    const catalog=shopDb_('v9/shop/catalog','get')||{};
-    const expected=shopCatalog_();
-    const newIds=["a29","a30","a31","a32","a33","a34","a35","a36","a37","a38"];
-    // All original 20 avatars + original 8 backgrounds must still exist.
-    for(const [id,item] of Object.entries(expected)){
-      if(!/^a(0[1-9]|1[0-9]|20)$/.test(id)&&!/^b0[0-7]$/.test(id))continue;
-      const old=catalog[id];
-      if(!old||old.id!==item.id||old.name!==item.name||
-         old.category!==item.category||old.price!==item.price)
-        throw Error('기존 상품 '+id+' 불일치로 캐릭터 등록을 중단했습니다.');
-    }
-    // Validate every existing record before adding anything; never overwrite.
-    for(const [id,old] of Object.entries(catalog)){
-      const item=expected[id];
-      if(!item||old.id!==item.id||old.name!==item.name||
-         old.category!==item.category||old.price!==item.price)
-        throw Error('기존 상품 '+id+'의 가격 또는 분류가 다릅니다.');
-    }
-    const additions={};
-    for(const id of newIds){
-      const item=expected[id];
-      if(!item||item.category!=='avatar'||item.price!==200)
-        throw Error('신규 캐릭터 200원 가격 확인 실패');
-      if(!catalog[id])additions[id]=item;
-    }
-    const originalCount=Object.keys(catalog).length;
-    if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
-    return {newAvatars:Object.keys(additions),
-      totalCatalogItems:originalCount+Object.keys(additions).length,
-      price:200,paymentsStateUnchanged:true,existingStockPreserved:true};
-  }finally{lock.releaseLock();}
-}
-
-function shopPublishNewBackgrounds(){
-  const lock=LockService.getScriptLock();lock.waitLock(20000);
-  try{
-    shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
-    const merchant=shopAccount_(PKSHOP.MERCHANT);
-    if(!merchant||merchant.status!=='ACTIVE'||merchant.role!=='MASTER')
-      throw Error('활성 SHOP 계좌를 확인할 수 없습니다.');
-    const catalog=shopDb_('v9/shop/catalog','get')||{};
-    const expected=shopCatalog_();
-    const newIds=["b13","b14","b15","b16","b17","b18","b19","b20","b21"];
-    // All original 20 avatars + original 8 backgrounds must still exist.
-    for(const [id,item] of Object.entries(expected)){
-      if(!/^a(0[1-9]|1[0-9]|20)$/.test(id)&&!/^b0[0-7]$/.test(id))continue;
-      const old=catalog[id];
-      if(!old||old.id!==item.id||old.name!==item.name||
-         old.category!==item.category||old.price!==item.price)
-        throw Error('기존 상품 '+id+' 불일치로 배경 등록을 중단했습니다.');
-    }
-    // Validate every existing record before adding anything; never overwrite.
-    for(const [id,old] of Object.entries(catalog)){
-      const item=expected[id];
-      if(!item||old.id!==item.id||old.name!==item.name||
-         old.category!==item.category||old.price!==item.price)
-        throw Error('기존 상품 '+id+'의 가격 또는 분류가 다릅니다.');
-    }
-    const additions={};
-    for(const id of newIds){
-      const item=expected[id];
-      if(!item||item.category!=='background'||item.price!==300)
-        throw Error('신규 그림 배경 300원 가격 확인 실패');
-      if(!catalog[id])additions[id]=item;
-    }
-    const originalCount=Object.keys(catalog).length;
-    if(Object.keys(additions).length)shopDb_('v9/shop/catalog','patch',additions);
-    return {newBackgrounds:Object.keys(additions),
-      totalCatalogItems:originalCount+Object.keys(additions).length,
-      price:300,paymentsStateUnchanged:true,existingStockPreserved:true};
+    const plan=shopCatalogPlan_();
+    if(Object.keys(plan.additions).length)shopDb_('v9/shop/catalog','patch',plan.additions);
+    const report={newItems:Object.keys(plan.additions),totalCatalogItems:plan.totalCatalogItems,paymentsStateUnchanged:true,existingStockPreserved:true};
+    console.log(JSON.stringify(report));return report;
   }finally{lock.releaseLock();}
 }
 

@@ -99,6 +99,7 @@ test('new student onboarding sync mirrors bank balances and all 20 starter chara
  ctx.LockService={getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})};
  ctx.shopDb_=(path,method,value)=>{
   if(path==='v9/shop/enabled'&&method==='get')return false;
+  if(path==='v9/shop/catalog'&&method==='get')return ctx.shopCatalog_();
   calls.push({path,method,value});
  };
  const result=ctx.shopSyncNewBankStudents();

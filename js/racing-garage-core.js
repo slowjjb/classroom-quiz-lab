@@ -1,7 +1,8 @@
+import {isKnownRacingCar} from './premium-racing-rides.js?v=build639-catalog1';
 // Pure, deterministic v6 garage registry transition.
 // No Firebase imports: safe to run with node --test offline.
 const UID_RE=/^[A-Za-z0-9_-]{8,128}$/;
-const CAR_RE=/^(0[1-9]|[12][0-9]|3[0-5])$/;
+const CAR_RE=/^(0[1-9]|[1-9][0-9])$/;
 export function normalizedRacingGarage(raw){
  const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
  return {slots:{...object(raw?.slots)},byUid:{...object(raw?.byUid)},lastAction:{...object(raw?.lastAction)}};
@@ -20,7 +21,7 @@ export function applyCarRequest(previous,uid,request){
   }else status='not_selected';
  }else{
   const desired=request.carId;
-  if(typeof desired!=='string'||!CAR_RE.test(desired))return undefined;
+  if(typeof desired!=='string'||!CAR_RE.test(desired)||!isKnownRacingCar(desired))return undefined;
   carId=desired;
   if(held){status=held===desired?'selected':'cancel_first';carId=held;}
   else if(current.slots[desired])status='already_taken';

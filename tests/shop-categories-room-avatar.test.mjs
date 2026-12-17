@@ -21,11 +21,11 @@ test('all 30 existing Racing cars stay free and mirror lobby catalogue labels',(
 });
 
 test('original seven pastel colors stay flat while fourteen illustrated 300-unit products are added',()=>{
- assert.equal(BACKGROUND_PRESETS.length,22);
+ assert.equal(BACKGROUND_PRESETS.length,JSON.parse(read('catalog.json')).items.filter(x=>x.category==='background').length);
  assert.equal(BACKGROUND_PRESETS.filter(p=>p.starter).length,1);
  assert.equal(BACKGROUND_PRESETS[0].id,'b00');
  assert.equal(BACKGROUND_PRESETS[0].price,0);
- assert.deepEqual(BACKGROUND_PRESETS.map(p=>p.id),Array.from({length:22},(_,i)=>'b'+String(i).padStart(2,'0')));
+ assert.deepEqual(BACKGROUND_PRESETS.map(p=>p.id),JSON.parse(read('catalog.json')).items.filter(x=>x.category==='background').map(x=>x.id).sort());
  for(const item of BACKGROUND_PRESETS.slice(1,8)){
   assert.equal(item.price,100,item.id);
   assert.equal(item.starter,false);
@@ -34,15 +34,15 @@ test('original seven pastel colors stay flat while fourteen illustrated 300-unit
   assert.match(item.colors[0],/^#[A-F0-9]{6}$/);
   assert.equal(item.colors[0],item.colors[1],item.id+' must be a flat color, not a gradient');
  }
- for(const item of BACKGROUND_PRESETS.slice(8)){
+ for(const item of BACKGROUND_PRESETS.slice(8,22)){
   assert.equal(item.price,300);assert.equal(item.starter,false);
   assert.equal(item.finish,'illustration');assert.equal(item.pattern,null);
   assert.match(item.imageUrl,/^images\/backgrounds\/b(0[8-9]|1[0-9]|2[01])\.webp$/);
  }
  const code=read('js/shop.js');
  assert.match(code,/state.enabled&&registered/);
- assert.match(code,/무늬 없는 파스텔 배경 7종/);
- assert.match(code,/현재 구매는 비활성화/);
+ assert.match(code,/기본 아이템은 무료/);
+ assert.match(code,/상점 구매는 현재 비활성화/);
  assert.doesNotMatch(code,/v9\/shop\/equippedBackground/);
 });
 
@@ -89,9 +89,9 @@ test('release is Build 639 and only authorized 200-unit car purchases are possib
 });
 
 test('five added rides face right, do not join the 30 free car grant and remain locked without ownership',()=>{
- assert.equal(PREMIUM_RIDES.length,5);
- assert.deepEqual(PREMIUM_RIDES.map(r=>r.id),['c31','c32','c33','c34','c35']);
- for(const ride of PREMIUM_RIDES){
+ assert.ok(PREMIUM_RIDES.length>=5);
+ assert.deepEqual(PREMIUM_RIDES.slice(0,5).map(r=>r.id),['c31','c32','c33','c34','c35']);
+ for(const ride of PREMIUM_RIDES.slice(0,5)){
   assert.equal(ride.starter,false);
   assert.equal(ride.price,200,'approved premium car price');
   assert.match(ride.imageUrl,/racing-assets\/premium\/c3[1-5]\.png/);
@@ -100,7 +100,7 @@ test('five added rides face right, do not join the 30 free car grant and remain 
   assert.equal(canUsePremiumRide('bank-50154',ride.sprite,{[ride.id]:true}),true);
  }
  for(let i=1;i<=30;i++)assert.equal(canUsePremiumRide('guest-test',i,{}),true);
- assert.match(read('js/shop.js'),/200원 · 구매 준비 중/);
+ assert.match(read('js/shop.js'),/fmt\(car.price\)\+' · 구매 준비 중'/);
  assert.match(read('js/racing-student-garage.js'),/canUsePremiumRide\(uid,i,ownedPremium\)/);
 });
 

@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths:
       - 'js/**'
+      - 'catalog.json'
+      - 'scripts/generate-shop-catalog.mjs'
+      - 'bank-finance-appscript/PurplekitSettlement.gs'
+      - 'database.rules.json'
+      - 'tests/shop-catalog-v1.test.mjs'
       - 'tests/phase1-stability.test.mjs'
       - 'tests/phase2-usability.test.mjs'
       - 'tests/phase2-ui-consistency.test.mjs'
@@ -40,11 +45,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check generated shop catalog
+        run: node scripts/generate-shop-catalog.mjs --check
       - name: Parse JavaScript modules
         run: |
           for f in js/*.js; do node --check "$f"; done
       - name: Run core scoring, question sequence and regression tests
         run: |
-          node --test tests/phase1-stability.test.mjs tests/phase2-usability.test.mjs tests/phase2-ui-consistency.test.mjs tests/test-gold-unlimited.mjs tests/racing-game.test.mjs tests/phase2-layout.test.mjs tests/phase2-music.test.mjs tests/phase2-layout-audio.test.mjs tests/student-login.test.mjs tests/student-auth-isolation.test.mjs tests/teacher-cards-fishing-racing-speed.test.mjs tests/shop-security.test.mjs tests/shop-finance-concurrency.test.mjs tests/shop-free-starter.test.mjs tests/shop-categories-room-avatar.test.mjs tests/shop-background-integration.test.mjs tests/shop-illustrated-backgrounds.test.mjs tests/shop-joseon-premium.test.mjs tests/racing-garage.test.mjs tests/racing-premium-rides.test.mjs
+          node --test tests/phase1-stability.test.mjs tests/phase2-usability.test.mjs tests/phase2-ui-consistency.test.mjs tests/test-gold-unlimited.mjs tests/racing-game.test.mjs tests/phase2-layout.test.mjs tests/phase2-music.test.mjs tests/phase2-layout-audio.test.mjs tests/student-login.test.mjs tests/student-auth-isolation.test.mjs tests/teacher-cards-fishing-racing-speed.test.mjs tests/shop-security.test.mjs tests/shop-finance-concurrency.test.mjs tests/shop-free-starter.test.mjs tests/shop-categories-room-avatar.test.mjs tests/shop-background-integration.test.mjs tests/shop-illustrated-backgrounds.test.mjs tests/shop-joseon-premium.test.mjs tests/racing-garage.test.mjs tests/racing-premium-rides.test.mjs tests/shop-catalog-v1.test.mjs
       - name: Check published Firebase student-bank permissions without passwords
         run: node tests/firebase-published-rules-smoke.mjs

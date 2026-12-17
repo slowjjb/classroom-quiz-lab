@@ -5,10 +5,10 @@ import {BACKGROUND_PRESETS,validBackgroundId,backgroundPreset,backgroundPatternL
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('original free + seven 100-unit backgrounds coexist with fourteen 300-unit illustrated products',()=>{
- assert.deepEqual(BACKGROUND_PRESETS.map(x=>x.id),Array.from({length:22},(_,i)=>'b'+String(i).padStart(2,'0')));
+ assert.deepEqual(BACKGROUND_PRESETS.map(x=>x.id),JSON.parse(read('catalog.json')).items.filter(x=>x.category==='background').map(x=>x.id).sort());
  assert.equal(BACKGROUND_PRESETS[0].price,0);
  for(const item of BACKGROUND_PRESETS.slice(1,8)){assert.equal(item.price,100);assert.equal(item.starter,false);}
- for(const item of BACKGROUND_PRESETS.slice(8)){
+ for(const item of BACKGROUND_PRESETS.slice(8,22)){
   assert.equal(item.price,300);assert.equal(item.starter,false);
   assert.equal(item.finish,'illustration');
   assert.equal(item.imageUrl,'images/backgrounds/'+item.id+'.webp');
@@ -16,8 +16,8 @@ test('original free + seven 100-unit backgrounds coexist with fourteen 300-unit 
  assert.equal(validBackgroundId('b01'),true);
  assert.equal(validBackgroundId('b08'),true);
  assert.equal(validBackgroundId('b12'),true);
- assert.equal(validBackgroundId('b22'),false);
- assert.equal(backgroundPreset('b22').id,'b00');
+ assert.equal(validBackgroundId('bad'),false);
+ assert.equal(backgroundPreset('bad').id,'b00');
 });
 
 test('member-card backgrounds use only trusted color palette values',()=>{
@@ -48,13 +48,9 @@ test('member-card backgrounds use only trusted color palette values',()=>{
 
 test('background purchase submits item ID only, and requires true server catalog price',()=>{
  const src=read('js/shop.js');
- assert.match(src,/const approved=state.catalog\[id\]/);
- assert.match(src,/const isPastel=/);
- assert.match(src,/const isJoseon=/);
- assert.match(src,/const isIllustrated=/);
- assert.match(src,/approved.price===300/);
- assert.match(src,/approved.price===100/);
- assert.match(src,/approved.price===200/);
+ assert.match(src,/const approved=state.catalog\[item.id\]/);
+ assert.match(src,/approved.price===item.price/);
+ assert.match(src,/approvedItem\(local,category\)/);
  assert.match(src,/!state.enabled/);
  assert.match(src,/await set\(newRef,\{itemId:id,createdAt:serverTimestamp\(\)\}\)/);
  assert.doesNotMatch(src,/await set\(newRef,\{[^}]*price/);
@@ -72,16 +68,7 @@ test('bank background equip is reflected in both room views after owner verifica
  assert.match(read('js/rules-v9.js'),/profile.backgroundId=/);
 });
 
-test('catalog staging cannot enable purchases or alter bank balances',()=>{
- const source=read('bank-finance-appscript/PurplekitSettlement.gs');
- const start=source.indexOf('function shopStageBackgroundCatalog()');
- const end=source.indexOf('/** Time trigger worker;');
- assert.ok(start>=0&&end>start);
- const block=source.slice(start,end);
- assert.match(block,/shopDb_\('v9\/shop\/enabled','get'\)/);
- assert.match(block,/shopDb_\('v9\/shop\/catalog','put',catalog\)/);
- assert.doesNotMatch(block,/shopEnablePayments\(|batchUpdate|shopPurchase_|shopSyncBalances_|shopTick\(/);
-});
+
 
 test('paid card has one uninterrupted paint layer behind transparent sprite in both rooms',()=>{
  const css=read('room-background-theme.css'),host=read('rooms.html'),join=read('join.html'),shop=read('shop.html');
@@ -125,9 +112,7 @@ test('illustrated scene artwork is 15% smaller within the same preview and lobby
  // The base style (pastel and default card) is unchanged.
  assert.ok(css.includes('background-size:cover,var(--pk-card-pattern-size, auto);'));
  // All fourteen illustration SKUs receive the non-repeating 85% scene artwork.
- for(let n=8;n<=21;n++){
-  assert.ok(css.includes('[data-background-id="b'+String(n).padStart(2,'0')+'"]'));
- }
+ assert.ok(css.includes('[data-background-finish="illustration"]'));
  assert.ok(css.includes('background-size:auto 85%,var(--pk-card-pattern-size,auto);'));
  assert.ok(css.includes('background-position:right center,center center;'));
  assert.ok(css.includes('background-repeat:no-repeat,repeat;'));

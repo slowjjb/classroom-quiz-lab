@@ -8,7 +8,9 @@ export const PREMIUM_RIDES=Object.freeze([
   {id:'c34',sprite:34,name:'최신 탱크',starter:false,price:200},
   {id:'c35',sprite:35,name:'미래 탱크',starter:false,price:200}
 ].map(item=>Object.freeze({...item,imageUrl:new URL('../racing-assets/premium/'+item.id+'.png?v=639',import.meta.url).href})));
+export const RACING_CAR_NUMBERS=Object.freeze([...Array.from({length:30},(_,i)=>i+1),...PREMIUM_RIDES.map(x=>x.sprite)]);
+export const isKnownRacingCar=n=>Number.isInteger(Number(n))&&RACING_CAR_NUMBERS.includes(Number(n));
 export const premiumRideForNumber=n=>PREMIUM_RIDES.find(ride=>ride.sprite===Number(n))||null;
 export const racingRideImage=n=>premiumRideForNumber(n)?.imageUrl||globalThis.RACING_SPRITES?.[Number(n)]||'';
-export const canUsePremiumRide=(uid,number,owned)=>Number(number)<=30||
-  (/^bank-501\d{2}$/.test(String(uid||''))&&owned?.['c'+String(number)]===true);
+export const canUsePremiumRide=(uid,number,owned)=>isKnownRacingCar(number)&&(Number(number)<=30||
+  (/^bank-501\d{2}$/.test(String(uid||''))&&owned?.['c'+String(number)]===true));

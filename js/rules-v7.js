@@ -1,6 +1,6 @@
 // v7 adds Google-linked student accounts while preserving every v0-v6 rule.
 // A Google student's writes remain limited to their own UID, just like guests.
-import {makeRulesV6} from './rules-v6.js';
+import {makeRulesV6} from './rules-v6.js?v=1-catalog1';
 
 const anonymousProvider="auth.token.firebase.sign_in_provider === 'anonymous'";
 const studentProvider="(auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com')";
