@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {BACKGROUND_PRESETS,validBackgroundId,backgroundPreset,backgroundPatternLayer,applyCardBackground} from '../js/shop-catalog-presets.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('original free + seven 100-unit backgrounds coexist with five new 300-unit illustrated products',()=>{
- assert.deepEqual(BACKGROUND_PRESETS.map(x=>x.id),Array.from({length:13},(_,i)=>'b'+String(i).padStart(2,'0')));
+test('original free + seven 100-unit backgrounds coexist with fourteen 300-unit illustrated products',()=>{
+ assert.deepEqual(BACKGROUND_PRESETS.map(x=>x.id),Array.from({length:22},(_,i)=>'b'+String(i).padStart(2,'0')));
  assert.equal(BACKGROUND_PRESETS[0].price,0);
  for(const item of BACKGROUND_PRESETS.slice(1,8)){assert.equal(item.price,100);assert.equal(item.starter,false);}
  for(const item of BACKGROUND_PRESETS.slice(8)){
@@ -124,8 +124,8 @@ test('illustrated scene artwork is 15% smaller within the same preview and lobby
  const css=read('room-background-theme.css');
  // The base style (pastel and default card) is unchanged.
  assert.ok(css.includes('background-size:cover,var(--pk-card-pattern-size, auto);'));
- // Only the five illustration SKUs receive the non-repeating 85% scene artwork.
- for(let n=8;n<=12;n++){
+ // All fourteen illustration SKUs receive the non-repeating 85% scene artwork.
+ for(let n=8;n<=21;n++){
   assert.ok(css.includes('[data-background-id="b'+String(n).padStart(2,'0')+'"]'));
  }
  assert.ok(css.includes('background-size:auto 85%,var(--pk-card-pattern-size,auto);'));
