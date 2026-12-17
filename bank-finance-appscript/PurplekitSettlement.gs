@@ -184,6 +184,8 @@ function shopGrantAllExisting_(){
  * PurplekitSettlement.gs. Safe to retry. Never enables purchases or charges money.
  */
 function shopGrantExistingAvatars(){
+  if(typeof yearAssertAdmin_==='function')yearAssertAdmin_();
+  if(typeof yearAssertOpen_==='function')yearAssertOpen_();
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')==='true'
@@ -199,6 +201,8 @@ function shopGrantExistingAvatars(){
 
 /** One-time safe initialization: no currency is charged and purchases remain disabled. */
 function shopPrepare(){
+  if(typeof yearAssertAdmin_==='function')yearAssertAdmin_();
+  if(typeof yearAssertOpen_==='function')yearAssertOpen_();
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     shopTxSheet_();shopOwnSheet_(true);shopReceiptSheet_(true);
@@ -226,6 +230,8 @@ function shopPrepare(){
  * alter any source bank balances or activate the payment worker.
  */
 function shopSyncNewBankStudents(){
+  if(typeof yearAssertAdmin_==='function')yearAssertAdmin_();
+  if(typeof yearAssertOpen_==='function')yearAssertOpen_();
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')==='true' ||
@@ -362,12 +368,15 @@ function shopCatalogPlan_(){
 }
 /** Read-only preflight; no writes to Firebase, bank or ownership. */
 function shopCheckCatalog(){
+  if(typeof yearAssertAdmin_==='function')yearAssertAdmin_();
   const plan=shopCatalogPlan_();
   const report={newItems:Object.values(plan.additions),totalCatalogItems:plan.totalCatalogItems,paymentsStateUnchanged:true};
   console.log(JSON.stringify(report));return report;
 }
 /** Explicit teacher approval; append only, under the same lock as settlement. */
 function shopPublishCatalog(){
+  if(typeof yearAssertAdmin_==='function')yearAssertAdmin_();
+  if(typeof yearAssertOpen_==='function')yearAssertOpen_();
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     const plan=shopCatalogPlan_();
@@ -381,6 +390,7 @@ function shopPublishCatalog(){
 function shopTick(){
   const lock=LockService.getScriptLock();if(!lock.tryLock(2000))return;
   try{
+    if(typeof yearState_==='function'&&yearState_().phase!=='OPEN')return;
     if(PropertiesService.getScriptProperties().getProperty('PKSHOP_PAYMENTS_ENABLED')!=='true')return;
     if(shopDb_('v9/shop/enabled','get')!==true)return;
     const all=shopDb_('v9/shop/requests','get')||{};let count=0;
@@ -401,6 +411,7 @@ function shopTick(){
 }
 /** Read-only diagnostics: no currency writes and no shop activation. */
 function shopVerifyBackend(){
+  if(typeof yearAssertAdmin_==='function')yearAssertAdmin_();
   const ss=shopSS_();shopTxSheet_();shopOwnSheet_(false);shopReceiptSheet_(false);
   const enabled=shopDb_('v9/shop/enabled','get');
   return {spreadsheet:ss.getName(),enabled,catalogCount:Object.keys(shopCatalog_()).length,
@@ -408,6 +419,11 @@ function shopVerifyBackend(){
 }
 /** Run only after separate buyer-side tests and teacher confirmation. */
 function shopEnablePayments(){
+  if(typeof yearAssertAdmin_==='function')yearAssertAdmin_();
+  if(typeof yearAssertOpen_==='function')yearAssertOpen_();
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+  if(typeof yearAssertOpen_==='function')yearAssertOpen_();
   const preflight=shopVerifyBackend();
   if(preflight.enabled!==false||!preflight.shopAccountActive)
     throw Error('결제 OFF와 활성 상점 계좌를 먼저 확인해야 합니다.');
@@ -423,8 +439,10 @@ function shopEnablePayments(){
   const current=ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='shopTick');
   if(!current)ScriptApp.newTrigger('shopTick').timeBased().everyMinutes(1).create();
   return '퍼플킷 구매를 활성화했습니다. 1분 간격 처리이며, 작업 알림/실행 기록을 주기적으로 확인하세요.';
+  }finally{lock.releaseLock();}
 }
 function shopDisablePayments(){
+  if(typeof yearAssertAdmin_==='function')yearAssertAdmin_();
   shopDb_('v9/shop/enabled','put',false);
   PropertiesService.getScriptProperties().setProperty('PKSHOP_PAYMENTS_ENABLED','false');
   return '새 구매 요청 접수를 중지했습니다.';
@@ -437,6 +455,7 @@ function shopDisablePayments(){
  * Returns aggregate counts only; never returns student names/passwords or balances.
  */
 function shopReadOnlyAudit(){
+  if(typeof yearAssertAdmin_==='function')yearAssertAdmin_();
   const ss=shopSS_();
   const summary={bankSpreadsheetFound:true,finance:{
     ledgerSheet:false,studentAccounts:0,storeAccountValid:false

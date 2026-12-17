@@ -246,6 +246,7 @@ test('school-year closure blocks old bank identities everywhere; fresh epoch onl
   await assertFails(get(ref(who,'v8/bankStudentCheck')));
   await assertFails(set(ref(who,'v9/shop/equipped/bank-50154'),{avatarId:'a01'}));
  }
+ await assertFails(get(ref(guest(),'v9/shop/catalog')));
  await state({year:2027,phase:'OPEN',legacy:false,epoch:'new-epoch',minAuthTime:now});
  for(const who of [old,wrong,stale])await assertFails(get(ref(who,'v9/shop/owned/bank-50154')));
  await assertSucceeds(get(ref(fresh,'v8/bankStudentCheck')));
