@@ -28,10 +28,10 @@ test('buyer can only create an immutable own purchase request with backend price
  assert.match(req['.validate'],/createdAt/);
  assert.equal(req['$other']['.validate'],false);
  assert.match(shop.equipped['$uid']['.write'],/v9\/shop\/owned/);
- assert.ok(shop.requests['$uid']['$req'].itemId['.validate'].includes('b(0[1-9]|1[0-2])'));
+ assert.ok(shop.requests['$uid']['$req'].itemId['.validate'].includes('b(0[1-9]|1[0-9]|2[01])'));
  assert.match(shop.requests['$uid']['$req'].itemId['.validate'],/c3\[1-5\]/);
  assert.match(shop.equipped['$uid'].backgroundId['.validate'],/v9\/shop\/owned/);
- assert.ok(rules.v2.rooms['$code'].members['$uid'].profile.backgroundId['.validate'].includes('b(0[0-9]|1[0-2])'));
+ assert.ok(rules.v2.rooms['$code'].members['$uid'].profile.backgroundId['.validate'].includes('b(0[0-9]|1[0-9]|2[01])'));
  assert.match(rules.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'],/v9\/shop\/owned/);
 });
 

@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {BACKGROUND_PRESETS,validBackgroundId,backgroundPreset,backgroundPatternLayer,applyCardBackground} from '../js/shop-catalog-presets.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('original free + seven 100-unit backgrounds coexist with five new 300-unit illustrated products',()=>{
- assert.deepEqual(BACKGROUND_PRESETS.map(x=>x.id),Array.from({length:13},(_,i)=>'b'+String(i).padStart(2,'0')));
+test('original free + seven 100-unit backgrounds coexist with fourteen 300-unit illustrated products',()=>{
+ assert.deepEqual(BACKGROUND_PRESETS.map(x=>x.id),Array.from({length:22},(_,i)=>'b'+String(i).padStart(2,'0')));
  assert.equal(BACKGROUND_PRESETS[0].price,0);
  for(const item of BACKGROUND_PRESETS.slice(1,8)){assert.equal(item.price,100);assert.equal(item.starter,false);}
  for(const item of BACKGROUND_PRESETS.slice(8)){
@@ -16,8 +16,8 @@ test('original free + seven 100-unit backgrounds coexist with five new 300-unit 
  assert.equal(validBackgroundId('b01'),true);
  assert.equal(validBackgroundId('b08'),true);
  assert.equal(validBackgroundId('b12'),true);
- assert.equal(validBackgroundId('b13'),false);
- assert.equal(backgroundPreset('b13').id,'b00');
+ assert.equal(validBackgroundId('b22'),false);
+ assert.equal(backgroundPreset('b22').id,'b00');
 });
 
 test('member-card backgrounds use only trusted color palette values',()=>{
@@ -85,7 +85,7 @@ test('catalog staging cannot enable purchases or alter bank balances',()=>{
 
 test('paid card has one uninterrupted paint layer behind transparent sprite in both rooms',()=>{
  const css=read('room-background-theme.css'),host=read('rooms.html'),join=read('join.html'),shop=read('shop.html');
- for(const html of [host,join,shop])assert.match(html,/room-background-theme\.css\?v=bg642-fit/);
+ for(const html of [host,join,shop])assert.match(html,/room-background-theme\.css\?v=bg21/);
  assert.match(css,/#room-detail #room-members \.student-item\[data-background-id\]/);
  assert.match(css,/\.join-page #join-members \.student-item\[data-background-id\]/);
  assert.match(css,/#room-detail #room-members \.student-item\[data-background-id\] > \.avatar-pixel/);
@@ -124,15 +124,15 @@ test('illustrated scene artwork is 15% smaller within the same preview and lobby
  const css=read('room-background-theme.css');
  // The base style (pastel and default card) is unchanged.
  assert.ok(css.includes('background-size:cover,var(--pk-card-pattern-size, auto);'));
- // Only the five illustration SKUs receive the non-repeating 85% scene artwork.
- for(let n=8;n<=12;n++){
+ // All fourteen illustration SKUs receive the non-repeating 85% scene artwork.
+ for(let n=8;n<=21;n++){
   assert.ok(css.includes('[data-background-id="b'+String(n).padStart(2,'0')+'"]'));
  }
  assert.ok(css.includes('background-size:auto 85%,var(--pk-card-pattern-size,auto);'));
  assert.ok(css.includes('background-position:right center,center center;'));
  assert.ok(css.includes('background-repeat:no-repeat,repeat;'));
  for(const path of ['shop.html','join.html','rooms.html']){
-  assert.ok(read(path).includes('room-background-theme.css?v=bg642-fit'),path);
+  assert.ok(read(path).includes('room-background-theme.css?v=bg21'),path);
  }
  // The compact store preview frame should stay identical to seven pastel cards.
  const shopCss=read('shop.css');

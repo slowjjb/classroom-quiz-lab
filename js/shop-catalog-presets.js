@@ -363,7 +363,16 @@ export const BACKGROUND_PRESETS = Object.freeze([
     "finish": "illustration",
     "pattern": null,
     "imageUrl": "images/backgrounds/b12.webp"
-  }
+  },
+  {"id":"b13","name":"전장","colors":["#D5EAFB","#D5EAFB"],"starter":false,"price":300,"finish":"illustration","pattern":null,"imageUrl":"images/backgrounds/b13.webp"},
+  {"id":"b14","name":"일본 성","colors":["#DDE4FA","#DDE4FA"],"starter":false,"price":300,"finish":"illustration","pattern":null,"imageUrl":"images/backgrounds/b14.webp"},
+  {"id":"b15","name":"명나라 성","colors":["#F9E8E4","#F9E8E4"],"starter":false,"price":300,"finish":"illustration","pattern":null,"imageUrl":"images/backgrounds/b15.webp"},
+  {"id":"b16","name":"해전 준비 항구","colors":["#D3E4FC","#D3E4FC"],"starter":false,"price":300,"finish":"illustration","pattern":null,"imageUrl":"images/backgrounds/b16.webp"},
+  {"id":"b17","name":"아이돌 연습실","colors":["#E3D8FC","#E3D8FC"],"starter":false,"price":300,"finish":"illustration","pattern":null,"imageUrl":"images/backgrounds/b17.webp"},
+  {"id":"b18","name":"아이돌 공연장","colors":["#DCC9FA","#DCC9FA"],"starter":false,"price":300,"finish":"illustration","pattern":null,"imageUrl":"images/backgrounds/b18.webp"},
+  {"id":"b19","name":"편의점","colors":["#F3E5F4","#F3E5F4"],"starter":false,"price":300,"finish":"illustration","pattern":null,"imageUrl":"images/backgrounds/b19.webp"},
+  {"id":"b20","name":"포장마차","colors":["#F5D6B8","#F5D6B8"],"starter":false,"price":300,"finish":"illustration","pattern":null,"imageUrl":"images/backgrounds/b20.webp"},
+  {"id":"b21","name":"시험장","colors":["#F5E9D6","#F5E9D6"],"starter":false,"price":300,"finish":"illustration","pattern":null,"imageUrl":"images/backgrounds/b21.webp"}
 ]);
 
 // All card surfaces (teacher/student waiting rooms and store previews) use

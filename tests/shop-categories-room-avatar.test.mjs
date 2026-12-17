@@ -20,12 +20,12 @@ test('all 30 existing Racing cars stay free and mirror lobby catalogue labels',(
  }
 });
 
-test('original seven pastel colors stay flat while five illustrated 300-unit products are added',()=>{
- assert.equal(BACKGROUND_PRESETS.length,13);
+test('original seven pastel colors stay flat while fourteen illustrated 300-unit products are added',()=>{
+ assert.equal(BACKGROUND_PRESETS.length,22);
  assert.equal(BACKGROUND_PRESETS.filter(p=>p.starter).length,1);
  assert.equal(BACKGROUND_PRESETS[0].id,'b00');
  assert.equal(BACKGROUND_PRESETS[0].price,0);
- assert.deepEqual(BACKGROUND_PRESETS.map(p=>p.id),Array.from({length:13},(_,i)=>'b'+String(i).padStart(2,'0')));
+ assert.deepEqual(BACKGROUND_PRESETS.map(p=>p.id),Array.from({length:22},(_,i)=>'b'+String(i).padStart(2,'0')));
  for(const item of BACKGROUND_PRESETS.slice(1,8)){
   assert.equal(item.price,100,item.id);
   assert.equal(item.starter,false);
@@ -37,7 +37,7 @@ test('original seven pastel colors stay flat while five illustrated 300-unit pro
  for(const item of BACKGROUND_PRESETS.slice(8)){
   assert.equal(item.price,300);assert.equal(item.starter,false);
   assert.equal(item.finish,'illustration');assert.equal(item.pattern,null);
-  assert.match(item.imageUrl,/^images\/backgrounds\/b(0[8-9]|1[0-2])\.webp$/);
+  assert.match(item.imageUrl,/^images\/backgrounds\/b(0[8-9]|1[0-9]|2[01])\.webp$/);
  }
  const code=read('js/shop.js');
  assert.match(code,/state.enabled&&registered/);

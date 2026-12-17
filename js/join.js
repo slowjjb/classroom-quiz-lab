@@ -4,7 +4,7 @@ import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-
 import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.43';
 import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.43';
 import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js?v=avatars38';
-import {applyCardBackground,validBackgroundId} from './shop-catalog-presets.js?v=bg640';
+import {applyCardBackground,validBackgroundId} from './shop-catalog-presets.js?v=bg21';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
 import {getBankStudentName} from './bank-name-prefill.js';

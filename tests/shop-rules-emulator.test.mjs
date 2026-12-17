@@ -97,7 +97,8 @@ test('200-unit new avatar purchase requests are authorized but legacy free IDs n
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumArcher27'),{itemId:'a27',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumGeneral28'),{itemId:'a28',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NillustratedBg300'),{itemId:'b08',createdAt:serverTimestamp()}));
- await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidBgB13'),{itemId:'b13',createdAt:serverTimestamp()}));
+ for(let i=13;i<=21;i++)await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NnewBg'+i+'test'),{itemId:'b'+i,createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidBgB22'),{itemId:'b22',createdAt:serverTimestamp()}));
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinjectedBg300'),{itemId:'b08',price:1,createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumPanokseon31'),{itemId:'c31',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(bank('50155'),'v9/shop/requests/bank-50155/-NpremiumTank35'),{itemId:'c35',createdAt:serverTimestamp()}));
@@ -168,6 +169,9 @@ test('room member background can only be an owned pastel or free default',async(
  await assertSucceeds(update(own,{backgroundId:'b08'}));
  await assertFails(update(own,{backgroundId:'b12'}));
  await assertFails(update(own,{backgroundId:'b13'}));
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v9/shop/owned/bank-50154/b21'),true));
+ await assertSucceeds(update(own,{backgroundId:'b21'}));
+ await assertFails(update(own,{backgroundId:'b22'}));
  const other=ref(bank('50155'),'v2/rooms/123456/members/bank-50154/profile');
  await assertFails(update(other,{backgroundId:'b01'}));
  const anon=ref(guest(),'v2/rooms/123456/members/guest-test/profile');
