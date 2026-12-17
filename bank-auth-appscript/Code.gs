@@ -13,6 +13,10 @@ const PURPLEKIT_AUTH={
   BLOCK_SECONDS:15*60
 };
 function doGet(e){
+  if(String(e?.parameter?.yearProtocol||'')==='1'){
+    const state=_bankSchoolYear_();
+    return ContentService.createTextOutput(JSON.stringify({protocol:1,year:state.year,phase:state.phase})).setMimeType(ContentService.MimeType.JSON);
+  }
   const tpl=HtmlService.createTemplateFromFile('Login');
   const q=e&&e.parameter||{};
   tpl.state=/^[A-Za-z0-9_-]{16,128}$/.test(String(q.state||''))?String(q.state):'';
@@ -22,6 +26,7 @@ function doGet(e){
     .addMetaTag('viewport','width=device-width,initial-scale=1');
 }
 function bankAuthOptions(){
+  const state=_bankSchoolYear_();if(state.phase!=='OPEN')return [];
   return _bankStudentRows_().map(a=>({id:a.id,name:a.name}));
 }
 function bankAuthLogin(accountId,password){
@@ -32,6 +37,8 @@ function bankAuthLogin(accountId,password){
   const cache=CacheService.getScriptCache(),key='purplekit:login-attempt:'+id;
   const lock=LockService.getScriptLock();lock.waitLock(10000);
   try{
+    const state=_bankSchoolYear_();
+    if(state.phase!=='OPEN')return {ok:false,message:'학년도 전환 중입니다. 선생님께 문의해 주세요.'};
     const failures=Number(cache.get(key)||0);
     if(failures>=PURPLEKIT_AUTH.MAX_ATTEMPTS)
       return {ok:false,message:'로그인 시도가 많습니다. 15분 후 다시 시도하거나 선생님께 문의해 주세요.'};
@@ -40,8 +47,10 @@ function bankAuthLogin(accountId,password){
       cache.put(key,String(failures+1),PURPLEKIT_AUTH.BLOCK_SECONDS);
       return {ok:false,message:'학생 계정 또는 비밀번호를 확인해 주세요.'};
     }
+    const after=_bankSchoolYear_();
+    if(after.phase!=='OPEN'||after.year!==state.year||after.epoch!==state.epoch)return {ok:false,message:'학년도가 변경되었습니다. 다시 로그인해 주세요.'};
     cache.remove(key);
-    return {ok:true,token:_bankFirebaseCustomToken_(account.id),name:account.name};
+    return {ok:true,token:_bankFirebaseCustomToken_(account.id,state),name:account.name};
   }finally{lock.releaseLock();}
 }
 function _bankStudentRows_(){
@@ -57,7 +66,14 @@ function _bankStudentRows_(){
     .map(r=>({id:String(r[0]),name:String(r[1]),password:String(r[2]),status:String(r[6]).toUpperCase(),role:String(r[7]).toUpperCase()}))
     .filter(x=>x.status==='ACTIVE'&&x.role==='STUDENT');
 }
-function _bankFirebaseCustomToken_(id){
+function _bankSchoolYear_(){
+  const sh=SpreadsheetApp.openById(PURPLEKIT_AUTH.SHEET_ID).getSheetByName('학년도관리');
+  if(!sh)return {year:2026,phase:'OPEN',epoch:'legacy'};
+  const [year,phase,epoch]=sh.getRange(2,1,1,3).getValues()[0];
+  if(!Number.isInteger(Number(year))||Number(year)<2026||!['OPEN','CLOSED','READY'].includes(phase)||typeof epoch!=='string'||!epoch)throw Error('학년도 설정 확인 필요');
+  return {year:Number(year),phase,epoch};
+}
+function _bankFirebaseCustomToken_(id,state){
   const props=PropertiesService.getScriptProperties();
   const email=props.getProperty('FIREBASE_SERVICE_ACCOUNT_EMAIL');
   const privateKey=props.getProperty('FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY');
@@ -68,7 +84,7 @@ function _bankFirebaseCustomToken_(id){
     aud:'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
     iat:now,exp:now+3600,
     uid:'bank-'+id,
-    claims:{bankStudent:true,bankAccountId:id}
+    claims:{bankStudent:true,bankAccountId:id,schoolYear:state.year,schoolEpoch:state.epoch}
   };
   const b64=s=>Utilities.base64EncodeWebSafe(s,Utilities.Charset.UTF_8).replace(/=+$/,'');
   const head=b64(JSON.stringify({alg:'RS256',typ:'JWT'}));
