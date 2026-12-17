@@ -4,9 +4,9 @@ import {readFileSync,statSync} from 'node:fs';
 import {PREMIUM_RIDES,racingRideImage,canUsePremiumRide} from '../js/premium-racing-rides.js';
 test('all five new racing art files are full-alpha 384px right-facing assets',()=>{
  const ids=['c31','c32','c33','c34','c35'],names=['판옥선','거북선','60년대 탱크','최신 탱크','미래 탱크'];
- assert.deepEqual(PREMIUM_RIDES.map(x=>x.id),ids);
- assert.deepEqual(PREMIUM_RIDES.map(x=>x.name),names);
- for(const ride of PREMIUM_RIDES){
+ assert.deepEqual(PREMIUM_RIDES.slice(0,5).map(x=>x.id),ids);
+ assert.deepEqual(PREMIUM_RIDES.slice(0,5).map(x=>x.name),names);
+ for(const ride of PREMIUM_RIDES.slice(0,5)){
   const file=new URL('../racing-assets/premium/'+ride.id+'.png',import.meta.url);
   const bytes=readFileSync(file);
   assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
@@ -30,12 +30,12 @@ test('legacy free 30 always accessible but new 31-35 require bank entitlement',(
 test('premium vehicles have authorized 200-unit purchase paths but still require bank catalog publication',()=>{
  const bank=readFileSync(new URL('../bank-finance-appscript/PurplekitSettlement.gs',import.meta.url),'utf8');
  const shop=readFileSync(new URL('../js/shop.js',import.meta.url),'utf8');
- for(const ride of PREMIUM_RIDES){
+ for(const ride of PREMIUM_RIDES.slice(0,5)){
   assert.match(bank,new RegExp("\\['"+ride.id+"','"+ride.name+"',200\\]"));
  }
- assert.match(shop,/const isCar=/);
- assert.match(shop,/item\.price===200/);
- assert.match(shop,/state\.catalog\[car\.id\]\?\.category==='car'/);
- assert.match(shop,/200원 · 구매 준비 중/);
- assert.match(bank,/function shopPublishPremiumRides\(\)/);
+ assert.match(shop,/approvedItem\(local,category\)/);
+ assert.match(shop,/approved.price===item.price/);
+ assert.match(shop,/approvedItem\(car,'car'\)/);
+ assert.match(shop,/fmt\(car.price\)\+' · 구매 준비 중'/);
+ assert.match(bank,/function shopPublishCatalog\(\)/);
 });

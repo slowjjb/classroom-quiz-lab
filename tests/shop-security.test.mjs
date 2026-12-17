@@ -28,10 +28,10 @@ test('buyer can only create an immutable own purchase request with backend price
  assert.match(req['.validate'],/createdAt/);
  assert.equal(req['$other']['.validate'],false);
  assert.match(shop.equipped['$uid']['.write'],/v9\/shop\/owned/);
- assert.ok(shop.requests['$uid']['$req'].itemId['.validate'].includes('b(0[1-9]|1[0-9]|2[01])'));
- assert.match(shop.requests['$uid']['$req'].itemId['.validate'],/c3\[1-5\]/);
+ assert.match(req.itemId['.validate'],/v9\/shop\/catalog/);
+ assert.match(req.itemId['.validate'],/child\('price'\)\.val\(\) > 0/);
  assert.match(shop.equipped['$uid'].backgroundId['.validate'],/v9\/shop\/owned/);
- assert.ok(rules.v2.rooms['$code'].members['$uid'].profile.backgroundId['.validate'].includes('b(0[0-9]|1[0-9]|2[01])'));
+ assert.match(rules.v2.rooms['$code'].members['$uid'].profile.backgroundId['.validate'],/v9\/shop\/catalog/);
  assert.match(rules.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'],/v9\/shop\/owned/);
 });
 
@@ -52,7 +52,7 @@ test('bank worker is syntax valid and batches bank debit, ownership and idempote
  assert.match(backend,/PKSHOP_PAYMENTS_ENABLED/);
  assert.match(backend,/function shopPrepare\(\)/);
  assert.match(backend,/function shopDisablePayments\(\)/);
- assert.match(backend,/function shopStageBackgroundCatalog\(\)/);
+ assert.match(backend,/function shopPublishCatalog\(\)/);
  assert.match(backend,/Sheets\.Spreadsheets\.batchUpdate\(\{requests\},PKSHOP\.SSID\)/);
  assert.match(backend,/const receipt=shopRows_\(receiptSh,6\)\.find/);
  assert.match(backend,/shopApprove_\(uid,reqId,itemId,Number\(receipt\[3\]\),String\(receipt\[4\]\),studentId\)/);
