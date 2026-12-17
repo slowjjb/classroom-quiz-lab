@@ -9,9 +9,9 @@ import {normalizeQuestionImage} from './image-utils.js';
 import {chooseRacingReward,racingScore,scoreRacingAnswer,racingStandings} from './racing-game-core.js';
 import {createRacingAudio,RACING_TRACKS} from './racing-audio.js?v=6.0.0-alpha.26';
 import {buildGoldAccuracy} from './gold-analytics.js';
-import {normalizedRacingGarage} from './racing-garage-core.js?v=1-catalog1';
-import {racingRideImage} from './premium-racing-rides.js?v=build638-catalog1';
-import {renderRacingFinalResults,resetRacingFinalResults} from './racing-results.js?v=6.0.0-alpha.26-catalog1';
+import {normalizedRacingGarage} from './racing-garage-core.js?v=1-catalog-60e83798';
+import {racingRideImage} from './premium-racing-rides.js?v=build638-catalog-60e83798';
+import {renderRacingFinalResults,resetRacingFinalResults} from './racing-results.js?v=6.0.0-alpha.26-catalog-60e83798';
 const $=id=>document.getElementById(id);
 let code='',room=null,run=null,pub=null,states={},answers={},garage=null,unsubs=[],token=0,processing=false,operation=false,attempted=new Set(),focus=false,rankingSignature='',lastRacePhase='',resultsMode='first',finalizing=false,winnerPending=null;
 // Firebase writes are independent across students; cap simultaneous graders.

@@ -27,7 +27,7 @@ function sandbox({balance=1000,owned=false,failMirror=false,staleFormula=false,u
  // The tests replace sheet/database I/O only. The actual shopPurchase_ control
  // flow, price list, accounting guards and receipt retry logic are executed.
  // Simulate a future premium SKU while the original 20 are permanently free.
- ctx.shopCatalog_=()=>({a39:{id:'a39',price:250,category:'avatar'},a40:{id:'a40',price:200,category:'avatar'},b01:{id:'b01',price:100,category:'background'},b02:{id:'b02',price:100,category:'background'},b08:{id:'b08',price:300,category:'background'},b09:{id:'b09',price:300,category:'background'},b10:{id:'b10',price:300,category:'background'},b11:{id:'b11',price:300,category:'background'},b12:{id:'b12',price:300,category:'background'},b13:{id:'b13',price:300,category:'background'},b14:{id:'b14',price:300,category:'background'},b15:{id:'b15',price:300,category:'background'},b16:{id:'b16',price:300,category:'background'},b17:{id:'b17',price:300,category:'background'},b18:{id:'b18',price:300,category:'background'},b19:{id:'b19',price:300,category:'background'},b20:{id:'b20',price:300,category:'background'},b21:{id:'b21',price:300,category:'background'},a21:{id:'a21',price:200,category:'avatar'},a22:{id:'a22',price:200,category:'avatar'},a27:{id:'a27',price:200,category:'avatar'},a28:{id:'a28',price:200,category:'avatar'},a29:{id:'a29',price:200,category:'avatar'},a30:{id:'a30',price:200,category:'avatar'},a31:{id:'a31',price:200,category:'avatar'},a32:{id:'a32',price:200,category:'avatar'},a33:{id:'a33',price:200,category:'avatar'},a34:{id:'a34',price:200,category:'avatar'},a35:{id:'a35',price:200,category:'avatar'},a36:{id:'a36',price:200,category:'avatar'},a37:{id:'a37',price:200,category:'avatar'},a38:{id:'a38',price:200,category:'avatar'},c31:{id:'c31',price:200,category:'car'},c32:{id:'c32',price:200,category:'car'},c33:{id:'c33',price:200,category:'car'},c34:{id:'c34',price:200,category:'car'},c35:{id:'c35',price:200,category:'car'}});
+ ctx.shopCatalog_=()=>({a39:{id:'a39',price:250,category:'avatar'},a40:{id:'a40',price:200,category:'avatar'},b01:{id:'b01',price:100,category:'background'},b02:{id:'b02',price:100,category:'background'},b08:{id:'b08',price:300,category:'background'},b09:{id:'b09',price:300,category:'background'},b10:{id:'b10',price:300,category:'background'},b11:{id:'b11',price:300,category:'background'},b12:{id:'b12',price:300,category:'background'},b13:{id:'b13',price:300,category:'background'},b14:{id:'b14',price:300,category:'background'},b15:{id:'b15',price:300,category:'background'},b16:{id:'b16',price:300,category:'background'},b17:{id:'b17',price:300,category:'background'},b18:{id:'b18',price:300,category:'background'},b19:{id:'b19',price:300,category:'background'},b20:{id:'b20',price:300,category:'background'},b21:{id:'b21',price:300,category:'background'},a21:{id:'a21',price:200,category:'avatar'},a22:{id:'a22',price:200,category:'avatar'},a27:{id:'a27',price:200,category:'avatar'},a28:{id:'a28',price:200,category:'avatar'},a29:{id:'a29',price:200,category:'avatar'},a30:{id:'a30',price:200,category:'avatar'},a31:{id:'a31',price:200,category:'avatar'},a32:{id:'a32',price:200,category:'avatar'},a33:{id:'a33',price:200,category:'avatar'},a34:{id:'a34',price:200,category:'avatar'},a35:{id:'a35',price:200,category:'avatar'},a36:{id:'a36',price:200,category:'avatar'},a37:{id:'a37',price:200,category:'avatar'},a38:{id:'a38',price:200,category:'avatar'},c31:{id:'c31',price:200,category:'car'},c32:{id:'c32',price:200,category:'car'},c33:{id:'c33',price:200,category:'car'},c34:{id:'c34',price:200,category:'car'},c35:{id:'c35',price:200,category:'car'},c36:{id:'c36',price:200,category:'car'},c37:{id:'c37',price:200,category:'car'},c38:{id:'c38',price:200,category:'car'},c39:{id:'c39',price:200,category:'car'},c40:{id:'c40',price:200,category:'car'},c41:{id:'c41',price:200,category:'car'},c42:{id:'c42',price:200,category:'car'},c43:{id:'c43',price:200,category:'car'}});
  ctx.shopAccount_=id=>id==='50154'
    ? {id:'50154',name:'학생(테스트)',balance:staleFormula?state.starting:state.starting-state.tx.reduce((s,r)=>s+r.금액,0),role:'STUDENT',status:'ACTIVE'}
    : id==='SHOP'?{id:'SHOP',name:'상점',balance:0,role:'MASTER',status:'ACTIVE'}:null;
@@ -187,8 +187,8 @@ test('new archer a27 and general a28 each charge 200 once and write canonical av
 });
 
 
-test('each premium ride c31-c35 debits exactly 200, credits SHOP and writes a ride ledger, one time only',()=>{
- for(const number of [31,32,33,34,35]){
+test('each premium ride c31-c43 debits exactly 200, credits SHOP and writes a ride ledger, one time only',()=>{
+ for(const number of [31,32,33,34,35,36,37,38,39,40,41,42,43]){
   const id='c'+number;
   const {purchase,state}=sandbox({balance:200});
   purchase('bank-50154','-Nbuild639-00000000',id);
@@ -206,9 +206,11 @@ test('each premium ride c31-c35 debits exactly 200, credits SHOP and writes a ri
 test('premium ride is rejected without published server SKU or enough cash',()=>{
  for(const scenario of [{balance:200,unpublishedCar:true},{balance:199}]){
   const {purchase,state}=sandbox(scenario);
-  purchase('bank-50154','-Nbuild639-00000001','c31');
+  for(const id of ['c31','c36','c37','c38','c39','c40','c41','c42','c43']){
+   purchase('bank-50154','-Nbuild639-low-'+id,id);
+  }
   assert.equal(state.commits,0);
-  assert.equal(state.rejected.length,1);
+  assert.equal(state.rejected.length,9);
  }
 });
 

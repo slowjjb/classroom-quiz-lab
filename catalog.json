@@ -927,6 +927,78 @@
       "price": 200,
       "category": "car",
       "imageUrl": "racing-assets/premium/c35.png"
+    },
+    {
+      "id": "c36",
+      "sprite": 36,
+      "name": "항공모함",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c36.png"
+    },
+    {
+      "id": "c37",
+      "sprite": 37,
+      "name": "구축함",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c37.png"
+    },
+    {
+      "id": "c38",
+      "sprite": 38,
+      "name": "F-14 톰캣",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c38.png"
+    },
+    {
+      "id": "c39",
+      "sprite": 39,
+      "name": "F-22 랩터",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c39.png"
+    },
+    {
+      "id": "c40",
+      "sprite": 40,
+      "name": "열기구",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c40.png"
+    },
+    {
+      "id": "c41",
+      "sprite": 41,
+      "name": "우주전함",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c41.png"
+    },
+    {
+      "id": "c42",
+      "sprite": 42,
+      "name": "우주전투기",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c42.png"
+    },
+    {
+      "id": "c43",
+      "sprite": 43,
+      "name": "로켓",
+      "starter": false,
+      "price": 200,
+      "category": "car",
+      "imageUrl": "racing-assets/premium/c43.png"
     }
   ]
 }
