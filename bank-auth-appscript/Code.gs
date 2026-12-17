@@ -13,6 +13,10 @@ const PURPLEKIT_AUTH={
   BLOCK_SECONDS:15*60
 };
 function doGet(e){
+  if(String(e?.parameter?.yearProtocol||'')==='1'){
+    const state=_bankSchoolYear_();
+    return ContentService.createTextOutput(JSON.stringify({protocol:1,year:state.year,phase:state.phase})).setMimeType(ContentService.MimeType.JSON);
+  }
   const tpl=HtmlService.createTemplateFromFile('Login');
   const q=e&&e.parameter||{};
   tpl.state=/^[A-Za-z0-9_-]{16,128}$/.test(String(q.state||''))?String(q.state):'';

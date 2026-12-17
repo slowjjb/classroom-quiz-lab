@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makeRulesV8} from '../js/rules-v8.js';
+import {makeRulesV9} from '../js/rules-v9.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const rules=JSON.parse(read('database.rules.json')).rules;
 
@@ -10,9 +11,12 @@ test('v8 generator reproduces the checked-in Firebase rules without weakening v0
  assert.ok(uid);
  const {v9:stagedShop,...throughV8}=rules;
  const previous=structuredClone(throughV8);
+ function unwrap(node){for(const [key,value] of Object.entries(node)){if((key==='.read'||key==='.write')&&typeof value==='string'){const end=value.indexOf(") && (!root.child('v9/schoolYear').exists()");assert.ok(end>0,'every permission must have the year gate');node[key]=value.slice(1,end);}else if(value&&typeof value==='object')unwrap(value);}}
+ unwrap(previous);
  previous.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate']=JSON.parse(makeRulesV8(uid)).rules.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'];
  delete previous.v2.rooms['$code'].members['$uid'].profile.backgroundId;
  assert.deepEqual(JSON.parse(makeRulesV8(uid)),{rules:previous});
+ assert.deepEqual(JSON.parse(makeRulesV9(uid)),{rules});
 });
 
 test('bank custom users must have verified claims and matching UID',()=>{
@@ -35,7 +39,8 @@ test('existing guest game and teacher/private analytics scopes remain',()=>{
   assert.match(ans['.read'],/anonymous/);
   assert.match(ans['.read'],/bankStudent === true/);
   const priv=rules[v].privateRuns['$code']['.read'];
-  assert.doesNotMatch(priv,/bankStudent/);
+  assert.doesNotMatch(priv.split(") && (!root.child('v9/schoolYear').exists()")[0],/bankStudent/);
+  assert.match(priv,/schoolEpoch/);
   assert.match(priv,/google\.com/);
  }
 });
