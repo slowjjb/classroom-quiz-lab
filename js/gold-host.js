@@ -5,7 +5,7 @@ import { makeShuffleBag, continuingGoldQuestionIndex, verifyGoldAnswer, shuffleG
 import { optionsArray, escapeCsv } from './classic-core.js';
 import { buildGoldAccuracy, makeGoldPublicLearningResults } from './gold-analytics.js?v=6.0.0-alpha.14';
 import { normalizeQuestionImage } from './image-utils.js';
-import { createAvatarImage } from './avatars.js';
+import { createAvatarImage } from './avatars.js?v=avatars38';
 import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.26';
 import { makeRulesV6 } from './rules-v6.js?v=6.0.0-alpha.4';
 
