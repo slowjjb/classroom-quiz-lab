@@ -27,7 +27,7 @@ function fixture(){
 test('legacy 20-character catalog is permanently free',()=>{
  const {ctx}=fixture();
  const catalog=ctx.shopCatalog_();
- assert.equal(Object.keys(catalog).length,56);
+ assert.equal(Object.keys(catalog).length,65);
  for(let i=1;i<=20;i++){
   const id='a'+String(i).padStart(2,'0');
   assert.equal(catalog[id].price,0,id);

@@ -27,7 +27,7 @@ function sandbox({balance=1000,owned=false,failMirror=false,staleFormula=false,u
  // The tests replace sheet/database I/O only. The actual shopPurchase_ control
  // flow, price list, accounting guards and receipt retry logic are executed.
  // Simulate a future premium SKU while the original 20 are permanently free.
- ctx.shopCatalog_=()=>({a02:{id:'a02',price:250},a03:{id:'a03',price:200},b01:{id:'b01',price:100,category:'background'},b02:{id:'b02',price:100,category:'background'},b08:{id:'b08',price:300,category:'background'},b09:{id:'b09',price:300,category:'background'},b10:{id:'b10',price:300,category:'background'},b11:{id:'b11',price:300,category:'background'},b12:{id:'b12',price:300,category:'background'},a21:{id:'a21',price:200,category:'avatar'},a22:{id:'a22',price:200,category:'avatar'},a27:{id:'a27',price:200,category:'avatar'},a28:{id:'a28',price:200,category:'avatar'},a29:{id:'a29',price:200,category:'avatar'},a30:{id:'a30',price:200,category:'avatar'},a31:{id:'a31',price:200,category:'avatar'},a32:{id:'a32',price:200,category:'avatar'},a33:{id:'a33',price:200,category:'avatar'},a34:{id:'a34',price:200,category:'avatar'},a35:{id:'a35',price:200,category:'avatar'},a36:{id:'a36',price:200,category:'avatar'},a37:{id:'a37',price:200,category:'avatar'},a38:{id:'a38',price:200,category:'avatar'},c31:{id:'c31',price:200,category:'car'},c32:{id:'c32',price:200,category:'car'},c33:{id:'c33',price:200,category:'car'},c34:{id:'c34',price:200,category:'car'},c35:{id:'c35',price:200,category:'car'}});
+ ctx.shopCatalog_=()=>({a02:{id:'a02',price:250},a03:{id:'a03',price:200},b01:{id:'b01',price:100,category:'background'},b02:{id:'b02',price:100,category:'background'},b08:{id:'b08',price:300,category:'background'},b09:{id:'b09',price:300,category:'background'},b10:{id:'b10',price:300,category:'background'},b11:{id:'b11',price:300,category:'background'},b12:{id:'b12',price:300,category:'background'},b13:{id:'b13',price:300,category:'background'},b14:{id:'b14',price:300,category:'background'},b15:{id:'b15',price:300,category:'background'},b16:{id:'b16',price:300,category:'background'},b17:{id:'b17',price:300,category:'background'},b18:{id:'b18',price:300,category:'background'},b19:{id:'b19',price:300,category:'background'},b20:{id:'b20',price:300,category:'background'},b21:{id:'b21',price:300,category:'background'},a21:{id:'a21',price:200,category:'avatar'},a22:{id:'a22',price:200,category:'avatar'},a27:{id:'a27',price:200,category:'avatar'},a28:{id:'a28',price:200,category:'avatar'},a29:{id:'a29',price:200,category:'avatar'},a30:{id:'a30',price:200,category:'avatar'},a31:{id:'a31',price:200,category:'avatar'},a32:{id:'a32',price:200,category:'avatar'},a33:{id:'a33',price:200,category:'avatar'},a34:{id:'a34',price:200,category:'avatar'},a35:{id:'a35',price:200,category:'avatar'},a36:{id:'a36',price:200,category:'avatar'},a37:{id:'a37',price:200,category:'avatar'},a38:{id:'a38',price:200,category:'avatar'},c31:{id:'c31',price:200,category:'car'},c32:{id:'c32',price:200,category:'car'},c33:{id:'c33',price:200,category:'car'},c34:{id:'c34',price:200,category:'car'},c35:{id:'c35',price:200,category:'car'}});
  ctx.shopAccount_=id=>id==='50154'
    ? {id:'50154',name:'학생(테스트)',balance:staleFormula?state.starting:state.starting-state.tx.reduce((s,r)=>s+r.금액,0),role:'STUDENT',status:'ACTIVE'}
    : id==='SHOP'?{id:'SHOP',name:'상점',balance:0,role:'MASTER',status:'ACTIVE'}:null;
@@ -38,7 +38,7 @@ function sandbox({balance=1000,owned=false,failMirror=false,staleFormula=false,u
  ctx.shopAppend_=(sheet,headers,obj)=>({sheet,obj});
  ctx.shopDb_=(path,method,value)=>path.startsWith('v9/shop/catalog/c3')&&method==='get'
    ? (unpublishedCar?null:{id:path.split('/').at(-1),category:'car',price:200})
-   : /^v9\/shop\/catalog\/b(0[8-9]|1[0-2])$/.test(path)&&method==='get'
+   : /^v9\/shop\/catalog\/b(0[8-9]|1[0-9]|2[01])$/.test(path)&&method==='get'
      ? (unpublishedIllustrated?null:{id:path.split('/').at(-1),category:'background',price:300})
      : ({path,method,value});
  ctx.shopApprove_=(uid,req,item,price,txId,sid)=>{
@@ -240,7 +240,7 @@ test('premium ride publisher accepts 34 or 36 preexisting SKUs without touching 
   });
   runInContext(source+'\n;globalThis.__publish=shopPublishPremiumRides;',ctx);
   const all=ctx.shopCatalog_();
-  const existing=Object.fromEntries(Object.entries(all).filter(([id])=>!/^a(29|3[0-8])$/.test(id)&&!id.startsWith('c')&&!/^b(0[8-9]|1[0-2])$/.test(id)&&(!/^a2[78]$/.test(id)||publishedAvatars===8)));
+  const existing=Object.fromEntries(Object.entries(all).filter(([id])=>!/^a(29|3[0-8])$/.test(id)&&!id.startsWith('c')&&!/^b(0[8-9]|1[0-9]|2[01])$/.test(id)&&(!/^a2[78]$/.test(id)||publishedAvatars===8)));
   const writes=[];
   ctx.shopTxSheet_=()=>({});ctx.shopOwnSheet_=()=>({});ctx.shopReceiptSheet_=()=>({});
   ctx.shopAccount_=id=>id==='SHOP'?{role:'MASTER',status:'ACTIVE'}:null;
@@ -259,7 +259,7 @@ test('premium ride publisher accepts 34 or 36 preexisting SKUs without touching 
 });
 
 test('illustrated backgrounds b08-b12 each cost 300 with exactly one ledger debit and one receipt',()=>{
- for(const id of ['b08','b09','b10','b11','b12']){
+ for(const id of ['b08','b09','b10','b11','b12','b13','b14','b15','b16','b17','b18','b19','b20','b21']){
   const {purchase,state}=sandbox({balance:300});
   purchase('bank-50154','-Nillustrated-300-test',id);
   assert.equal(state.commits,1,id);

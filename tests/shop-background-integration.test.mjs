@@ -16,8 +16,8 @@ test('original free + seven 100-unit backgrounds coexist with five new 300-unit 
  assert.equal(validBackgroundId('b01'),true);
  assert.equal(validBackgroundId('b08'),true);
  assert.equal(validBackgroundId('b12'),true);
- assert.equal(validBackgroundId('b13'),false);
- assert.equal(backgroundPreset('b13').id,'b00');
+ assert.equal(validBackgroundId('b22'),false);
+ assert.equal(backgroundPreset('b22').id,'b00');
 });
 
 test('member-card backgrounds use only trusted color palette values',()=>{
@@ -85,7 +85,7 @@ test('catalog staging cannot enable purchases or alter bank balances',()=>{
 
 test('paid card has one uninterrupted paint layer behind transparent sprite in both rooms',()=>{
  const css=read('room-background-theme.css'),host=read('rooms.html'),join=read('join.html'),shop=read('shop.html');
- for(const html of [host,join,shop])assert.match(html,/room-background-theme\.css\?v=bg642-fit/);
+ for(const html of [host,join,shop])assert.match(html,/room-background-theme\.css\?v=bg21/);
  assert.match(css,/#room-detail #room-members \.student-item\[data-background-id\]/);
  assert.match(css,/\.join-page #join-members \.student-item\[data-background-id\]/);
  assert.match(css,/#room-detail #room-members \.student-item\[data-background-id\] > \.avatar-pixel/);
@@ -132,7 +132,7 @@ test('illustrated scene artwork is 15% smaller within the same preview and lobby
  assert.ok(css.includes('background-position:right center,center center;'));
  assert.ok(css.includes('background-repeat:no-repeat,repeat;'));
  for(const path of ['shop.html','join.html','rooms.html']){
-  assert.ok(read(path).includes('room-background-theme.css?v=bg642-fit'),path);
+  assert.ok(read(path).includes('room-background-theme.css?v=bg21'),path);
  }
  // The compact store preview frame should stay identical to seven pastel cards.
  const shopCss=read('shop.css');

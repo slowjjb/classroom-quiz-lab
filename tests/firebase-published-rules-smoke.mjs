@@ -54,10 +54,12 @@ try{
     const publishedExtra=extra.filter(id=>Object.prototype.hasOwnProperty.call(catalog||{},id));
     const premiumCars=Array.from({length:5},(_,i)=>'c'+String(i+31));
     const illustrated=Array.from({length:5},(_,i)=>'b'+String(i+8).padStart(2,'0'));
+    const newArt=Array.from({length:9},(_,i)=>'b'+(13+i));
+    const publishedNewArt=newArt.filter(id=>Object.prototype.hasOwnProperty.call(catalog||{},id));
     const publishedArt=illustrated.filter(id=>Object.prototype.hasOwnProperty.call(catalog||{},id));
     const publishedPremium=premium.filter(id=>Object.prototype.hasOwnProperty.call(catalog||{},id));
     const publishedCars=premiumCars.filter(id=>Object.prototype.hasOwnProperty.call(catalog||{},id));
-    const stageValid=[0,10].includes(publishedExtra.length) && publishedExtra.every(id=>catalog[id]?.price===200&&catalog[id]?.category==='avatar')
+    const stageValid=[0,9].includes(publishedNewArt.length)&&publishedNewArt.every(id=>catalog[id]?.price===300&&catalog[id]?.category==='background') && [0,10].includes(publishedExtra.length) && publishedExtra.every(id=>catalog[id]?.price===200&&catalog[id]?.category==='avatar')
       && [0,6,8].includes(publishedPremium.length)
       && publishedPremium.every((id,i)=>id===premium[i])
       && publishedPremium.every(id=>catalog[id]?.price===200&&catalog[id]?.category==='avatar')
@@ -68,7 +70,7 @@ try{
       && publishedCars.every(id=>catalog[id]?.price===200&&catalog[id]?.category==='car')
       && (publishedCars.length===0||publishedPremium.length>=6);
     const ok=!!catalog&&stageValid
-      &&Object.keys(catalog).length===28+publishedPremium.length+publishedCars.length+publishedArt.length+publishedExtra.length
+      &&Object.keys(catalog).length===28+publishedPremium.length+publishedCars.length+publishedArt.length+publishedExtra.length+publishedNewArt.length
       &&baseAvatars.every(id=>catalog[id]?.price===0&&catalog[id]?.category==='avatar')
       &&catalog.b00?.price===0&&catalog.b00?.category==='background'
       &&pastel.every(id=>catalog[id]?.price===100&&catalog[id]?.category==='background');
