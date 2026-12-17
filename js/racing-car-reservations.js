@@ -3,7 +3,7 @@ import {isKnownRacingCar} from './premium-racing-rides.js?v=build639-catalog1';
 // Students send car requests, but ONLY the authenticated teacher client
 // commits the registry. All 30 cars + one car per UID are atomic together.
 import {ref, get, set, onValue, runTransaction, serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import {applyCarRequest,normalizedRacingGarage} from './racing-garage-core.js';
+import {applyCarRequest,normalizedRacingGarage} from './racing-garage-core.js?v=1-catalog1';
 
 const CODE_RE=/^\d{6}$/;
 const UID_RE=/^[A-Za-z0-9_-]{8,128}$/;
