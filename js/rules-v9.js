@@ -38,5 +38,15 @@ export function makeRulesV9(teacherUid){
  // have verified bank ownership even if the global shop is disabled.
  const premium="newData.isString() && newData.val().matches(/^a[0-9]{2}$/) && root.child('v9/shop/catalog/' + newData.val()).child('id').val() === newData.val() && root.child('v9/shop/catalog/' + newData.val()).child('category').val() === 'avatar' && auth.uid.matches(/^bank-501[0-9]{2}$/) && root.child('v9/shop/owned/' + auth.uid + '/' + newData.val()).val() === true";
  profile.avatarId['.validate']="(("+old+") || ("+premium+")) && (!(auth.uid.matches(/^bank-501[0-9]{2}$/) && root.child('v9/shop/enabled').val() === true) || root.child('v9/shop/owned/' + auth.uid + '/' + newData.val()).val() === true)";
+ // Gate every existing permission, including inherited room permissions.
+ const yearGate="(auth == null || (!auth.uid.matches(/^bank-501[0-9]{2}$/) && auth.token.bankStudent !== true) || (!root.child('v9/schoolYear').exists() || (root.child('v9/schoolYear').child('phase').val() === 'OPEN' && (root.child('v9/schoolYear').child('legacy').val() === true || (auth.token.schoolYear === root.child('v9/schoolYear').child('year').val() && auth.token.schoolEpoch === root.child('v9/schoolYear').child('epoch').val() && auth.token.auth_time >= root.child('v9/schoolYear').child('minAuthTime').val())))))";
+ function gatePermissions(node){
+  for(const [key,value] of Object.entries(node)){
+   if((key==='.read'||key==='.write')&&(typeof value==='string'||value===true))node[key]='('+value+') && '+yearGate;
+   else if(value&&typeof value==='object')gatePermissions(value);
+  }
+ }
+ gatePermissions(r);
+ r.v9.schoolYear={'.read':false,'.write':false};
  return JSON.stringify(data,null,2)+'\n';
 }

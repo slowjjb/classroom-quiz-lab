@@ -231,3 +231,26 @@ test('future SKU can be purchased and equipped without changing rules; unpublish
  await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a97'}));
  await assertFails(set(ref(bob,'v9/shop/equipped/bank-50155'),{avatarId:'a99'}));
 });
+
+test('school-year closure blocks old bank identities everywhere; fresh epoch only after reopening',async()=>{
+ const old=bank('50154');
+ const token=(year,epoch,auth_time)=>env.authenticatedContext('bank-50154',{bankStudent:true,bankAccountId:'50154',schoolYear:year,schoolEpoch:epoch,auth_time,firebase:{sign_in_provider:'custom'}}).database();
+ const now=Math.floor(Date.now()/1000);
+ const fresh=token(2027,'new-epoch',now),wrong=token(2026,'old-epoch',now),stale=token(2027,'new-epoch',now-100);
+ const state=async s=>env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v9/schoolYear'),s));
+ await state({year:2026,phase:'OPEN',legacy:true,epoch:'legacy',minAuthTime:0});
+ await assertSucceeds(get(ref(old,'v9/shop/owned/bank-50154')));
+ await state({year:2027,phase:'CLOSED',legacy:false,epoch:'new-epoch',minAuthTime:now});
+ for(const who of [old,fresh,wrong,stale]){
+  await assertFails(get(ref(who,'v9/shop/owned/bank-50154')));
+  await assertFails(get(ref(who,'v8/bankStudentCheck')));
+  await assertFails(set(ref(who,'v9/shop/equipped/bank-50154'),{avatarId:'a01'}));
+ }
+ await state({year:2027,phase:'OPEN',legacy:false,epoch:'new-epoch',minAuthTime:now});
+ for(const who of [old,wrong,stale])await assertFails(get(ref(who,'v9/shop/owned/bank-50154')));
+ await assertSucceeds(get(ref(fresh,'v8/bankStudentCheck')));
+ await assertSucceeds(get(ref(fresh,'v9/shop/owned/bank-50154')));
+ await assertSucceeds(set(ref(fresh,'v9/shop/equipped/bank-50154'),{avatarId:'a01'}));
+ await assertFails(set(ref(fresh,'v9/schoolYear'),{year:2028,phase:'OPEN'}));
+ await assertSucceeds(get(ref(guest(),'v9/shop/catalog')));
+});
