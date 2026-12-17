@@ -98,16 +98,16 @@ test('200-unit new avatar purchase requests are authorized but legacy free IDs n
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumGeneral28'),{itemId:'a28',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NillustratedBg300'),{itemId:'b08',createdAt:serverTimestamp()}));
  for(let i=13;i<=21;i++)await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NnewBg'+i+'test'),{itemId:'b'+i,createdAt:serverTimestamp()}));
- await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidBgB22'),{itemId:'b22',createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidBgB22'),{itemId:'b100',createdAt:serverTimestamp()}));
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinjectedBg300'),{itemId:'b08',price:1,createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumPanokseon31'),{itemId:'c31',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(bank('50155'),'v9/shop/requests/bank-50155/-NpremiumTank35'),{itemId:'c35',createdAt:serverTimestamp()}));
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidCar30'),{itemId:'c30',createdAt:serverTimestamp()}));
- await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidCar36'),{itemId:'c36',createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidCar36'),{itemId:'c00',createdAt:serverTimestamp()}));
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NpriceInjectionCar31'),{itemId:'c31',price:1,createdAt:serverTimestamp()}));
  await assertFails(set(ref(guest(),'v9/shop/requests/bank-50154/-NguestCar31'),{itemId:'c31',createdAt:serverTimestamp()}));
  for(let i=29;i<=38;i++)await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NnewAvatar'+i+'test'),{itemId:'a'+i,createdAt:serverTimestamp()}));
- await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidAvatar39'),{itemId:'a39',createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidAvatar39'),{itemId:'a00',createdAt:serverTimestamp()}));
  await assertFails(set(ref(guest(),'v9/shop/requests/bank-50154/-NguestCannotBuy200'),{itemId:'a21',createdAt:serverTimestamp()}));
 });
 test('buyer cannot write any purchase request while the shop is disabled',async()=>{
@@ -216,6 +216,7 @@ test('future SKU can be purchased and equipped without changing rules; unpublish
  await env.withSecurityRulesDisabled(async ctx=>{
   const db=ctx.database();
   await set(ref(db,'v9/shop/enabled'),true);
+  for(const id of ['a97','b98','c98'])await set(ref(db,'v9/shop/catalog/'+id),null);
   await set(ref(db,'v9/shop/catalog/a99'),{id:'a99',name:'future',category:'avatar',price:450});
   await set(ref(db,'v9/shop/catalog/b99'),{id:'b99',name:'future',category:'background',price:350});
   await set(ref(db,'v9/shop/catalog/c99'),{id:'c99',name:'future',category:'car',price:400});

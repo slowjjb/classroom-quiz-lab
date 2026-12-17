@@ -328,13 +328,13 @@ function shopLoadOfficialCatalog_(){
   const body=res.getContentText();
   if(body.length>200000)throw Error('상품 목록 용량 초과');
   const doc=JSON.parse(body);
-  if(doc.schemaVersion!==1||!Array.isArray(doc.items)||doc.items.length>297)throw Error('상품 목록 형식 오류');
+  if(doc.schemaVersion!==1||!Array.isArray(doc.items)||doc.items.length>298)throw Error('상품 목록 형식 오류');
   const seen=new Set(),result={};
   for(const item of doc.items){
     if(!item||typeof item.id!=='string'||!(/^[abc][0-9]{2}$/.test(item.id))||seen.has(item.id))throw Error('상품 ID 오류 또는 중복');
     const id=item.id,n=Number(id.slice(1)),category={a:'avatar',b:'background',c:'car'}[id[0]];
     const free=(category==='avatar'&&n>=1&&n<=20)||(category==='background'&&n===0)||(category==='car'&&n>=1&&n<=30);
-    if(item.category!==category||((category==='avatar'||category==='car')&&n===0)||typeof item.name!=='string'||!item.name.trim()||item.name.length>80||item.starter!==free||!Number.isSafeInteger(item.price)||item.price<0||item.price>PKSHOP.MAX_PRICE||(free?item.price!==0:item.price===0))throw Error('상품 정보 오류: '+id);
+    if(item.category!==category||((category==='avatar'||category==='car')&&n===0)||typeof item.name!=='string'||!item.name.trim()||item.name.length>80||/[\u0000-\u001f\u007f]/.test(item.name)||item.starter!==free||!Number.isSafeInteger(item.price)||item.price<0||item.price>PKSHOP.MAX_PRICE||(free?item.price!==0:item.price===0))throw Error('상품 정보 오류: '+id);
     if(category==='car'&&item.sprite!==n)throw Error('탈것 번호 오류: '+id);
     seen.add(id);
     if(category==='car'&&free)continue; // Legacy free cars are not bank inventory.
