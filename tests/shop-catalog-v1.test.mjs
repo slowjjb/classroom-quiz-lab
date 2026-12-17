@@ -43,3 +43,21 @@ test('malformed, missing or changed old stock and unsafe new prices stop before 
  }
  const {ctx,current,writes}=fixture();current.a21.price=1;assert.throws(()=>ctx.shopPublishCatalog());assert.equal(writes.length,0);
 });
+
+test('December rides c36-c43 append exactly eight 200-unit products without modifying earlier catalog',()=>{
+ const {ctx,current,writes}=fixture(official);
+ const ids=Array.from({length:8},(_,i)=>'c'+(36+i));
+ const old=JSON.stringify(current);
+ assert.equal(Object.keys(current).length,65);
+ assert.equal(ctx.shopCheckCatalog().newItems.length,8);
+ assert.equal(writes.length,0);
+ assert.equal(JSON.stringify(current),old);
+ assert.equal(ctx.shopPublishCatalog().newItems.length,8);
+ assert.equal(writes.length,1);
+ assert.deepEqual(Object.keys(writes[0]).sort(),ids);
+ for(const id of ids)assert.equal(current[id].price,200);
+ assert.equal(Object.keys(current).length,73);
+ assert.equal(JSON.stringify(Object.fromEntries(Object.entries(current).filter(([id])=>!ids.includes(id)))),old);
+ assert.equal(ctx.shopPublishCatalog().newItems.length,0);
+ assert.equal(writes.length,1);
+});

@@ -1,10 +1,10 @@
-import { startQuizView, stopQuizView, setAvatarRoster } from './classic-student.js?v=3.14';
-import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.43';
+import { startQuizView, stopQuizView, setAvatarRoster } from './classic-student.js?v=3.14-catalog-60e83798';
+import { startGoldView, stopGoldView } from './gold-student.js?v=6.0.0-alpha.43-catalog-60e83798';
 import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-alpha.43';
-import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.43-catalog1';
-import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.43-catalog1';
-import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js?v=avatars38-catalog1';
-import {applyCardBackground,validBackgroundId} from './shop-catalog-presets.js?v=bg21-catalog1';
+import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.43-catalog-60e83798';
+import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.43-catalog-60e83798';
+import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js?v=avatars38-catalog-60e83798';
+import {applyCardBackground,validBackgroundId} from './shop-catalog-presets.js?v=bg21-catalog-60e83798';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
 import {getBankStudentName} from './bank-name-prefill.js';

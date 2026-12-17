@@ -102,6 +102,8 @@ test('200-unit new avatar purchase requests are authorized but legacy free IDs n
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinjectedBg300'),{itemId:'b08',price:1,createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NpremiumPanokseon31'),{itemId:'c31',createdAt:serverTimestamp()}));
  await assertSucceeds(set(ref(bank('50155'),'v9/shop/requests/bank-50155/-NpremiumTank35'),{itemId:'c35',createdAt:serverTimestamp()}));
+ for(let i=36;i<=43;i++)await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NnewRide'+i+'test'),{itemId:'c'+i,createdAt:serverTimestamp()}));
+ await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NunpublishedCar44'),{itemId:'c44',createdAt:serverTimestamp()}));
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidCar30'),{itemId:'c30',createdAt:serverTimestamp()}));
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NinvalidCar36'),{itemId:'c00',createdAt:serverTimestamp()}));
  await assertFails(set(ref(alice,'v9/shop/requests/bank-50154/-NpriceInjectionCar31'),{itemId:'c31',price:1,createdAt:serverTimestamp()}));
@@ -207,7 +209,17 @@ test('premium racing car claims require verified bank ownership, while legacy 01
  await assertFails(request('guest-test',guest(),'31',3));
  await assertSucceeds(request('bank-50155',bank('50155'),'01',4));
  await assertSucceeds(request('guest-test',guest(),'02',5));
- await assertFails(request('bank-50154',bank('50154'),'36',6));
+ for(let i=36;i<=43;i++)await assertFails(request('bank-50154',bank('50154'),String(i),i));
+ await env.withSecurityRulesDisabled(async ctx=>{
+  for(let i=36;i<=43;i++)await set(ref(ctx.database(),'v9/shop/owned/bank-50154/c'+i),true);
+ });
+ for(let i=36;i<=43;i++){
+  await assertSucceeds(request('bank-50154',bank('50154'),String(i),i+100));
+  await assertFails(request('bank-50155',bank('50155'),String(i),i+100));
+  await assertFails(request('guest-test',guest(),String(i),i+100));
+ }
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v9/shop/catalog/c43'),null));
+ await assertFails(request('bank-50154',bank('50154'),'43',200));
 });
 
 test('future SKU can be purchased and equipped without changing rules; unpublished and wrong category denied',async()=>{

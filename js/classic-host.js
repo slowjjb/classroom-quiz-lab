@@ -1,11 +1,11 @@
 import { auth, db, formatError } from './firebase.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, get, set, update, onValue, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import { makeRulesV6 } from './rules-v6.js?v=6.0.0-alpha.4';
-import { createAvatarImage } from './avatars.js?v=avatars38';
+import { makeRulesV6 } from './rules-v6.js?v=6.0.0-alpha.4-catalog-60e83798';
+import { createAvatarImage } from './avatars.js?v=avatars38-catalog-60e83798';
 import { gradeAnswer, correctDisplay, optionsArray, totalScores, ranking, escapeCsv, buildRoundReport, autoRevealAttendance } from './classic-core.js?v=3.8';
 import { normalizeQuestionImage, fullQuestionImageUrl } from './image-utils.js?v=3.4';
-import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.25';
+import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.25-catalog-60e83798';
 import { buildClassAccuracy } from './classic-analytics.js?v=3.13';
 
 const $ = x => document.getElementById(x);

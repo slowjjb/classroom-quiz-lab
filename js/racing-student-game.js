@@ -3,7 +3,7 @@ import {gameIsPaused,gameRemainingSeconds,renderStudentPause} from './game-pause
 import {db,formatError} from './firebase.js';
 import {ref,onValue,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 import {racingStandings,RACING_REWARDS} from './racing-game-core.js';
-import {racingRideImage} from './premium-racing-rides.js?v=build638-catalog1';
+import {racingRideImage} from './premium-racing-rides.js?v=build638-catalog-60e83798';
 import {createRacingAudio,RACING_TRACKS} from './racing-audio.js?v=6.0.0-alpha.26';
 import {fullQuestionImageUrl} from './image-utils.js';
 const $=id=>document.getElementById(id);

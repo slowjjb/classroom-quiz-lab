@@ -1,4 +1,4 @@
-import {isKnownRacingCar} from './premium-racing-rides.js?v=build639-catalog1';
+import {isKnownRacingCar} from './premium-racing-rides.js?v=build639-catalog-60e83798';
 // Pure, deterministic v6 garage registry transition.
 // No Firebase imports: safe to run with node --test offline.
 const UID_RE=/^[A-Za-z0-9_-]{8,128}$/;
