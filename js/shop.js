@@ -2,7 +2,7 @@
 // The bank server alone decides purchase prices and appends transactions.
 import {auth,db,isConfigured,formatError} from './firebase.js';
 import {AVATARS,createAvatarImage} from './avatars.js?v=avatars38';
-import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=bg640';
+import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=bg21';
 import {PREMIUM_RIDES,racingRideImage} from './premium-racing-rides.js?v=build639';
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {ref,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
@@ -223,7 +223,7 @@ async function buy(id,item,button){
  // authenticated server catalog price and category.
  const approved=state.catalog[id];
  const isPastel=/^b0[1-7]$/.test(id)&&approved?.category==='background'&&approved.price===100&&item.price===100;
- const isIllustrated=/^b(0[8-9]|1[0-2])$/.test(id)&&approved?.category==='background'&&approved.price===300&&item.price===300;
+ const isIllustrated=/^b(0[8-9]|1[0-9]|2[01])$/.test(id)&&approved?.category==='background'&&approved.price===300&&item.price===300;
  const isJoseon=/^a(2[1-9]|3[0-8])$/.test(id)&&approved?.category==='avatar'&&approved.price===200&&item.price===200;
  const isCar=/^c3[1-5]$/.test(id)&&approved?.category==='car'&&approved.price===200&&item.price===200;
  if(!isPastel&&!isIllustrated&&!isJoseon&&!isCar)return;
