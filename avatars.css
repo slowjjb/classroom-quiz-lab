@@ -60,3 +60,19 @@
 #avatar-self{flex-wrap:wrap}
 #avatar-self .avatar-self-text{flex:1 1 110px}
 #avatar-self #avatar-choose,#avatar-self #avatar-shop-link{white-space:nowrap}
+
+/* One lobby wardrobe: character grid unchanged, wide card previews for backgrounds. */
+.avatar-style-tabs{display:flex;gap:8px;margin:0 0 16px;padding:5px;border:1px solid #ded8fb;border-radius:15px;background:#eeebfb}
+.avatar-style-tabs button{flex:1;min-height:42px;border:1px solid transparent;border-radius:11px;background:transparent;color:#554d85;font-size:14px;font-weight:800;cursor:pointer}
+.avatar-style-tabs button[aria-pressed=true]{background:#fff;color:#4d35bc;border-color:#d5ccff;box-shadow:0 2px 6px #39218415}
+.avatar-style-tabs button:focus-visible{outline:3px solid #ffbc51;outline-offset:2px}
+.avatar-style-tabs[hidden],.avatar-choice-grid[hidden],.background-choice-grid[hidden]{display:none!important}
+.background-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.background-choice.avatar-choice{min-height:0;gap:10px;padding:12px 9px}
+.background-choice-preview{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-width:0;aspect-ratio:4/1;min-height:55px;padding:6px 10px;border-radius:9px;background:linear-gradient(135deg,#f5f8fd,#e8effa);border:1px solid #d9dfed;overflow:hidden}
+.background-choice-preview[data-background-id]{background-color:var(--pk-card-base)!important;background-image:var(--pk-card-art,none),var(--pk-card-pattern,none)!important;background-size:cover,var(--pk-card-pattern-size,auto)!important;background-position:center,center!important;background-repeat:no-repeat,repeat!important}
+.background-choice-preview[data-background-finish=illustration]{background-size:auto 85%,var(--pk-card-pattern-size,auto)!important;background-position:right center,center!important}
+.background-choice-preview .avatar-pixel--sm{width:36px;height:36px}
+.background-choice-preview span{color:#263874;max-width:45%;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;text-shadow:0 1px 3px #fff,0 0 5px #fff}
+@media(max-width:700px){.background-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+@media(max-width:380px){.background-choice-grid{grid-template-columns:1fr}}
