@@ -51,8 +51,8 @@ test('prefill does not override reconnection or prevent editable nicknames',()=>
  assert.match(join,/if\(verifiedName\)\{/);
  assert.match(join,/\$\('join-name'\)\.value=verifiedName/);
  assert.match(join,/원하는 별명으로 수정할 수 있습니다/);
- assert.match(join,/if\(info\?\.code&&info\?\.name\)/);
- assert.ok(join.indexOf('if(info?.code&&info?.name)') < join.indexOf('const verifiedName=getBankStudentName'));
+ assert.match(join,/if\(info\?\.code&&info\?\.name&&/);
+ assert.ok(join.indexOf('if(info?.code&&info?.name&&') < join.indexOf('const verifiedName=getBankStudentName'));
  assert.match(join,/const requestedName=normalizeName\(inputName\)/);
  assert.match(join,/profileSnap\.exists\(\)\?normalizeName\(profileSnap\.val\(\)\.name\):requestedName/);
 });

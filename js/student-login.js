@@ -2,25 +2,31 @@
 import {auth,db,isConfigured,formatError} from './firebase.js';
 import {bankAuthUrl} from './bank-auth-config.js';
 import {saveBankStudentName} from './bank-name-prefill.js';
-import {signInWithCustomToken,signInAnonymously,signOut,onAuthStateChanged,getIdTokenResult} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
+import {signInWithCustomToken,signInAnonymously,signOut,onAuthStateChanged,getIdTokenResult,browserLocalPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {get,ref} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),roomCode=params.get('code')||'';
 const nextPage=params.get('next')==='shop'?'shop':'';
+const fromLobby=params.get('from')==='lobby';
+const bankOnly=nextPage==='shop'||params.get('bank')==='1';
 const destination=new URL(nextPage==='shop'?'shop.html':'join.html',location.href);
-if(nextPage!=='shop'&&/^\d{6}$/.test(roomCode))destination.searchParams.set('code',roomCode);
+if(/^\d{6}$/.test(roomCode))destination.searchParams.set('code',roomCode);
+if(fromLobby)destination.searchParams.set('from','lobby');
+if(bankOnly)destination.searchParams.set('bank','1');
 if(nextPage==='shop')$('student-direct-join').textContent='상점으로 돌아가기';
 $('student-direct-join').href=destination.href;
 const guestButton=$('student-guest-start'),bankButton=$('student-bank-start');
 const stateKey='purplekit-bank-login-state';
-const nextKey='purplekit-bank-login-next';
+const nextKey='purplekit-bank-login-next',codeKey='purplekit-bank-login-code';
+const roomKey='quizlab-v2-active-room',identityKey='quizlab-v2-room-identity';
+if(bankOnly)$('student-guest-card').hidden=true;
 let ready=false,busy=false,bankReady=false,checking=0;
 const status=(message,kind='')=>{
  const el=$('student-login-feedback');el.textContent=message;el.dataset.kind=kind;
 };
 function updateButtons(){
- guestButton.disabled=!ready||busy;
+ guestButton.disabled=bankOnly||!ready||busy;
  bankButton.disabled=!ready||busy||!bankReady;
 }
 async function assertBankRules(user){
@@ -38,9 +44,9 @@ async function handleReturn(){
  // Strip bearer token from the address immediately, before any async work.
  history.replaceState(null,'',location.pathname+location.search);
  const expected=sessionStorage.getItem(stateKey);
- const savedNext=sessionStorage.getItem(nextKey);
+ const savedNext=sessionStorage.getItem(nextKey),savedCode=sessionStorage.getItem(codeKey)||roomCode;
  sessionStorage.removeItem(stateKey);
- sessionStorage.removeItem(nextKey);
+ sessionStorage.removeItem(nextKey);sessionStorage.removeItem(codeKey);
  if(!expected||state!==expected){
    status('로그인 요청 확인에 실패했습니다. 퍼플킷 로그인 버튼부터 다시 시작해 주세요.','error');
    return true;
@@ -48,13 +54,21 @@ async function handleReturn(){
  if(!isConfigured){status('Firebase가 설정되지 않았습니다.','error');return true;}
  busy=true;updateButtons();status('은행 계정으로 Firebase에 로그인 중입니다…');
  try{
+   await auth.authStateReady();
+   await setPersistence(auth,browserLocalPersistence);
    const previous=auth.currentUser?.uid;
    const credential=await signInWithCustomToken(auth,token);
    await assertBankRules(credential.user);
    if(bankName)saveBankStudentName(sessionStorage,credential.user.uid,bankName);
-   if(previous!==credential.user.uid)sessionStorage.removeItem('quizlab-v2-active-room');
+   for(const key of [roomKey,identityKey]){
+     let saved=null;try{saved=JSON.parse(sessionStorage.getItem(key)||'null');}catch(_){}
+     if(saved&&((saved.uid&&saved.uid!==credential.user.uid)||(!saved.uid&&previous!==credential.user.uid)))sessionStorage.removeItem(key);
+   }
    status('학급은행 학생 계정으로 로그인했습니다. 게임으로 이동합니다.','success');
-   const afterBank=savedNext==='shop'?new URL('shop.html',location.href):destination;
+   const afterBank=new URL(savedNext?.startsWith('shop')?'shop.html':'join.html',location.href);
+   if(/^\d{6}$/.test(savedCode))afterBank.searchParams.set('code',savedCode);
+   if(savedNext==='shop-lobby')afterBank.searchParams.set('from','lobby');
+   afterBank.searchParams.set('bank','1');
    location.replace(afterBank.href);
  }catch(error){
    status(formatError(error),'error');
@@ -62,16 +76,19 @@ async function handleReturn(){
  return true;
 }
 async function guestStart(){
- if(!ready||busy)return;
+ if(bankOnly||!ready||busy)return;
  busy=true;updateButtons();status('비회원으로 게임에 참여합니다…');
  try{
+   await auth.authStateReady();
+   await setPersistence(auth,browserLocalPersistence);
    if(auth.currentUser&&!auth.currentUser.isAnonymous){
      await signOut(auth);
-     sessionStorage.removeItem('quizlab-v2-active-room');
+     sessionStorage.removeItem(roomKey);
    }
    if(!auth.currentUser)await signInAnonymously(auth);
    // Guests cannot shop; a guest login always leads to the normal game entry.
-   location.assign(new URL('join.html',location.href).href);
+   sessionStorage.removeItem(roomKey);sessionStorage.removeItem(identityKey);
+   location.assign(destination.href);
  }catch(error){status(formatError(error),'error');}
  finally{busy=false;updateButtons();}
 }
@@ -79,7 +96,8 @@ function bankStart(){
  if(!ready||busy||!bankReady)return;
  const state=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');
  sessionStorage.setItem(stateKey,state);
- if(nextPage==='shop')sessionStorage.setItem(nextKey,'shop');
+ sessionStorage.setItem(codeKey,roomCode);
+ if(nextPage==='shop')sessionStorage.setItem(nextKey,fromLobby?'shop-lobby':'shop');
  else sessionStorage.removeItem(nextKey);
  const url=new URL(bankAuthUrl);
  url.searchParams.set('state',state);
@@ -98,8 +116,8 @@ else{
    onAuthStateChanged(auth,async user=>{
      const epoch=++checking;ready=true;bankReady=false;updateButtons();
      if(!user){
-       status('비회원 또는 학급은행 계정을 선택해 주세요.');
-       if(!busy)void signInAnonymously(auth).catch(e=>status(formatError(e),'error'));
+       bankReady=!!bankAuthUrl;updateButtons();
+       status(bankOnly?'학급은행 계정으로 다시 로그인해 주세요.':'비회원 또는 학급은행 계정을 선택해 주세요.');
        return;
      }
      if(!bankAuthUrl){
@@ -117,9 +135,9 @@ else{
      }
      if(epoch!==checking)return;
      bankReady=true;updateButtons();
-     const tokenResult=await getIdTokenResult(user);
+     const tokenResult=await getIdTokenResult(user).catch(()=>null);
      if(epoch!==checking)return;
-     status(tokenResult.signInProvider==='custom'&&tokenResult.claims.bankStudent===true
+     status(tokenResult?.signInProvider==='custom'&&tokenResult.claims.bankStudent===true
        ?'학급은행 계정으로 로그인되어 있습니다. 다른 학생 계정으로 전환할 수 있습니다.'
        :'시작 방법을 선택해 주세요.');
    },error=>{ready=false;updateButtons();status(formatError(error),'error');});

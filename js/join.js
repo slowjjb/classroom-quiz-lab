@@ -15,6 +15,9 @@ import { ref, get, set, remove, onValue, onDisconnect, push, serverTimestamp, ru
 const $ = id => document.getElementById(id);
 const NAME_KEY='quizlab-v2-display-name', SESSION_KEY='quizlab-v2-active-room';
 const params=new URLSearchParams(location.search);
+const IDENTITY_KEY='quizlab-v2-room-identity';
+const readSession=key=>{try{return JSON.parse(sessionStorage.getItem(key)||'null');}catch{return null;}};
+const isBankUid=uid=>/^bank-501\d{2}$/.test(uid||'');
 let activeCode='', activeUser=null, sessionRef=null, unsubRoom=null, unsubConnection=null, joining=false, active=false, ended=false;
 let currentAvatarId='a01', avatarSaving=false, leaving=false, bankShopActive=false;
 let bankOwned=null, unsubAvatarOwnership=null, avatarContext=0;
@@ -36,6 +39,10 @@ function roomStatus(value){$('student-room-state').textContent=({lobby:'입장 �
 
 function setActive(flag){active=flag;$('join-room-btn').hidden=flag;$('leave-room-btn').hidden=!flag;$('join-code').disabled=flag;$('join-name').disabled=flag;$('student-room').hidden=!flag;$('avatar-self').hidden=!flag;}
 function syncAvatarShopEntry(){
+  const shopUrl=new URL('../shop.html',import.meta.url);
+  const code=activeCode||$('join-code').value.trim();
+  if(/^\d{6}$/.test(code)){shopUrl.searchParams.set('code',code);shopUrl.searchParams.set('from','lobby');}
+  $('avatar-shop-link').href=shopUrl.href;
   $('avatar-choose').hidden=false;
   $('avatar-shop-link').hidden=!bankShopActive;
 }
@@ -71,9 +78,9 @@ async function stopPresence() {
     try{await remove(old);}catch(_){/* 교사가 회원을 제거한 뒤에는 삭제 권한이 없을 수 있습니다. */}
   }
 }
-async function leaveRoom(showMessage=true){
+async function leaveRoom(showMessage=true,preserveSession=false){
   if(showMessage)await releaseRacingCarOnExplicitLeave();
-  sessionStorage.removeItem(SESSION_KEY);
+  if(!preserveSession)sessionStorage.removeItem(SESSION_KEY);
   stopQuizView();stopGoldView();stopFishingView();stopRacingGarageView();stopRacingGame();
   if($('avatar-dialog').open)$('avatar-dialog').close();
   setAvatarRoster({});
@@ -214,7 +221,7 @@ async function releaseOrphanClaim(claimRef,profileRef){
   try{if(!(await get(profileRef)).exists())await remove(claimRef);}catch(_){/* 후속 재접속 시 복구 또는 교사가 정리 가능 */}
 }
 async function joinRoom(automatic=false){
-  if(!isConfigured||joining||active)return;
+  if(!isConfigured||joining||active||leaving)return;
   joining=true;$('join-room-btn').disabled=true;
   const code=$('join-code').value.trim(),inputName=$('join-name').value.trim();
   try{
@@ -226,7 +233,15 @@ async function joinRoom(automatic=false){
     if(!siteReport.ok){demandUpdate(siteReport);return;}
     const requestedName=normalizeName(inputName);
     feedback('방과 이름 중복을 확인하고 있습니다…');
-    await setPersistence(auth,browserLocalPersistence);
+    await auth.authStateReady();
+    const recovery=readSession(SESSION_KEY),identity=readSession(IDENTITY_KEY);
+    const cachedBank=readSession('quizlab-v2-bank-name-prefill');
+    if(recovery?.code===code&&!recovery.uid&&isBankUid(cachedBank?.uid)&&auth.currentUser?.uid!==cachedBank.uid){guideBankRecovery(code);return;}
+    const expected=[recovery,identity].find(info=>info?.code===code&&isBankUid(info.uid)&&info.name===requestedName);
+    if((expected&&auth.currentUser?.uid!==expected.uid)||(params.get('bank')==='1'&&!isBankUid(auth.currentUser?.uid))){
+      guideBankRecovery(code);return;
+    }
+    if(!auth.currentUser)await setPersistence(auth,browserLocalPersistence);
     if(auth.currentUser&&!auth.currentUser.isAnonymous){
       const claims=await auth.currentUser.getIdTokenResult();
       const isBank=claims.signInProvider==='custom'&&claims.claims.bankStudent===true
@@ -279,6 +294,7 @@ async function joinRoom(automatic=false){
     if(meta.state!=='lobby'&&!profileSnap.exists())throw new Error('입장이 마감된 방입니다.');
     // 이미 가입한 익명 UID는 예전 이름으로만 복귀합니다. 닉네임 변경으로 선점을 우회할 수 없습니다.
     const displayName=profileSnap.exists()?normalizeName(profileSnap.val().name):requestedName;
+    if(auth.currentUser?.uid!==user.uid)throw new Error('로그인 상태가 변경되었습니다. 같은 계정으로 다시 입장해 주세요.');
     let claimRef=null;
     try{
       claimRef=await reserveName(code,displayName,user.uid);
@@ -297,7 +313,10 @@ async function joinRoom(automatic=false){
       throw error;
     }
     localStorage.setItem(NAME_KEY,displayName);$('join-name').value=displayName;
-    sessionStorage.setItem(SESSION_KEY,JSON.stringify({code,name:displayName}));
+    if(auth.currentUser?.uid!==user.uid)throw new Error('로그인 상태가 변경되었습니다. 같은 계정으로 다시 입장해 주세요.');
+    const roomSession=JSON.stringify({code,name:displayName,uid:user.uid});
+    sessionStorage.setItem(SESSION_KEY,roomSession);
+    sessionStorage.setItem(IDENTITY_KEY,roomSession);
     activeCode=code;activeUser=user;setActive(true);ended=false;
     currentAvatarId=normalizeAvatarId(bankShopActive?bankEquippedAvatar:profileSnap.val()?.avatarId);renderOwnAvatar();
     watchAvatarOwnership(user);
@@ -307,6 +326,7 @@ async function joinRoom(automatic=false){
     else startQuizView(code,user.uid);
     onlineStatus('실시간 서버 연결 중…');
     unsubRoom=onValue(ref(db,`v2/rooms/${code}`),snapshot=>renderRoom(snapshot.val()),err=>{
+      if(active&&auth.currentUser?.uid!==activeUser?.uid){void suspendRoom();return;}
       if(active&&(/permission.denied/i.test(String(err?.code||''))||/PERMISSION_DENIED/i.test(String(err?.message||'')))){
         if(!leaving){leaving=true;void leaveRoom(false).then(()=>feedback('교사가 참가 기록을 정리했거나 방에 대한 접근 권한이 해제됐습니다. 다시 입장해 주세요.','error')).finally(()=>{leaving=false;});}
         return;
@@ -314,31 +334,61 @@ async function joinRoom(automatic=false){
       feedback(`대기실 조회 실패: ${formatError(err)}`,'error');
     });
     watchConnection(user.uid,displayName);
-    if(!automatic) history.replaceState(null,'',`join.html?code=${code}`);
+    if(!automatic) history.replaceState(null,'',`join.html?code=${code}${isBankUid(user.uid)?'&bank=1':''}`);
   }catch(err){feedback(formatError(err)+(String(err?.code||'').includes('permission-denied')?' v4.12 규칙이 적용되어 있는지 선생님께 확인해 주세요.':''),'error');onlineStatus('입장 실패');
-    stopAvatarOwnership();bankShopActive=false;syncAvatarShopEntry();sessionStorage.removeItem(SESSION_KEY);if(unsubRoom){unsubRoom();unsubRoom=null;}setActive(false);stopQuizView();stopGoldView();stopFishingView();stopRacingGarageView();stopRacingGame();activeCode='';activeUser=null;
+    stopAvatarOwnership();bankShopActive=false;syncAvatarShopEntry();if(!automatic)sessionStorage.removeItem(SESSION_KEY);if(unsubRoom){unsubRoom();unsubRoom=null;}setActive(false);stopQuizView();stopGoldView();stopFishingView();stopRacingGarageView();stopRacingGame();activeCode='';activeUser=null;
   }finally{joining=false;$('join-room-btn').disabled=false;}
+}
+function guideBankRecovery(code){
+  const url=new URL('../login.html',import.meta.url);
+  if(/^\d{6}$/.test(code))url.searchParams.set('code',code);
+  url.searchParams.set('bank','1');
+  $('join-login-change').href=url.href;
+  $('join-login-change').textContent='학급은행 계정으로 다시 로그인';
+  onlineStatus('학급은행 로그인 필요');
+  feedback('기존 참가 기록은 보존되어 있습니다. 같은 학급은행 계정으로 다시 로그인하면 재입장할 수 있습니다.','error');
+}
+async function suspendRoom(){
+  if(!active||leaving)return;
+  const wasBank=isBankUid(activeUser?.uid),code=activeCode;
+  leaving=true;
+  try{await leaveRoom(false,true);}
+  finally{leaving=false;}
+  if(wasBank){
+    const info=readSession(SESSION_KEY);
+    if(info?.uid===auth.currentUser?.uid&&info?.code&&info?.name){$('join-code').value=info.code;$('join-name').value=info.name;void joinRoom(true);}
+    else guideBankRecovery(code);
+  }else feedback('로그인 상태가 변경되었습니다. 기존 로그인 방식으로 다시 참여해 주세요.','error');
 }
 $('join-room-btn').addEventListener('click',()=>joinRoom(false));
 $('leave-room-btn').addEventListener('click',()=>leaveRoom());
+$('join-code').addEventListener('input',()=>{
+  const url=new URL('../login.html',import.meta.url);
+  const code=$('join-code').value.trim();
+  if(/^\d{6}$/.test(code))url.searchParams.set('code',code);
+  $('join-login-change').href=url.href;
+});
 if(!isConfigured){feedback('Firebase 연결 설정이 필요합니다.','error');onlineStatus('설정 필요');$('join-room-btn').disabled=true;}
 else{
   onAuthStateChanged(auth, user=>{
-    if(active&&user?.uid!==activeUser?.uid){void leaveRoom(false);return;}
-    $('student-auth-mode').textContent=user?.uid?.startsWith('bank-501')&&!user.isAnonymous?'학급은행 계정':user?.providerData?.some(p=>p.providerId==='google.com')?'Google 계정':user?.isAnonymous?'비회원':'확인 중';
-    if(!active&&!joining){
-      let info=null;try{info=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(_){}
-      if(info?.code&&info?.name){
-        // Existing room nickname wins during refresh/reconnection; never rename a joined UID.
-        $('join-code').value=info.code;$('join-name').value=info.name;joinRoom(true);
-      }else{
-        // Prefill from the successfully authenticated bank label, not from a prior
-        // guest's browser-local nickname. The user can freely edit this field.
-        const verifiedName=getBankStudentName(sessionStorage,user?.uid);
-        if(verifiedName){
-          $('join-name').value=verifiedName;
-          $('join-name-hint').textContent='학급은행 이름이 자동 입력되었습니다. 원하는 별명으로 수정할 수 있습니다.';
+    $('student-auth-mode').textContent=isBankUid(user?.uid)&&!user.isAnonymous?'학급은행 계정':user?.providerData?.some(p=>p.providerId==='google.com')?'Google 계정':user?.isAnonymous?'비회원':'로그인 필요';
+    if(active&&user?.uid!==activeUser?.uid){void suspendRoom();return;}
+    if(!active&&!joining&&!leaving){
+      const info=readSession(SESSION_KEY);
+      if(info?.code&&info?.name&&(!fromUrl||info.code===fromUrl)){
+        $('join-code').value=info.code;$('join-name').value=info.name;
+        if(info.uid&&info.uid!==user?.uid){
+          if(isBankUid(info.uid))guideBankRecovery(info.code);
+          else feedback('기존 로그인 방식으로 다시 참여해 주세요.','error');
+          return;
         }
+        if(params.get('bank')==='1'&&!isBankUid(user?.uid)){guideBankRecovery(info.code);return;}
+        joinRoom(true);
+      }else{
+        const verifiedName=getBankStudentName(sessionStorage,user?.uid);
+        $('join-name-hint').textContent=verifiedName?'학급은행 이름이 자동 입력되었습니다. 원하는 별명으로 수정할 수 있습니다.':'이름 또는 별명을 입력해 주세요.';
+        if(verifiedName){$('join-name').value=verifiedName;}
+        if(params.get('bank')==='1'&&!isBankUid(user?.uid)){guideBankRecovery(fromUrl);return;}
         onlineStatus('참여 코드를 입력해 주세요.');
       }
     }

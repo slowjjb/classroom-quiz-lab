@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="styles.css?v=6.0.0-alpha.43">
 <link rel="stylesheet" href="avatars.css?v=3.11">
 <link rel="stylesheet" href="shop.css?v=bg641-preview">
-<script type="module" src="js/shop.js?v=bg640-avatars38-bg21-catalog-60e83798"></script>
+<script type="module" src="js/shop.js?v=bg640-avatars38-bg21-session2-catalog-60e83798"></script>
   <link rel="stylesheet" href="room-background-theme.css?v=bg21-catalog-60e83798">
 </head><body class="arcade-theme shop-body">
 <div class="shell">
@@ -22,7 +22,7 @@
 <div id="shop-locked" class="shop-locked" hidden>
  <h2>학급은행 학생 계정이 필요합니다</h2>
  <p>기존 학급은행 계정으로 로그인한 학생만 구매·보관함을 이용할 수 있습니다. 비회원 게임은 기존대로 이용할 수 있습니다.</p>
- <a class="btn btn-primary" href="login.html?next=shop">학급은행 계정으로 로그인</a>
+ <a class="btn btn-primary" id="shop-bank-login" href="login.html?next=shop">학급은행 계정으로 로그인</a>
 </div>
 <div id="shop-main" hidden>
 <nav class="shop-category-nav" aria-label="상품 종류">
@@ -38,7 +38,7 @@
 <div class="shop-catalog" id="shop-catalog"></div>
 <section class="shop-orders" id="shop-orders-panel"><h2>최근 구매 요청</h2><div id="shop-orders">아직 구매 요청이 없습니다.</div></section>
 </div>
-<div class="shop-back"><a href="join.html">게임 입장으로 돌아가기</a> · <a href="./">처음 화면</a></div>
+<div class="shop-back"><a id="shop-return" href="join.html">게임 입장으로 돌아가기</a> · <a href="./">처음 화면</a></div>
 </main>
 <footer>PURPLEKIT · 상점 구매는 학급은행 원장에 기록됩니다. 실제 결제 전 반드시 선생님이 운영을 승인해야 합니다.</footer>
 </div></body></html>

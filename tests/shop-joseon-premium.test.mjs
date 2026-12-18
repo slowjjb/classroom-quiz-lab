@@ -70,13 +70,14 @@ function lobbyFixture({bank=true,enabled=true}={}){
  getEl('join-code').value=code;getEl('join-name').value=profile.name;
  const snap=value=>({val:()=>value,exists:()=>value!=null});
  const ownedPath='v9/shop/owned/'+uid;
- const store=()=>({getItem:()=>null,setItem(){},removeItem(){}});
+ const store=()=>{const data=new Map();return {getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};};
+ const session=store();let authChange;let guestSignIns=0;
  const noop=()=>{};
- const auth={currentUser:user};
- const ctx=createContext({document:{getElementById:getEl,createElement:el},location:{search:''},URL,URLSearchParams,localStorage:store(),sessionStorage:store(),history:{replaceState:noop},
+ const auth={currentUser:user,authStateReady:async()=>{}};
+ const ctx=createContext({document:{getElementById:getEl,createElement:el},location:{search:''},URL,URLSearchParams,localStorage:store(),sessionStorage:session,history:{replaceState:noop},
   auth,db:{},isConfigured:true,formatError:e=>String(e),APP_BUILD:639,APP_VERSION:'test',checkPublishedVersion:async()=>({}),checkRoomVersion:()=>({ok:true}),
   AVATARS,normalizeAvatarId,avatarInfo:id=>AVATARS.find(a=>a.id===normalizeAvatarId(id)),createAvatarImage:el,validBackgroundId:()=>true,applyCardBackground:noop,
-  browserLocalPersistence:{},setPersistence:async()=>{},onAuthStateChanged:noop,normalizeName:n=>n,
+  browserLocalPersistence:{},setPersistence:async()=>{},onAuthStateChanged:(_auth,callback)=>{authChange=callback;},getBankStudentName:()=>'',signInAnonymously:async()=>{guestSignIns++;throw Error('unexpected guest signin');},normalizeName:n=>n,
   ref:(db,path='')=>path,get:async path=>snap(path===ownedPath?ownership:path==='v9/shop/enabled'?enabled:path.includes('/equipped/')?{avatarId:'a01',backgroundId:'b01'}:path.endsWith('/meta')?{state:'lobby',mode:'classic'}:path.endsWith('/profile')?profile:true),
   update:async(path,payload)=>writes.push([path,JSON.parse(JSON.stringify(payload))]),runTransaction:async()=>({committed:true}),
   onValue:(path,cb,error)=>{subscriptions.set(path,{cb,error});return ()=>subscriptions.delete(path);},
@@ -85,7 +86,7 @@ function lobbyFixture({bank=true,enabled=true}={}){
  });
  const js=read('js/join.js').replace(/^import .*;$/gm,'').replaceAll('import.meta.url',JSON.stringify('https://example.test/js/join.js'));
  runInContext(js,ctx);
- return {uid,code,ctx,auth,ownedPath,ownership,subscriptions,writes,getEl,snap,run:code=>runInContext(code,ctx),ids:()=>getEl('avatar-grid').children.map(x=>x.dataset?.avatarId).filter(Boolean)};
+ return {uid,code,ctx,auth,user,session,changeAuth:user=>{auth.currentUser=user;authChange(user);},guestSignIns:()=>guestSignIns,ownedPath,ownership,subscriptions,writes,getEl,snap,run:code=>runInContext(code,ctx),ids:()=>getEl('avatar-grid').children.map(x=>x.dataset?.avatarId).filter(Boolean)};
 }
 test('joined bank student sees newly purchased avatars live, chooses without leaving, and preserves the room',async()=>{
  const f=lobbyFixture();
@@ -133,4 +134,36 @@ test('disabled payments still permit owned equipment; guests see only legacy fre
  await guest.run("chooseAvatar('a02')");
  assert.deepEqual(guest.writes,[['v2/rooms/123456/members/guest-demo/profile',{avatarId:'a02'}]]);
  assert.equal(guest.subscriptions.has(guest.ownedPath),false);
+});
+
+test('shop link keeps the room code; auth loss preserves bank room, blocks guest, and restores same UID',async()=>{
+ const f=lobbyFixture();
+ await f.run('joinRoom()');
+ const link=new URL(f.getEl('avatar-shop-link').href);
+ assert.equal(link.searchParams.get('code'),f.code);
+ assert.equal(link.searchParams.get('from'),'lobby');
+ const saved=JSON.parse(f.session.getItem('quizlab-v2-active-room'));
+ assert.equal(saved.uid,f.uid);
+ f.changeAuth(null);
+ await new Promise(r=>setImmediate(r));
+ assert.equal(f.run('active'),false);
+ assert.deepEqual(JSON.parse(f.session.getItem('quizlab-v2-active-room')),saved);
+ assert.match(f.getEl('join-feedback').textContent,/같은 학급은행 계정/);
+ await f.run('joinRoom()');
+ assert.equal(f.guestSignIns(),0);
+ f.changeAuth({uid:'different-guest',isAnonymous:true});
+ await f.run('joinRoom()');
+ assert.equal(f.run('active'),false);
+ f.changeAuth(f.user);
+ await new Promise(r=>setImmediate(r));
+ assert.equal(f.run('active'),true);
+ assert.equal(f.run('activeUser.uid'),f.uid);
+ await f.run('leaveRoom()');
+ assert.equal(f.session.getItem('quizlab-v2-active-room'),null);
+ f.changeAuth(null);
+ await f.run('joinRoom()');
+ assert.equal(f.guestSignIns(),0);
+ f.changeAuth(f.user);
+ await f.run('joinRoom()');
+ assert.equal(f.run('active'),true);
 });
