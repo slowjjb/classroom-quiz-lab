@@ -55,3 +55,8 @@
 .avatar-choice.chosen::after{background:linear-gradient(135deg,#6652df,#9c6bec)}
 .avatar-dialog-header .btn{border-color:#b7a7fa}
 .avatar-self-text strong{color:#3a348f}
+
+/* Keep both lobby avatar actions available on narrow student screens. */
+#avatar-self{flex-wrap:wrap}
+#avatar-self .avatar-self-text{flex:1 1 110px}
+#avatar-self #avatar-choose,#avatar-self #avatar-shop-link{white-space:nowrap}
