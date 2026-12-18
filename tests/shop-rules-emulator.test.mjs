@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
 import test,{before,after,beforeEach} from 'node:test';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
 import {ref,get,set,update,serverTimestamp} from 'firebase/database';
@@ -242,4 +243,39 @@ test('future SKU can be purchased and equipped without changing rules; unpublish
  await assertSucceeds(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a99',backgroundId:'b99'}));
  await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154'),{avatarId:'a97'}));
  await assertFails(set(ref(bob,'v9/shop/equipped/bank-50155'),{avatarId:'a99'}));
+});
+
+test('lobby avatar equip updates both owned equipment and existing profile atomically, preserving background and presence',async()=>{
+ const uid='bank-50154',code='123456',profile='v2/rooms/'+code+'/members/'+uid+'/profile',equipment='v9/shop/equipped/'+uid;
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const db=ctx.database();
+  await set(ref(db,'v2/rooms/'+code),{
+   meta:{state:'lobby',mode:'classic',hostUid:JSON.parse(rules).rules.v2.versionCheck['.read'].split("auth.uid === '")[1]?.split("'")[0]},
+   nameClaims:{Alice:uid},
+   members:{[uid]:{profile:{name:'Alice',joinedAt:123,avatarId:'a01',backgroundId:'b01'},connections:{session1:{at:123,clientBuild:639}}}}
+  });
+  await set(ref(db,equipment),{avatarId:'a01',backgroundId:'b01'});
+  await set(ref(db,'v9/shop/enabled'),true);
+ });
+ const alice=bank('50154'),changes=id=>({[equipment+'/avatarId']:id,[profile+'/avatarId']:id});
+ await assertSucceeds(update(ref(alice),changes('a38')));
+ await assertFails(update(ref(alice),changes('a30')));
+ assert.equal((await get(ref(alice,profile+'/avatarId'))).val(),'a38');
+ assert.equal((await get(ref(alice,equipment+'/avatarId'))).val(),'a38');
+ assert.equal((await get(ref(alice,equipment+'/backgroundId'))).val(),'b01');
+ assert.equal((await get(ref(alice,profile+'/backgroundId'))).val(),'b01');
+ assert.equal((await get(ref(alice,profile+'/name'))).val(),'Alice');
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const db=ctx.database();
+  assert.equal((await get(ref(db,'v2/rooms/'+code+'/members/'+uid+'/connections/session1/at'))).val(),123);
+  await set(ref(db,'v9/shop/owned/'+uid+'/a30'),true);
+ });
+ await assertSucceeds(update(ref(alice),changes('a30')));
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v9/shop/enabled'),false));
+ await assertSucceeds(update(ref(alice),changes('a21')));
+ await assertFails(update(ref(bank('50155')),changes('a38')));
+ // An expelled student must not recreate their profile with an avatar update.
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v2/rooms/'+code+'/members/'+uid),null));
+ await assertFails(update(ref(alice),changes('a38')));
+ assert.equal((await get(ref(alice,equipment+'/avatarId'))).val(),'a21');
 });

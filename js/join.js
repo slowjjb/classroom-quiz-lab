@@ -17,6 +17,7 @@ const NAME_KEY='quizlab-v2-display-name', SESSION_KEY='quizlab-v2-active-room';
 const params=new URLSearchParams(location.search);
 let activeCode='', activeUser=null, sessionRef=null, unsubRoom=null, unsubConnection=null, joining=false, active=false, ended=false;
 let currentAvatarId='a01', avatarSaving=false, leaving=false, bankShopActive=false;
+let bankOwned=null, unsubAvatarOwnership=null, avatarContext=0;
 const savedName=localStorage.getItem(NAME_KEY); if(savedName)$('join-name').value=savedName;
 const fromUrl=params.get('code')||'';
 if(/^\d{6}$/.test(fromUrl))$('join-code').value=fromUrl;
@@ -35,8 +36,32 @@ function roomStatus(value){$('student-room-state').textContent=({lobby:'입장 �
 
 function setActive(flag){active=flag;$('join-room-btn').hidden=flag;$('leave-room-btn').hidden=!flag;$('join-code').disabled=flag;$('join-name').disabled=flag;$('student-room').hidden=!flag;$('avatar-self').hidden=!flag;}
 function syncAvatarShopEntry(){
-  $('avatar-choose').hidden=bankShopActive;
+  $('avatar-choose').hidden=false;
   $('avatar-shop-link').hidden=!bankShopActive;
+}
+function availableAvatars(){
+  return bankShopActive?AVATARS.filter(item=>bankOwned?.[item.id]===true):AVATARS.filter(item=>item.starter!==false);
+}
+function stopAvatarOwnership(){
+  avatarContext++;avatarSaving=false;bankOwned=null;
+  if(unsubAvatarOwnership){unsubAvatarOwnership();unsubAvatarOwnership=null;}
+}
+function watchAvatarOwnership(user){
+  if(!bankShopActive)return;
+  const context=avatarContext;
+  const stillHere=()=>active&&!ended&&context===avatarContext&&activeUser?.uid===user.uid&&auth.currentUser?.uid===user.uid;
+  unsubAvatarOwnership=onValue(ref(db,'v9/shop/owned/'+user.uid),snap=>{
+    if(!stillHere())return;
+    bankOwned=snap.val()||{};
+    if($('avatar-dialog').open)buildAvatarPicker();
+  },()=>{
+    if(!stillHere())return;
+    bankOwned=null;
+    if($('avatar-dialog').open){
+      buildAvatarPicker();
+      $('avatar-feedback').textContent='보유 캐릭터를 확인하지 못했습니다. 연결 상태를 확인해 주세요.';
+    }
+  });
 }
 async function stopPresence() {
   if(unsubConnection){unsubConnection();unsubConnection=null;}
@@ -53,7 +78,7 @@ async function leaveRoom(showMessage=true){
   if($('avatar-dialog').open)$('avatar-dialog').close();
   setAvatarRoster({});
   if(unsubRoom){unsubRoom();unsubRoom=null;}
-  setActive(false);ended=false;bankShopActive=false;syncAvatarShopEntry();
+  stopAvatarOwnership();setActive(false);ended=false;bankShopActive=false;syncAvatarShopEntry();
   await stopPresence();activeCode='';activeUser=null;
   onlineStatus('방에서 나왔습니다.');
   if(showMessage)feedback('대기실에서 나왔습니다. 이름은 재접속을 위해 보존됩니다.');
@@ -64,10 +89,10 @@ function renderRoom(data){
   if(!meta){feedback('방이 삭제되거나 존재하지 않습니다. 다시 참여해 주세요.','error');leaveRoom(false);return;}
   $('student-room-title').textContent=meta.title||'퀴즈 대기실';roomStatus(meta.state);
   $('student-room-meta').textContent=`참여 코드 ${activeCode} · ${meta.setTitle||'문제 미선택'} · ${meta.mode==='racing'?'대기실에서 자동차를 선택하고, 경주가 시작되면 문제를 풀어 달려요!':'게임을 시작하면 아래에 문제가 나타납니다.'}`;
-  $('avatar-self').hidden=meta.mode==='racing';
+  $('avatar-self').hidden=meta.state==='ended'||(meta.mode==='racing'&&meta.state!=='lobby');
   $('join-generic-wait').hidden=meta.mode==='racing';
   if(meta.state==='ended'&&!ended){
-    ended=true;feedback('선생님이 방을 종료했습니다. 대기실 나가기를 눌러 주세요.');stopQuizView();stopGoldView();stopFishingView();stopRacingGarageView();stopRacingGame();stopPresence();onlineStatus('방이 종료되었습니다.');
+    ended=true;stopAvatarOwnership();if($('avatar-dialog').open)$('avatar-dialog').close();feedback('선생님이 방을 종료했습니다. 대기실 나가기를 눌러 주세요.');stopQuizView();stopGoldView();stopFishingView();stopRacingGarageView();stopRacingGame();stopPresence();onlineStatus('방이 종료되었습니다.');
   }
   const roster=data.members||{};
   if(activeUser&&!roster[activeUser.uid]?.profile){
@@ -111,7 +136,14 @@ function renderOwnAvatar(){
 }
 function buildAvatarPicker(){
   const grid=$('avatar-grid');grid.replaceChildren();
-  for(const avatar of AVATARS.filter(item=>item.starter!==false)){
+  const choices=availableAvatars();
+  $('avatar-dialog-help').textContent=bankShopActive?'내가 보유한 캐릭터만 고를 수 있어요. 새로 구매한 캐릭터도 자동으로 나타납니다.':'기본 무료 캐릭터를 고를 수 있어요. 친구들과 같은 캐릭터를 선택해도 괜찮아요.';
+  if(!choices.length){
+    const message=document.createElement('p');
+    message.textContent=bankOwned===null?'보유 캐릭터를 확인하고 있습니다…':'보유한 캐릭터가 없습니다.';
+    grid.append(message);
+  }
+  for(const avatar of choices){
     const button=document.createElement('button');button.type='button';
     button.className='avatar-choice';button.dataset.avatarId=avatar.id;
     button.setAttribute('aria-label',`${avatar.name} 선택`);
@@ -122,23 +154,30 @@ function buildAvatarPicker(){
   renderOwnAvatar();
 }
 async function chooseAvatar(id){
-  if(!active||!activeCode||!activeUser||ended||avatarSaving)return;
-  if(!AVATARS.some(avatar=>avatar.id===id&&avatar.starter!==false))return;
+  if(!active||!activeCode||!activeUser||ended||avatarSaving||auth.currentUser?.uid!==activeUser.uid)return;
+  if(!availableAvatars().some(avatar=>avatar.id===id))return;
   avatarSaving=true;
-  const requestedCode=activeCode,requestedUid=activeUser.uid;
+  const requestedCode=activeCode,requestedUid=activeUser.uid,context=avatarContext;
+  const stillHere=()=>active&&!ended&&context===avatarContext&&requestedCode===activeCode&&requestedUid===activeUser?.uid&&requestedUid===auth.currentUser?.uid;
   $('avatar-feedback').textContent='캐릭터를 저장하고 있습니다…';
   try{
-    await update(ref(db,`v2/rooms/${requestedCode}/members/${requestedUid}/profile`),{avatarId:id});
-    if(requestedCode!==activeCode||requestedUid!==activeUser?.uid)return;
+    if(bankShopActive){
+      // Atomic leaf-only update: preserve equipped background and room membership.
+      await update(ref(db),{
+        [`v9/shop/equipped/${requestedUid}/avatarId`]:id,
+        [`v2/rooms/${requestedCode}/members/${requestedUid}/profile/avatarId`]:id
+      });
+    }else await update(ref(db,`v2/rooms/${requestedCode}/members/${requestedUid}/profile`),{avatarId:id});
+    if(!stillHere())return;
     currentAvatarId=id;renderOwnAvatar();
     $('avatar-feedback').textContent=`${avatarInfo(id).name} 선택 완료! 친구들 화면에도 표시됩니다.`;
     $('avatar-dialog').close();
-  }catch(err){$('avatar-feedback').textContent='저장 실패: '+formatError(err)+' (v3.8 Firebase 규칙이 게시됐는지 확인하세요.)';}
-  finally{avatarSaving=false;}
+  }catch(err){if(stillHere())$('avatar-feedback').textContent='캐릭터 저장 실패: '+formatError(err);}
+  finally{if(context===avatarContext)avatarSaving=false;}
 }
 $('avatar-choose').addEventListener('click',()=>{
-  if(!active||ended||bankShopActive)return;
-  $('avatar-feedback').textContent='';renderOwnAvatar();
+  if(!active||ended)return;
+  $('avatar-feedback').textContent='';buildAvatarPicker();
   if(!$('avatar-dialog').open)$('avatar-dialog').showModal();
 });
 $('avatar-close').addEventListener('click',()=>$('avatar-dialog').close());
@@ -203,24 +242,24 @@ async function joinRoom(automatic=false){
     const user=auth.currentUser||(await signInAnonymously(auth)).user;
     // The shop is opt-in: until its rules and backend are activated, retain the
     // existing avatar picker and all prior gameplay behavior.
-    bankShopActive=false;let bankEquippedAvatar='',bankEquippedBackground='b00';
+    stopAvatarOwnership();bankShopActive=false;let bankEquippedAvatar='',bankEquippedBackground='b00';
     if(/^bank-501\d{2}$/.test(user.uid)){
       try{
         const on=await get(ref(db,'v9/shop/enabled'));
-        if(on.val()===true){
-          bankShopActive=true;
+        if(typeof on.val()==='boolean'){
+          bankShopActive=on.val()===true;
           const [equipped,owned]=await Promise.all([
             get(ref(db,'v9/shop/equipped/'+user.uid)),
             get(ref(db,'v9/shop/owned/'+user.uid))
           ]);
           const candidate=String(equipped.val()?.avatarId||'a01');
           if(owned.val()?.[candidate]===true){
-            bankShopActive=true;bankEquippedAvatar=candidate;
+            bankShopActive=true;bankOwned=owned.val()||{};bankEquippedAvatar=candidate;
             const chosenBackground=String(equipped.val()?.backgroundId||'b00');
             if(validBackgroundId(chosenBackground)&&(chosenBackground==='b00'||owned.val()?.[chosenBackground]===true))
               bankEquippedBackground=chosenBackground;
             else throw new Error('보유하지 않은 배경이 장착돼 있습니다. 상점에서 배경을 다시 선택해 주세요.');
-          }else throw new Error('보관함 장착 데이터를 확인할 수 없습니다. 상점에서 캐릭터를 선택해 주세요.');
+          }else if(bankShopActive)throw new Error('보관함 장착 데이터를 확인할 수 없습니다. 상점에서 캐릭터를 선택해 주세요.');
         }
       }catch(error){
         // A published shop that cannot verify owned equipment must not silently
@@ -261,6 +300,7 @@ async function joinRoom(automatic=false){
     sessionStorage.setItem(SESSION_KEY,JSON.stringify({code,name:displayName}));
     activeCode=code;activeUser=user;setActive(true);ended=false;
     currentAvatarId=normalizeAvatarId(bankShopActive?bankEquippedAvatar:profileSnap.val()?.avatarId);renderOwnAvatar();
+    watchAvatarOwnership(user);
     if(meta.mode==='gold')startGoldView(code,user.uid);
     else if(meta.mode==='fishing')startFishingView(code,user.uid);
     else if(meta.mode==='racing'){startRacingGarageView(code,user.uid);startRacingGame(code,user.uid);}
@@ -276,7 +316,7 @@ async function joinRoom(automatic=false){
     watchConnection(user.uid,displayName);
     if(!automatic) history.replaceState(null,'',`join.html?code=${code}`);
   }catch(err){feedback(formatError(err)+(String(err?.code||'').includes('permission-denied')?' v4.12 규칙이 적용되어 있는지 선생님께 확인해 주세요.':''),'error');onlineStatus('입장 실패');
-    sessionStorage.removeItem(SESSION_KEY);if(unsubRoom){unsubRoom();unsubRoom=null;}setActive(false);stopQuizView();stopGoldView();stopFishingView();stopRacingGarageView();stopRacingGame();activeCode='';activeUser=null;
+    stopAvatarOwnership();bankShopActive=false;syncAvatarShopEntry();sessionStorage.removeItem(SESSION_KEY);if(unsubRoom){unsubRoom();unsubRoom=null;}setActive(false);stopQuizView();stopGoldView();stopFishingView();stopRacingGarageView();stopRacingGame();activeCode='';activeUser=null;
   }finally{joining=false;$('join-room-btn').disabled=false;}
 }
 $('join-room-btn').addEventListener('click',()=>joinRoom(false));
@@ -284,6 +324,7 @@ $('leave-room-btn').addEventListener('click',()=>leaveRoom());
 if(!isConfigured){feedback('Firebase 연결 설정이 필요합니다.','error');onlineStatus('설정 필요');$('join-room-btn').disabled=true;}
 else{
   onAuthStateChanged(auth, user=>{
+    if(active&&user?.uid!==activeUser?.uid){void leaveRoom(false);return;}
     $('student-auth-mode').textContent=user?.uid?.startsWith('bank-501')&&!user.isAnonymous?'학급은행 계정':user?.providerData?.some(p=>p.providerId==='google.com')?'Google 계정':user?.isAnonymous?'비회원':'확인 중';
     if(!active&&!joining){
       let info=null;try{info=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');}catch(_){}

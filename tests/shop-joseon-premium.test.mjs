@@ -21,7 +21,7 @@ test('18 premium sprites coexist with the 20 original free avatars',()=>{
  }
  assert.equal(normalizeAvatarId('invalid'),'a01');
  assert.match(read('js/join.js'),/AVATARS\.filter\(item=>item\.starter!==false\)/);
- assert.match(read('js/join.js'),/avatar\.id===id&&avatar\.starter!==false/);
+ assert.match(read('js/join.js'),/availableAvatars\(\)\.some\(avatar=>avatar\.id===id\)/);
 });
 test('all 18 premium full-body sprites are 256px transparent RGBA PNGs',()=>{
  for(const [id] of premium){
@@ -51,4 +51,86 @@ test('premium product IDs are accepted only by bank-authorized rules',()=>{
  assert.match(rules.v9.shop.equipped['$uid'].avatarId['.validate'],/v9\/shop\/catalog/);
  assert.match(rules.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'],/v9\/shop\/catalog/);
  assert.match(rules.v2.rooms['$code'].members['$uid'].profile.avatarId['.validate'],/v9\/shop\/owned/);
+});
+
+// Execute the real join module with an isolated mock DOM/Firebase, not production.
+import {createContext,runInContext} from 'node:vm';
+function lobbyFixture({bank=true,enabled=true}={}){
+ const uid=bank?'bank-50154':'guest-demo',code='123456',user={uid,isAnonymous:!bank,getIdTokenResult:async()=>({signInProvider:'custom',claims:{bankStudent:true,bankAccountId:'50154'}})};
+ const profile={name:'학생',joinedAt:123,avatarId:'a01',backgroundId:'b01',clientBuild:639};
+ const ownership=Object.fromEntries(AVATARS.filter(a=>a.starter!==false).map(a=>[a.id,true]));
+ ownership.a21=true;ownership.b01=true;
+ const elements=new Map(),writes=[],subscriptions=new Map();
+ function el(){return {value:'',open:false,hidden:false,children:[],dataset:{},classList:{toggle(){}},events:{},
+  replaceChildren(...children){this.children=children;},append(...children){this.children.push(...children);},
+  querySelectorAll(){return this.children.filter(c=>c.dataset?.avatarId);},setAttribute(){},
+  addEventListener(type,fn){this.events[type]=fn;},showModal(){this.open=true;},close(){this.open=false;}
+ };}
+ const getEl=id=>{if(!elements.has(id))elements.set(id,el());return elements.get(id);};
+ getEl('join-code').value=code;getEl('join-name').value=profile.name;
+ const snap=value=>({val:()=>value,exists:()=>value!=null});
+ const ownedPath='v9/shop/owned/'+uid;
+ const store=()=>({getItem:()=>null,setItem(){},removeItem(){}});
+ const noop=()=>{};
+ const auth={currentUser:user};
+ const ctx=createContext({document:{getElementById:getEl,createElement:el},location:{search:''},URL,URLSearchParams,localStorage:store(),sessionStorage:store(),history:{replaceState:noop},
+  auth,db:{},isConfigured:true,formatError:e=>String(e),APP_BUILD:639,APP_VERSION:'test',checkPublishedVersion:async()=>({}),checkRoomVersion:()=>({ok:true}),
+  AVATARS,normalizeAvatarId,avatarInfo:id=>AVATARS.find(a=>a.id===normalizeAvatarId(id)),createAvatarImage:el,validBackgroundId:()=>true,applyCardBackground:noop,
+  browserLocalPersistence:{},setPersistence:async()=>{},onAuthStateChanged:noop,normalizeName:n=>n,
+  ref:(db,path='')=>path,get:async path=>snap(path===ownedPath?ownership:path==='v9/shop/enabled'?enabled:path.includes('/equipped/')?{avatarId:'a01',backgroundId:'b01'}:path.endsWith('/meta')?{state:'lobby',mode:'classic'}:path.endsWith('/profile')?profile:true),
+  update:async(path,payload)=>writes.push([path,JSON.parse(JSON.stringify(payload))]),runTransaction:async()=>({committed:true}),
+  onValue:(path,cb,error)=>{subscriptions.set(path,{cb,error});return ()=>subscriptions.delete(path);},
+  onDisconnect:()=>({cancel:async()=>{},remove:async()=>{}}),remove:async()=>{},set:async()=>{},push:()=>'',serverTimestamp:()=>123,
+  startQuizView:noop,stopQuizView:noop,startGoldView:noop,stopGoldView:noop,startFishingView:noop,stopFishingView:noop,startRacingGarageView:noop,stopRacingGarageView:noop,startRacingGame:noop,stopRacingGame:noop,setAvatarRoster:noop,releaseRacingCarOnExplicitLeave:async()=>{}
+ });
+ const js=read('js/join.js').replace(/^import .*;$/gm,'').replaceAll('import.meta.url',JSON.stringify('https://example.test/js/join.js'));
+ runInContext(js,ctx);
+ return {uid,code,ctx,auth,ownedPath,ownership,subscriptions,writes,getEl,snap,run:code=>runInContext(code,ctx),ids:()=>getEl('avatar-grid').children.map(x=>x.dataset?.avatarId).filter(Boolean)};
+}
+test('joined bank student sees newly purchased avatars live, chooses without leaving, and preserves the room',async()=>{
+ const f=lobbyFixture();
+ await f.run('joinRoom()');
+ assert.equal(f.getEl('avatar-choose').hidden,false);
+ f.getEl('avatar-choose').events.click();
+ assert.equal(f.ids().length,21);
+ assert.ok(f.ids().includes('a21'));
+ assert.ok(!f.ids().includes('a38'));
+ const sub=f.subscriptions.get(f.ownedPath);
+ sub.cb(f.snap({...f.ownership,a38:true,a99:true,a22:'true'}));
+ assert.ok(f.ids().includes('a38'));
+ assert.ok(!f.ids().includes('a99'));
+ assert.ok(!f.ids().includes('a22'));
+ await f.run("chooseAvatar('a22')");
+ assert.equal(f.writes.length,0);
+ await f.run("chooseAvatar('a38')");
+ assert.deepEqual(f.writes,[['',{['v9/shop/equipped/'+f.uid+'/avatarId']:'a38',['v2/rooms/'+f.code+'/members/'+f.uid+'/profile/avatarId']:'a38'}]]);
+ assert.equal(f.run('active'),true);
+ assert.equal(f.run('activeCode'),f.code);
+ assert.equal(f.getEl('avatar-dialog').open,false);
+ f.getEl('avatar-choose').events.click();
+ sub.error();
+ assert.equal(f.ids().length,0);
+ await f.run("chooseAvatar('a21')");
+ assert.equal(f.writes.length,1);
+ await f.run('leaveRoom(false)');
+ assert.equal(f.subscriptions.has(f.ownedPath),false);
+ sub.cb(f.snap({a38:true}));
+ assert.equal(f.run('bankOwned'),null);
+});
+test('disabled payments still permit owned equipment; guests see only legacy free avatars',async()=>{
+ const bank=lobbyFixture({enabled:false});
+ await bank.run('joinRoom()');
+ bank.getEl('avatar-choose').events.click();
+ assert.ok(bank.ids().includes('a21'));
+ await bank.run("chooseAvatar('a21')");
+ assert.equal(bank.writes.at(-1)[0],'');
+ const guest=lobbyFixture({bank:false});
+ await guest.run('joinRoom()');
+ guest.getEl('avatar-choose').events.click();
+ assert.equal(guest.ids().length,20);
+ await guest.run("chooseAvatar('a21')");
+ assert.equal(guest.writes.length,0);
+ await guest.run("chooseAvatar('a02')");
+ assert.deepEqual(guest.writes,[['v2/rooms/123456/members/guest-demo/profile',{avatarId:'a02'}]]);
+ assert.equal(guest.subscriptions.has(guest.ownedPath),false);
 });
