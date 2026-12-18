@@ -249,7 +249,7 @@ test('lobby avatar equip updates both owned equipment and existing profile atomi
  await env.withSecurityRulesDisabled(async ctx=>{
   const db=ctx.database();
   await set(ref(db,'v2/rooms/'+code),{
-   meta:{state:'lobby',mode:'classic'},
+   meta:{state:'lobby',mode:'classic',hostUid:JSON.parse(rules).rules.v2.versionCheck['.read'].split("auth.uid === '")[1]?.split("'")[0]},
    nameClaims:{Alice:uid},
    members:{[uid]:{profile:{name:'Alice',joinedAt:123,avatarId:'a01',backgroundId:'b01'},connections:{session1:{at:123,clientBuild:639}}}}
   });
