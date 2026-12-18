@@ -8,6 +8,20 @@ import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/fireb
 import {ref,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
 const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const fromLobby=params.get('from')==='lobby',roomCode=params.get('code')||'';
+const loginUrl=new URL('login.html',location.href),returnUrl=new URL('join.html',location.href);
+loginUrl.searchParams.set('next','shop');
+returnUrl.searchParams.set('bank','1');
+if(/^\d{6}$/.test(roomCode)){loginUrl.searchParams.set('code',roomCode);returnUrl.searchParams.set('code',roomCode);}
+if(fromLobby)loginUrl.searchParams.set('from','lobby');
+$('shop-bank-login').href=loginUrl.href;
+$('shop-return').href=returnUrl.href;
+if(fromLobby){
+ $('shop-return').textContent='대기실로 돌아가기 (상점 탭 닫기)';
+ $('shop-return').addEventListener('click',event=>{event.preventDefault();window.close();setTimeout(()=>location.assign(returnUrl.href),300);});
+}
+let authEpoch=0;
 const state={uid:'',enabled:false,catalog:{},owned:{},equipped:{},balance:null,orders:{},category:'avatar',tab:'store',subs:[]};
 const say=(text,kind='')=>{$('shop-status').textContent=text;$('shop-status').dataset.kind=kind;};
 const fmt=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('ko-KR')+'원':'—';
@@ -266,13 +280,14 @@ function watch(uid){
 }
 if(!isConfigured){setShopReady(false);say('Firebase 연결 설정을 확인해 주세요.','error');}
 else onAuthStateChanged(auth,async user=>{
- stop();
+ const epoch=++authEpoch;stop();setShopReady(false);
  if(!user){setShopReady(false);say('학급은행 학생 계정으로 로그인해 주세요.');return;}
  try{
    const token=await getIdTokenResult(user);
+   if(epoch!==authEpoch||auth.currentUser?.uid!==user.uid)return;
    if(!/^bank-501\d{2}$/.test(user.uid)||token.signInProvider!=='custom'||token.claims.bankStudent!==true||String(token.claims.bankAccountId)!==user.uid.slice(5)){
      setShopReady(false);say('상점은 학급은행 학생 계정으로 로그인한 경우에만 이용할 수 있습니다.');return;
    }
    state.uid=user.uid;setShopReady(true);watch(user.uid);
- }catch(e){setShopReady(false);say(formatError(e),'error');}
+ }catch(e){if(epoch===authEpoch){setShopReady(false);say(formatError(e),'error');}}
 },e=>say(formatError(e),'error'));

@@ -76,9 +76,9 @@ test('shop login return is whitelisted and survives Apps Script return URL witho
  const html=read('shop.html');
  assert.match(html,/login\.html\?next=shop/);
  assert.match(login,/params\.get\('next'\)==='shop'/);
- assert.match(login,/sessionStorage\.setItem\(nextKey,'shop'\)/);
+ assert.match(login,/sessionStorage\.setItem\(nextKey,fromLobby\?'shop-lobby':'shop'\)/);
  assert.match(login,/sessionStorage\.getItem\(nextKey\)/);
- assert.match(login,/savedNext==='shop'\?new URL\('shop\.html',location\.href\):destination/);
+ assert.match(login,/savedNext\?\.startsWith\('shop'\)\?'shop\.html':'join\.html'/);
  assert.match(login,/Guests cannot shop/);
 });
 test('shop preview equips already-owned avatar without turning payments on',()=>{
