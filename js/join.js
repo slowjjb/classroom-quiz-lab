@@ -4,7 +4,7 @@ import { startFishingView, stopFishingView } from './fishing-student.js?v=6.0.0-
 import { startRacingGarageView, stopRacingGarageView, releaseRacingCarOnExplicitLeave } from './racing-student-garage.js?v=6.0.0-alpha.43-catalog-60e83798';
 import { startRacingGame, stopRacingGame } from './racing-student-game.js?v=6.0.0-alpha.43-catalog-60e83798';
 import { AVATARS, avatarInfo, normalizeAvatarId, createAvatarImage } from './avatars.js?v=avatars38-catalog-60e83798';
-import {applyCardBackground,validBackgroundId} from './shop-catalog-presets.js?v=bg21-catalog-60e83798';
+import {BACKGROUND_PRESETS,backgroundPreset,applyCardBackground,validBackgroundId} from './shop-catalog-presets.js?v=bg21-catalog-60e83798';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { normalizeStudentName as normalizeName } from './names.js';
 import {getBankStudentName} from './bank-name-prefill.js';
@@ -19,7 +19,7 @@ const IDENTITY_KEY='quizlab-v2-room-identity';
 const readSession=key=>{try{return JSON.parse(sessionStorage.getItem(key)||'null');}catch{return null;}};
 const isBankUid=uid=>/^bank-501\d{2}$/.test(uid||'');
 let activeCode='', activeUser=null, sessionRef=null, unsubRoom=null, unsubConnection=null, joining=false, active=false, ended=false;
-let currentAvatarId='a01', avatarSaving=false, leaving=false, bankShopActive=false;
+let currentAvatarId='a01', currentBackgroundId='b00', pickerCategory='avatar', avatarSaving=false, leaving=false, bankShopActive=false;
 let bankOwned=null, unsubAvatarOwnership=null, avatarContext=0;
 const savedName=localStorage.getItem(NAME_KEY); if(savedName)$('join-name').value=savedName;
 const fromUrl=params.get('code')||'';
@@ -44,10 +44,15 @@ function syncAvatarShopEntry(){
   if(/^\d{6}$/.test(code)){shopUrl.searchParams.set('code',code);shopUrl.searchParams.set('from','lobby');}
   $('avatar-shop-link').href=shopUrl.href;
   $('avatar-choose').hidden=false;
+  $('avatar-choose').textContent=bankShopActive?'캐릭터·배경 고르기':'캐릭터 고르기';
+  $('avatar-current-background').hidden=!bankShopActive;
   $('avatar-shop-link').hidden=!bankShopActive;
 }
 function availableAvatars(){
   return bankShopActive?AVATARS.filter(item=>bankOwned?.[item.id]===true):AVATARS.filter(item=>item.starter!==false);
+}
+function availableBackgrounds(){
+  return bankShopActive?BACKGROUND_PRESETS.filter(item=>item.id==='b00'||bankOwned?.[item.id]===true):[];
 }
 function stopAvatarOwnership(){
   avatarContext++;avatarSaving=false;bankOwned=null;
@@ -60,13 +65,13 @@ function watchAvatarOwnership(user){
   unsubAvatarOwnership=onValue(ref(db,'v9/shop/owned/'+user.uid),snap=>{
     if(!stillHere())return;
     bankOwned=snap.val()||{};
-    if($('avatar-dialog').open)buildAvatarPicker();
+    if($('avatar-dialog').open)buildStylePicker();
   },()=>{
     if(!stillHere())return;
     bankOwned=null;
     if($('avatar-dialog').open){
-      buildAvatarPicker();
-      $('avatar-feedback').textContent='보유 캐릭터를 확인하지 못했습니다. 연결 상태를 확인해 주세요.';
+      buildStylePicker();
+      $('avatar-feedback').textContent='보유 아이템을 확인하지 못했습니다. 연결 상태를 확인해 주세요.';
     }
   });
 }
@@ -116,7 +121,7 @@ function renderRoom(data){
   const avatars=Object.fromEntries(Object.entries(roster).map(([memberUid,m])=>[memberUid,normalizeAvatarId(m?.profile?.avatarId)]));
   setAvatarRoster(avatars);
   const own=roster[activeUser?.uid]?.profile;
-  if(own){currentAvatarId=normalizeAvatarId(own.avatarId);renderOwnAvatar();}
+  if(own){currentAvatarId=normalizeAvatarId(own.avatarId);currentBackgroundId=backgroundPreset(own.backgroundId).id;renderOwnAvatar();}
   const members=Object.entries(roster)
     .filter(([,m])=>Object.keys(m?.connections||{}).length>0)
     .map(([memberUid,m])=>({uid:memberUid,name:m.profile?.name||'이름 없음',avatarId:normalizeAvatarId(m.profile?.avatarId),backgroundId:m.profile?.backgroundId||'b00'}));
@@ -135,11 +140,54 @@ function renderOwnAvatar(){
   const selected=avatarInfo(currentAvatarId);
   const spot=$('avatar-current');spot.replaceChildren(createAvatarImage(selected.id,{size:'md'}));
   $('avatar-current-name').textContent=selected.name;
+  $('avatar-current-background').textContent='내 배경: '+backgroundPreset(currentBackgroundId).name;
   for(const button of $('avatar-grid').querySelectorAll('[data-avatar-id]')){
     const isSelected=button.dataset.avatarId===currentAvatarId;
     button.setAttribute('aria-pressed',String(isSelected));
     button.classList.toggle('chosen',isSelected);
   }
+  renderBackgroundSelection();
+}
+function renderBackgroundSelection(){
+  for(const button of $('background-grid').querySelectorAll('[data-background-choice]')){
+    const isSelected=button.dataset.backgroundChoice===currentBackgroundId;
+    button.setAttribute('aria-pressed',String(isSelected));
+    button.classList.toggle('chosen',isSelected);
+  }
+}
+function buildBackgroundPicker(){
+  const grid=$('background-grid');grid.replaceChildren();
+  $('avatar-dialog-help').textContent='기본 배경과 내가 보유한 배경을 고를 수 있어요. 새로 구매한 배경도 자동으로 나타납니다.';
+  for(const item of availableBackgrounds()){
+    const button=document.createElement('button');button.type='button';
+    button.className='avatar-choice background-choice';button.dataset.backgroundChoice=item.id;
+    button.setAttribute('aria-label',item.name+' 선택');
+    const preview=document.createElement('div');preview.className='background-choice-preview';
+    applyCardBackground(preview,item.id);
+    const image=createAvatarImage(currentAvatarId,{size:'sm',decorative:true});
+    const name=document.createElement('span');name.textContent=$('join-name').value||'내 이름';
+    preview.append(image,name);
+    const label=document.createElement('span');label.textContent=item.name;
+    button.append(preview,label);button.addEventListener('click',()=>chooseBackground(item.id));grid.append(button);
+  }
+  renderBackgroundSelection();
+}
+function buildStylePicker(){
+  if(!bankShopActive)pickerCategory='avatar';
+  const background=pickerCategory==='background';
+  $('avatar-style-tabs').hidden=!bankShopActive;
+  $('avatar-tab').setAttribute('aria-pressed',String(!background));
+  $('background-tab').setAttribute('aria-pressed',String(background));
+  $('avatar-grid').hidden=background;
+  $('background-grid').hidden=!background;
+  $('avatar-dialog-title').textContent=background?'나의 배경을 골라요!':'나의 캐릭터를 골라요!';
+  if(background)buildBackgroundPicker();else buildAvatarPicker();
+}
+function selectStyleCategory(category){
+  if(avatarSaving||!active||ended||(!bankShopActive&&category==='background'))return;
+  pickerCategory=category;
+  $('avatar-feedback').textContent='';
+  buildStylePicker();
 }
 function buildAvatarPicker(){
   const grid=$('avatar-grid');grid.replaceChildren();
@@ -182,14 +230,36 @@ async function chooseAvatar(id){
   }catch(err){if(stillHere())$('avatar-feedback').textContent='캐릭터 저장 실패: '+formatError(err);}
   finally{if(context===avatarContext)avatarSaving=false;}
 }
+async function chooseBackground(id){
+  if(!active||!activeCode||!activeUser||ended||avatarSaving||auth.currentUser?.uid!==activeUser.uid||!bankShopActive)return;
+  if(!availableBackgrounds().some(item=>item.id===id))return;
+  avatarSaving=true;
+  const requestedCode=activeCode,requestedUid=activeUser.uid,context=avatarContext;
+  const stillHere=()=>active&&!ended&&context===avatarContext&&requestedCode===activeCode&&requestedUid===activeUser?.uid&&requestedUid===auth.currentUser?.uid;
+  $('avatar-feedback').textContent='배경을 저장하고 있습니다…';
+  try{
+    // Update only the two background leaves, retaining the character and session.
+    await update(ref(db),{
+      [`v9/shop/equipped/${requestedUid}/backgroundId`]:id,
+      [`v2/rooms/${requestedCode}/members/${requestedUid}/profile/backgroundId`]:id
+    });
+    if(!stillHere())return;
+    currentBackgroundId=id;renderOwnAvatar();
+    $('avatar-feedback').textContent=backgroundPreset(id).name+' 선택 완료!';
+    $('avatar-dialog').close();
+  }catch(err){if(stillHere())$('avatar-feedback').textContent='배경 저장 실패: '+formatError(err);}
+  finally{if(context===avatarContext)avatarSaving=false;}
+}
+$('avatar-tab').addEventListener('click',()=>selectStyleCategory('avatar'));
+$('background-tab').addEventListener('click',()=>selectStyleCategory('background'));
 $('avatar-choose').addEventListener('click',()=>{
   if(!active||ended)return;
-  $('avatar-feedback').textContent='';buildAvatarPicker();
+  $('avatar-feedback').textContent='';pickerCategory='avatar';buildStylePicker();
   if(!$('avatar-dialog').open)$('avatar-dialog').showModal();
 });
 $('avatar-close').addEventListener('click',()=>$('avatar-dialog').close());
 $('avatar-dialog').addEventListener('click',event=>{if(event.target===$('avatar-dialog'))$('avatar-dialog').close();});
-buildAvatarPicker();
+buildStylePicker();
 function watchConnection(uid,name){
   if(unsubConnection)unsubConnection();
   unsubConnection=onValue(ref(db,'.info/connected'),async snap=>{
@@ -318,7 +388,8 @@ async function joinRoom(automatic=false){
     sessionStorage.setItem(SESSION_KEY,roomSession);
     sessionStorage.setItem(IDENTITY_KEY,roomSession);
     activeCode=code;activeUser=user;setActive(true);ended=false;
-    currentAvatarId=normalizeAvatarId(bankShopActive?bankEquippedAvatar:profileSnap.val()?.avatarId);renderOwnAvatar();
+    currentAvatarId=normalizeAvatarId(bankShopActive?bankEquippedAvatar:profileSnap.val()?.avatarId);
+    currentBackgroundId=backgroundPreset(bankShopActive?bankEquippedBackground:profileSnap.val()?.backgroundId).id;renderOwnAvatar();
     watchAvatarOwnership(user);
     if(meta.mode==='gold')startGoldView(code,user.uid);
     else if(meta.mode==='fishing')startFishingView(code,user.uid);

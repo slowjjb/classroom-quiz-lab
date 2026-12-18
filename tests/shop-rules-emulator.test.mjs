@@ -279,3 +279,38 @@ test('lobby avatar equip updates both owned equipment and existing profile atomi
  await assertFails(update(ref(alice),changes('a38')));
  assert.equal((await get(ref(alice,equipment+'/avatarId'))).val(),'a21');
 });
+
+
+test('lobby background equip atomically updates only owned background without changing avatar or presence',async()=>{
+ const uid='bank-50154',code='123456',profile='v2/rooms/'+code+'/members/'+uid+'/profile',equipment='v9/shop/equipped/'+uid;
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const db=ctx.database();
+  await set(ref(db,'v2/rooms/'+code),{
+   meta:{state:'lobby',mode:'classic',hostUid:JSON.parse(rules).rules.v2.versionCheck['.read'].split("auth.uid === '")[1]?.split("'")[0]},
+   nameClaims:{Alice:uid},
+   members:{[uid]:{profile:{name:'Alice',joinedAt:123,avatarId:'a21',backgroundId:'b01'},connections:{session1:{at:123,clientBuild:639}}}}
+  });
+  await set(ref(db,equipment),{avatarId:'a21',backgroundId:'b01'});
+ });
+ const alice=bank('50154'),changes=id=>({[equipment+'/backgroundId']:id,[profile+'/backgroundId']:id});
+ await assertSucceeds(update(ref(alice),changes('b08')));
+ await assertFails(update(ref(alice),changes('b02')));
+ await assertFails(update(ref(alice),changes('a21')));
+ assert.equal((await get(ref(alice,profile+'/backgroundId'))).val(),'b08');
+ assert.equal((await get(ref(alice,equipment+'/backgroundId'))).val(),'b08');
+ assert.equal((await get(ref(alice,profile+'/avatarId'))).val(),'a21');
+ assert.equal((await get(ref(alice,equipment+'/avatarId'))).val(),'a21');
+ assert.equal((await get(ref(alice,profile+'/name'))).val(),'Alice');
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const db=ctx.database();
+  assert.equal((await get(ref(db,'v2/rooms/'+code+'/members/'+uid+'/connections/session1/at'))).val(),123);
+  await set(ref(db,'v9/shop/owned/'+uid+'/b21'),true);
+ });
+ await assertSucceeds(update(ref(alice),changes('b21')));
+ await assertSucceeds(update(ref(alice),changes('b00')));
+ await assertFails(update(ref(bank('50155')),changes('b08')));
+ await assertFails(update(ref(guest()),changes('b08')));
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v2/rooms/'+code+'/members/'+uid),null));
+ await assertFails(update(ref(alice),changes('b08')));
+ assert.equal((await get(ref(alice,equipment+'/backgroundId'))).val(),'b00');
+});
