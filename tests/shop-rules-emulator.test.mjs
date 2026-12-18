@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import assert from node:assert/strict;
+import assert from 'node:assert/strict';
 import test,{before,after,beforeEach} from 'node:test';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
 import {ref,get,set,update,serverTimestamp} from 'firebase/database';
