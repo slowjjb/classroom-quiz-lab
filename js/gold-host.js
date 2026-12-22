@@ -16,15 +16,35 @@ let ready=false,unsubs=[],metaUnsub=null,targetSubs=new Map(),modeHint='',rights
 let processingKeys=new Set(),previousRankSignature='',lastFinished=false;
 let podiumCollapsed=false,resultsMode='first',hideResultsNames=false,oddsSignature='',settingsOddsSignature='';
 const TARGET_WAIT_MS=15000;
+// Only independent answer-counter transactions run together; payouts touch the
+// shared score tree and never overlap a grading batch in this browser.
+const GOLD_PARALLEL_GRADERS=4;
+let queueEpoch=0;
+let gradeMetrics={count:0,total:0,max:0,queueTotal:0,slow:0};
+function resetGradeMetrics(){gradeMetrics={count:0,total:0,max:0,queueTotal:0,slow:0};renderGradeMetrics();}
+function renderGradeMetrics(){
+  const el=$('gold-grade-metrics');if(!el)return;
+  const m=gradeMetrics;
+  el.textContent=m.count?'채점 '+m.count+'건 · 평균 '+(m.total/m.count/1000).toFixed(2)+'초 · 최대 '+(m.max/1000).toFixed(2)+'초 · 2초 이상 '+m.slow+'건 · 평균 대기 '+(m.queueTotal/m.count/1000).toFixed(2)+'초':'채점 시간: 아직 기록 없음';
+}
+function recordGradeTiming(submittedAt,startedAt,processingMs){
+  const queueMs=Math.max(0,startedAt-Number(submittedAt));
+  if(!Number.isFinite(queueMs)||!Number.isFinite(processingMs)||Number(submittedAt)<=0)return;
+  const totalMs=queueMs+processingMs,m=gradeMetrics;
+  m.count++;m.total+=totalMs;m.max=Math.max(m.max,totalMs);m.queueTotal+=queueMs;
+  if(totalMs>=2000)m.slow++;
+  if(totalMs>=1500)console.warn('[골드 퀘스트 채점 지연]',{queueMs:Math.round(queueMs),processingMs:Math.round(processingMs),totalMs:Math.round(totalMs)});
+  renderGradeMetrics();
+}
 const roomCode=()=>code;
 function notify(text,type=''){$('gold-message').textContent=text;$('gold-message').dataset.kind=type;}
 function stop(){
-  ++checkToken;
+  ++checkToken;++queueEpoch;resetGradeMetrics();
   if(metaUnsub){metaUnsub();metaUnsub=null;}
   for(const {unsub} of targetSubs.values())unsub();targetSubs.clear();
   for(const unsubscribe of unsubs)unsubscribe();
   unsubs=[];room=null;run=null;pub=null;states={};answers={};picks={};targets={};ready=false;
-  rightsState='idle';processLock=false;processingKeys.clear();previousRankSignature='';
+  rightsState='idle';processLock=false;processingKeys=new Set();previousRankSignature='';
   lastFinished=false;focusOpen=false;podiumCollapsed=false;oddsSignature='';settingsOddsSignature='';$('gold-focus').hidden=true;
   document.body.classList.remove('quiz-stage-active');arcade.reset();
 }
@@ -428,7 +448,7 @@ async function finish(){
     // Drain already-received valid answers before publishing the final statistics.
     const pendingAnswers=(await get(ref(db,`v4/answers/${code}`))).val()||{};
     answers=pendingAnswers;
-    await pump();
+    await pump({drain:true});
     for(const uid of Object.keys(run?.roster||{})){
       let member=states?.[uid];
       if(member?.phase==='treasure'&&picks?.[uid]?.[member.nonce]){
@@ -460,16 +480,19 @@ function pickTarget(actorUid){
 function newNonce(){return `a${crypto.randomUUID().replace(/-/g,'').slice(0,15)}`;}
 async function processAnswer(uid,state,submission){
   if(pub?.state!=='playing'||pub?.pauseStartedAt||!run||!submission?.value||!run.questions?.[state.questionIndex]||!pub?.scores?.[uid])return;
+  const c=code,epoch=queueEpoch,keys=processingKeys;
+  const stillHere=()=>code===c&&queueEpoch===epoch;
   const key=`answer/${uid}/${state.nonce}`;
-  if(processingKeys.has(key))return;
-  processingKeys.add(key);
+  if(keys.has(key))return;
+  keys.add(key);
+  const startedAt=Date.now()+offset,started=performance.now();
   try{
     if(pub?.state!=='playing'||!run||!submission?.value)return;
     const q=run.questions?.[state.questionIndex];if(!q)return;
     const correct=verifyGoldAnswer(q,submission.value,state.optionOrder);
     // Update only this student's answered/correct counters via a transaction.
     // Cloning an old score object here would overwrite gold moved by a chest.
-    const scoreRef=ref(db,`v4/public/${code}/scores/${uid}`);
+    const scoreRef=ref(db,`v4/public/${c}/scores/${uid}`);
     const nonce=state.nonce;
     const tx=await runTransaction(scoreRef,current=>{
       if(!current||current.lastAnswerNonce===nonce)return;
@@ -481,6 +504,7 @@ async function processAnswer(uid,state,submission){
     let saved=tx.snapshot.val();
     if(!saved||saved.lastAnswerNonce!==nonce)saved=(await get(scoreRef)).val();
     if(!saved||saved.lastAnswerNonce!==nonce)throw Error('채점 트랜잭션을 확인하지 못했습니다.');
+    if(!stillHere())return;
     const answerLabel=q.type==='typing'?q.options.filter(Boolean).join(' / ')
       :`${displayedGoldCorrectIndex(q,state.optionOrder)}번 · ${q.options[Number(q.correctIndex)-1]||''}`;
     const oldState={...state,answered:Number(saved.answered||0),correct:Number(saved.correct||0),
@@ -489,8 +513,8 @@ async function processAnswer(uid,state,submission){
       ...(!correct?{lastWrongNonce:nonce,lastWrongAnswer:answerLabel}:{lastWrongNonce:'',lastWrongAnswer:''})};
     const next=correct?{...oldState,phase:'treasure'}:nextQuestionFor(uid,Number(state.sequence||0)+1,oldState);
     await update(ref(db),{
-      [`v4/memberState/${code}/${uid}`]:next,
-      [`v4/privateRuns/${code}/answersLog/${uid}/${nonce}`]:{
+      [`v4/memberState/${c}/${uid}`]:next,
+      [`v4/privateRuns/${c}/answersLog/${uid}/${nonce}`]:{
         questionNumber:q.number,questionIndex:state.questionIndex,correct,
         value:String(submission.value),
         // A shuffled displayed index is meaningless without its original choice.
@@ -501,11 +525,12 @@ async function processAnswer(uid,state,submission){
         at:Number(submission.at)||Date.now()
       }
     });
-    states[uid]=next;
-  }catch(err){processingKeys.delete(key);notify('채점 처리 오류: '+formatError(err),'error');}
+    if(stillHere()){if(states[uid]?.nonce===nonce)states[uid]=next;recordGradeTiming(submission.at,startedAt,performance.now()-started);}
+  }catch(err){keys.delete(key);if(stillHere())notify('채점 처리 오류: '+formatError(err),'error');}
 }
 async function payGoldReward(uid,state,outcome,target,choice){
-  const scoreRef=ref(db,`v4/public/${code}/scores`),nonce=state.nonce;
+  const c=code,epoch=queueEpoch,stillHere=()=>code===c&&queueEpoch===epoch;
+  const scoreRef=ref(db,`v4/public/${c}/scores`),nonce=state.nonce;
   const tx=await runTransaction(scoreRef,current=>{
     if(!current?.[uid] || current[uid].lastRewardNonce===nonce)return;
     // Always validate the target against the CURRENT scoreboard, not a stale snapshot.
@@ -520,30 +545,33 @@ async function payGoldReward(uid,state,outcome,target,choice){
     return result.scores;
   },{applyLocally:false});
   let actor=tx.snapshot.val()?.[uid];
-  if(!actor || actor.lastRewardNonce!==nonce){actor=(await get(ref(db,`v4/public/${code}/scores/${uid}`))).val();}
+  if(!actor || actor.lastRewardNonce!==nonce){actor=(await get(ref(db,`v4/public/${c}/scores/${uid}`))).val();}
   if(!actor || actor.lastRewardNonce!==nonce)throw Error('보상 트랜잭션 결과를 확인하지 못했습니다.');
+  if(!stillHere())return;
   const saved=actor.lastReward;
   const after={...state,lastMessage:`🎁 ${saved.description}`,lastCorrect:'reward'};
   const next=nextQuestionFor(uid,Number(state.sequence||0)+1,after);
   const changes={
-    [`v4/memberState/${code}/${uid}`]:next,
-    [`v4/privateRuns/${code}/treasuresLog/${uid}/${nonce}`]:{
+    [`v4/memberState/${c}/${uid}`]:next,
+    [`v4/privateRuns/${c}/treasuresLog/${uid}/${nonce}`]:{
       choice:Number(saved.choice),type:saved.type,targetUid:saved.targetUid||'',
       gained:Number(saved.gained||0),description:saved.description
     },
-    [`v4/public/${code}/lastEvent`]:{
+    [`v4/public/${c}/lastEvent`]:{
       at:serverTimestamp(),type:saved.type,actorUid:uid,
       targetUid:saved.targetUid||'',message:saved.description
     }
   };
   await update(ref(db),changes);
-  states[uid]=next;
+  if(stillHere()&&states[uid]?.nonce===nonce)states[uid]=next;
 }
 async function processTreasure(uid,state,pick){
   if(pub?.state!=='playing'||pub?.pauseStartedAt||!run||!pick?.choice||!pub?.scores?.[uid])return;
+  const c=code,epoch=queueEpoch,keys=processingKeys;
+  const stillHere=()=>code===c&&queueEpoch===epoch;
   const key=`pick/${uid}/${state.nonce}`;
-  if(processingKeys.has(key))return;
-  processingKeys.add(key);
+  if(keys.has(key))return;
+  keys.add(key);
   try{
     const outcome=chooseGoldOutcome(Math.random,{
       allowInteractions:run.allowInteractions!==false,
@@ -555,31 +583,31 @@ async function processTreasure(uid,state,pick){
       const pending={...state,phase:'target',pendingOutcome:outcome,
         targetDeadline:Date.now()+offset+TARGET_WAIT_MS,targetChoice:Number(pick.choice),
         lastMessage:'🎯 특별 보상! 빼앗거나 교환할 상대를 선택하세요.',lastCorrect:'yes'};
-      await update(ref(db,`v4/memberState/${code}/${uid}`),pending);
-      states[uid]=pending;
+      await update(ref(db,`v4/memberState/${c}/${uid}`),pending);
+      if(stillHere()&&states[uid]?.nonce===state.nonce)states[uid]=pending;
     }else{
       const target=['steal','swap'].includes(outcome.type)?pickTarget(uid):'';
       await payGoldReward(uid,state,outcome,target,pick.choice);
     }
-  }catch(err){processingKeys.delete(key);notify('보물 처리 오류: '+formatError(err),'error');}
+  }catch(err){keys.delete(key);if(stillHere())notify('보물 처리 오류: '+formatError(err),'error');}
 }
 async function processTarget(uid,state,selection,{force=false}={}){
   if(!run||pub?.pauseStartedAt||!pub?.scores?.[uid]||!state?.pendingOutcome)return;
+  const c=code,epoch=queueEpoch,keys=processingKeys;
   const key=`target/${uid}/${state.nonce}`;
-  if(processingKeys.has(key))return;
+  if(keys.has(key))return;
   const now=Date.now()+offset;
   if(!force&&!selection?.targetUid&&now<Number(state.targetDeadline||0))return;
-  processingKeys.add(key);
+  keys.add(key);
   try{
     const proposed=String(selection?.targetUid||'');
     const selected=validGoldTarget(pub?.scores||{},uid,proposed)?proposed:pickTarget(uid);
     await payGoldReward(uid,state,state.pendingOutcome,selected,state.targetChoice);
-  }catch(err){processingKeys.delete(key);notify('선택 대상 보상 처리 오류: '+formatError(err),'error');}
+  }catch(err){keys.delete(key);if(code===c&&queueEpoch===epoch)notify('선택 대상 보상 처리 오류: '+formatError(err),'error');}
 }
-// Teacher-side payout stays single-writer, preserving the score-tree transaction
-// and exact nonce checks. A new target choice jumps ahead of queued answers
-// instead of waiting for the fixed student-roster order to finish.
-function nextGoldJob(attempted){
+// Target selection still precedes other payouts. Answers use FIFO by server
+// submission time, independent of the student's roster position.
+function nextGoldJob(attempted,kind='any'){
   const jobs=[];
   for(const uid of Object.keys(run?.roster||{})){
     const state=states?.[uid];if(!state?.nonce)continue;
@@ -599,27 +627,40 @@ function nextGoldJob(attempted){
       if(!attempted.has(key)&&!processingKeys.has(key))jobs.push({uid,state,key,priority:3,type:'answer',answer:answers[uid][nonce]});
     }
   }
-  jobs.sort((a,b)=>a.priority-b.priority);
-  return jobs[0];
+  const eligible=jobs.filter(job=>kind==='any'||(kind==='answer'?job.type==='answer':job.type!=='answer'));
+  eligible.sort((a,b)=>a.priority-b.priority||(a.type==='answer'&&b.type==='answer'?Number(a.answer.at||0)-Number(b.answer.at||0):0));
+  return eligible[0];
 }
-async function pump(){
-  if(processLock||!ready||!run||pub?.state!=='playing'||pub?.pauseStartedAt||!code)return;
+async function pump({drain=false}={}){
+  if(processLock||!ready||!run||pub?.state!=='playing'||pub?.pauseStartedAt||!code||(!drain&&operation))return;
+  const c=code,epoch=queueEpoch;
+  const canContinue=()=>code===c&&queueEpoch===epoch&&pub?.state==='playing'&&!pub?.pauseStartedAt&&(drain||!operation);
   processLock=true;
   const attempted=new Set();
   try{
-    // Re-check live snapshots after every awaited operation; this lets a target
-    // selected during another student's payout be handled next. Erroring jobs
-    // are attempted only once per pass; the next 250ms poll may retry them.
+    // Alternate one shared-score payout with up to four independent answers.
+    // A full batch settles before any reward transaction can start.
+    // Re-read live snapshots each cycle; no student can monopolize the queue.
     const limit=Math.max(40,Object.keys(run?.roster||{}).length*4);
-    for(let n=0;n<limit&&pub?.state==='playing';n++){
-      const job=nextGoldJob(attempted);
-      if(!job)break;
-      attempted.add(job.key);
-      if(job.type==='target')await processTarget(job.uid,job.state,job.selection);
-      else if(job.type==='treasure')await processTreasure(job.uid,job.state,job.pick);
-      else await processAnswer(job.uid,job.state,job.answer);
+    let handled=0;
+    while(handled<limit&&canContinue()){
+      const reward=nextGoldJob(attempted,'reward');
+      if(reward){
+        attempted.add(reward.key);handled++;
+        if(reward.type==='target')await processTarget(reward.uid,reward.state,reward.selection);
+        else await processTreasure(reward.uid,reward.state,reward.pick);
+      }
+      if(!canContinue())break;
+      const batch=[];
+      while(batch.length<GOLD_PARALLEL_GRADERS&&handled<limit){
+        const job=nextGoldJob(attempted,'answer');
+        if(!job)break;
+        attempted.add(job.key);batch.push(job);handled++;
+      }
+      if(batch.length)await Promise.allSettled(batch.map(job=>processAnswer(job.uid,job.state,job.answer)));
+      if(!reward&&!batch.length)break;
     }
-  }finally{processLock=false;}
+  }finally{if(code===c&&queueEpoch===epoch)processLock=false;}
 }
 
 function clockTick(){
@@ -627,7 +668,7 @@ function clockTick(){
   const seconds=Math.ceil((Number(pub.endsAt||0)-(Number(pub.pauseStartedAt||0)||(Date.now()+offset)))/1000);
   $('gold-time').textContent=`${Math.floor(Math.max(0,seconds)/60)}:${String(Math.max(0,seconds)%60).padStart(2,'0')}`;
   if(focusOpen)$('gold-focus-clock').textContent=$('gold-time').textContent;
-  if(seconds<=0&&!pub?.pauseStartedAt&&!operation&&!processLock){void finish();}
+  if(seconds<=0&&!pub?.pauseStartedAt&&!operation){void finish();}
 }
 function downloadCsv(){
   if(!run)return;
