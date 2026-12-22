@@ -7,7 +7,7 @@ const file=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const host=file('js/gold-host.js');
 const student=file('js/gold-student.js');
 const room=file('rooms.html');
-const src=host.slice(host.indexOf('function nextGoldJob('),host.indexOf('\nasync function pump(){'));
+const src=host.slice(host.indexOf('function nextGoldJob('),host.indexOf('\nasync function pump('));
 const now=Date.now();
 const context={
   run:{roster:{a:'A',b:'B',c:'C',d:'D'}},
