@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
-import {AVATARS} from '../js/avatars.js';
+import {AVATARS,avatarImageUrl,normalizeAvatarId} from '../js/avatars.js';
 import {STARTER_CARS,BACKGROUND_PRESETS} from '../js/shop-catalog-presets.js';
 import {PREMIUM_RIDES} from '../js/premium-racing-rides.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const official=JSON.parse(read('catalog.json'));
+const animatedIds=['a39','a40','a41','a42','a43'];
 const source=read('bank-finance-appscript/PurplekitSettlement.gs');
 const baselineCtx=createContext({CFG:{SSID:'mock'}});runInContext(source,baselineCtx);
 const baselineIds=new Set(Object.keys(baselineCtx.shopCatalog_()));
@@ -45,7 +46,7 @@ test('malformed, missing or changed old stock and unsafe new prices stop before 
 });
 
 test('December rides c36-c43 append exactly eight 200-unit products without modifying earlier catalog',()=>{
- const {ctx,current,writes}=fixture(official);
+ const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>!animatedIds.includes(x.id))});
  const ids=Array.from({length:8},(_,i)=>'c'+(36+i));
  const old=JSON.stringify(current);
  assert.equal(Object.keys(current).length,65);
@@ -60,4 +61,35 @@ test('December rides c36-c43 append exactly eight 200-unit products without modi
  assert.equal(JSON.stringify(Object.fromEntries(Object.entries(current).filter(([id])=>!ids.includes(id)))),old);
  assert.equal(ctx.shopPublishCatalog().newItems.length,0);
  assert.equal(writes.length,1);
+});
+
+test('five elemental GIF avatars resolve to their own 256px animation, not PNG or defaults',()=>{
+ for(const id of animatedIds){
+  const item=official.items.find(x=>x.id===id), avatar=AVATARS.find(x=>x.id===id);
+  assert.equal(avatar.price,500);assert.equal(avatar.starter,false);
+  assert.equal(item.imageUrl,avatar.imageUrl);
+  assert.equal(normalizeAvatarId(id),id);
+  assert.match(avatarImageUrl(id),new RegExp('/images/avatars/'+id+'\\.gif[?]'));
+  const bytes=readFileSync(new URL('../'+item.imageUrl,import.meta.url));
+  assert.equal(bytes.subarray(0,6).toString(),'GIF89a');
+  assert.equal(bytes.readUInt16LE(6),256);assert.equal(bytes.readUInt16LE(8),256);
+  assert.ok(bytes.length<320000);
+ }
+ assert.match(avatarImageUrl('a01'),/a01\.png[?]/);
+ assert.match(avatarImageUrl('unknown'),/a01\.png[?]/);
+});
+test('five elemental GIF products append at 500 units, leaving existing catalog unchanged',()=>{
+ const {ctx,current,writes}=fixture(official);
+ for(const item of official.items.filter(x=>/^c(3[6-9]|4[0-3])$/.test(x.id))){
+  const {id,name,category,price,starter}=item;
+  current[id]={id,name,category,price,starter};
+ }
+ const old=JSON.stringify(current);
+ assert.equal(ctx.shopCheckCatalog().newItems.length,5);
+ assert.equal(writes.length,0);assert.equal(JSON.stringify(current),old);
+ assert.equal(ctx.shopPublishCatalog().newItems.length,5);
+ assert.deepEqual(Object.keys(writes[0]).sort(),animatedIds);
+ for(const id of animatedIds)assert.equal(current[id].price,500);
+ assert.equal(JSON.stringify(Object.fromEntries(Object.entries(current).filter(([id])=>!animatedIds.includes(id)))),old);
+ assert.equal(ctx.shopPublishCatalog().newItems.length,0);assert.equal(writes.length,1);
 });

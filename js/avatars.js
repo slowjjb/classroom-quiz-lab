@@ -1,4 +1,4 @@
-/** PurpleKit v3.9: 배경 투명 완성형 캐릭터 20종. 외부 이미지/CDN에 의존하지 않습니다. */
+/** PurpleKit 캐릭터 목록: 투명 PNG 및 GIF. 외부 이미지/CDN에 의존하지 않습니다. */
 export const AVATARS = Object.freeze([
   {id:'a01',name:'우주 탐험가',kind:'사람'},
   {id:'a02',name:'별빛 마법사',kind:'사람'},
@@ -37,7 +37,12 @@ export const AVATARS = Object.freeze([
   {id:'a35',name:'일본 병사',kind:'사람',price:200,starter:false},
   {id:'a36',name:'명나라 장군',kind:'사람',price:200,starter:false},
   {id:'a37',name:'명나라 병사',kind:'사람',price:200,starter:false},
-  {id:'a38',name:'영국 근위병',kind:'사람',price:200,starter:false}
+  {id:'a38',name:'영국 근위병',kind:'사람',price:200,starter:false},
+  {id:'a39',name:'불꽃 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a39.gif'},
+  {id:'a40',name:'땅 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a40.gif'},
+  {id:'a41',name:'물 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a41.gif'},
+  {id:'a42',name:'바람 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a42.gif'},
+  {id:'a43',name:'번개 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a43.gif'}
 ]);
 const KNOWN = new Set(AVATARS.map(avatar=>avatar.id));
 export const DEFAULT_AVATAR = 'a01';
@@ -50,7 +55,9 @@ export function avatarInfo(value){
   return AVATARS.find(avatar=>avatar.id===id);
 }
 export function avatarImageUrl(value){
-  return new URL(`../images/avatars/${normalizeAvatarId(value)}.png?v=4.1`,import.meta.url).href;
+  const info=avatarInfo(value);
+  const path=info.imageUrl||`images/avatars/${info.id}.png`;
+  return new URL(`../${path}?v=4.1`,import.meta.url).href;
 }
 export function createAvatarImage(value,{size='sm',decorative=false}={}){
   const img=document.createElement('img');

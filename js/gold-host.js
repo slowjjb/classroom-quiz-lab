@@ -5,9 +5,9 @@ import { makeShuffleBag, continuingGoldQuestionIndex, verifyGoldAnswer, shuffleG
 import { optionsArray, escapeCsv } from './classic-core.js';
 import { buildGoldAccuracy, makeGoldPublicLearningResults } from './gold-analytics.js?v=6.0.0-alpha.14';
 import { normalizeQuestionImage } from './image-utils.js';
-import { createAvatarImage } from './avatars.js?v=avatars38-catalog-60e83798';
-import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.26-catalog-60e83798';
-import { makeRulesV6 } from './rules-v6.js?v=6.0.0-alpha.4-catalog-60e83798';
+import { createAvatarImage } from './avatars.js?v=avatars38-catalog-e42ff3a0';
+import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.26-catalog-e42ff3a0';
+import { makeRulesV6 } from './rules-v6.js?v=6.0.0-alpha.4-catalog-e42ff3a0';
 
 const $=id=>document.getElementById(id);
 const arcade=createArcadeUi('gold-focus',{role:'teacher',mode:'gold'});
