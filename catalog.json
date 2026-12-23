@@ -344,6 +344,51 @@
       "imageUrl": "images/avatars/a38.png"
     },
     {
+      "id": "a39",
+      "name": "불꽃 마법사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a39.gif"
+    },
+    {
+      "id": "a40",
+      "name": "땅 마법사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a40.gif"
+    },
+    {
+      "id": "a41",
+      "name": "물 마법사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a41.gif"
+    },
+    {
+      "id": "a42",
+      "name": "바람 마법사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a42.gif"
+    },
+    {
+      "id": "a43",
+      "name": "번개 마법사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a43.gif"
+    },
+    {
       "id": "b00",
       "name": "기본 배경",
       "colors": [

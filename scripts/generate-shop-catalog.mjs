@@ -14,7 +14,7 @@ for(const x of items){
  if(x.starter!==free||(free?x.price!==0:x.price===0)||(n===0&&category!=='background'))throw Error('Invalid free status '+x.id);
  if(category==='avatar'&&(typeof x.kind!=='string'||!x.kind.trim()||/[\u0000-\u001f\u007f]/.test(x.kind)))throw Error('Invalid avatar kind '+x.id);
  if(category==='car'&&x.sprite!==n)throw Error('Invalid sprite '+x.id);
- const expected=category==='avatar'?'images/avatars/'+x.id+'.png':category==='car'&&!free?'racing-assets/premium/'+x.id+'.png':category==='background'&&x.finish==='illustration'?'images/backgrounds/'+x.id+'.webp':null;
+ const expected=category==='avatar'?'images/avatars/'+x.id+(x.imageUrl==='images/avatars/'+x.id+'.gif'?'.gif':'.png'):category==='car'&&!free?'racing-assets/premium/'+x.id+'.png':category==='background'&&x.finish==='illustration'?'images/backgrounds/'+x.id+'.webp':null;
  if(expected&&(x.imageUrl!==expected||!existsSync(new URL(expected,root))))throw Error('Missing asset '+x.id);
  if(category==='background'&&(!Array.isArray(x.colors)||x.colors.length!==2||!x.colors.every(c=>/^#[0-9A-Fa-f]{6}$/.test(c))||!['solid','illustration'].includes(x.finish)&&x.id!=='b00'||x.pattern!==null))throw Error('Invalid background '+x.id);
 }
@@ -22,7 +22,7 @@ const sorted=items.slice().sort((a,b)=>a.id.localeCompare(b.id));
 const subset=(category,starter)=>sorted.filter(x=>x.category===category&&(starter===undefined||x.starter===starter));
 const strip=x=>{const {category,...rest}=x;return rest;};
 const sq=s=>"'"+s.replaceAll("\\","\\\\").replaceAll("'","\\'")+"'";
-const avatarRows=subset('avatar').map(x=>"{id:"+sq(x.id)+",name:"+sq(x.name)+",kind:"+sq(x.kind)+(x.starter?"":",price:"+x.price+",starter:false")+"}");
+const avatarRows=subset('avatar').map(x=>"{id:"+sq(x.id)+",name:"+sq(x.name)+",kind:"+sq(x.kind)+(x.starter?"":",price:"+x.price+",starter:false")+(x.imageUrl.endsWith(".gif")?",imageUrl:"+sq(x.imageUrl):"")+"}");
 const rideRows=subset('car',false).map(x=>"{id:"+sq(x.id)+",sprite:"+x.sprite+",name:"+sq(x.name)+",starter:false,price:"+x.price+"}");
 const replaceArray=(s,re,body)=>{if(!re.test(s))throw Error('Generated array marker missing');return s.replace(re,(_,a,b)=>a+body+b)};
 const generated={

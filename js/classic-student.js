@@ -4,8 +4,8 @@ import { db, formatError } from './firebase.js';
 import { ref, onValue, set, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 import { ranking } from './classic-core.js?v=3.8';
 import { fullQuestionImageUrl } from './image-utils.js?v=3.4';
-import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.25-catalog-60e83798';
-import { createAvatarImage } from './avatars.js?v=avatars38-catalog-60e83798';
+import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.25-catalog-e42ff3a0';
+import { createAvatarImage } from './avatars.js?v=avatars38-catalog-e42ff3a0';
 
 const $ = id => document.getElementById(id);
 const arcade = createArcadeUi('quiz-panel', {role:'student'});
