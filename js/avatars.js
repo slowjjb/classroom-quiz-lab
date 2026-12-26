@@ -1,4 +1,5 @@
 /** PurpleKit 캐릭터 목록: 투명 PNG 및 GIF. 외부 이미지/CDN에 의존하지 않습니다. */
+import {SHOP_AVATAR_BOUNDS} from './shop-avatar-bounds.js?v=1-fit2-catalog-aa8c1a1';
 export const AVATARS = Object.freeze([
   {id:'a01',name:'우주 탐험가',kind:'사람'},
   {id:'a02',name:'별빛 마법사',kind:'사람'},
@@ -70,7 +71,8 @@ export function avatarImageUrl(value){
 export function createAvatarImage(value,{size='sm',decorative=false}={}){
   const img=document.createElement('img');
   const info=avatarInfo(value);
-  img.className=`avatar-pixel avatar-pixel--${size}`;
+  const className=`avatar-pixel avatar-pixel--${size}`;
+  img.className=className;
   img.src=avatarImageUrl(info.id);
   img.alt=decorative?'':`${info.name} 캐릭터`;
   img.loading='lazy';
@@ -78,5 +80,19 @@ export function createAvatarImage(value,{size='sm',decorative=false}={}){
   img.width=size==='lg'?90:size==='md'?56:36;
   img.height=img.width;
   if(decorative)img.setAttribute('aria-hidden','true');
-  return img;
+  const entry=SHOP_AVATAR_BOUNDS[info.id];
+  if(!entry)return img;
+  // Keep the original sprite and one fixed transform for every animation frame.
+  // The outer element takes exactly the layout slot previously used by the img.
+  const view=document.createElement('span');
+  view.className=className+' avatar-pixel--fit';
+  const {size:canvas,bounds:[x0,y0,x1,y1]}=entry;
+  view.style.setProperty('--pk-fit-x',String(canvas/(x1-x0)));
+  view.style.setProperty('--pk-fit-y',String(canvas/(y1-y0)));
+  view.style.setProperty('--pk-fit-tx',String(-50*(x0+x1)/canvas)+'%');
+  view.style.setProperty('--pk-fit-ty',String(-50*(y0+y1)/canvas)+'%');
+  if(decorative)view.setAttribute('aria-hidden','true');
+  img.className='avatar-fit-art';
+  view.append(img);
+  return view;
 }

@@ -1,8 +1,7 @@
 // Purplekit avatar shop, all user interaction stays on GitHub Pages.
 // The bank server alone decides purchase prices and appends transactions.
 import {auth,db,isConfigured,formatError} from './firebase.js';
-import {AVATARS,createAvatarImage} from './avatars.js?v=avatars38-catalog-aa8c1a1';
-import {SHOP_AVATAR_BOUNDS} from './shop-avatar-bounds.js?v=1-catalog-aa8c1a1';
+import {AVATARS,createAvatarImage} from './avatars.js?v=avatars38-fit2-catalog-aa8c1a1';
 import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=bg21-catalog-aa8c1a1';
 import {PREMIUM_RIDES,racingRideImage} from './premium-racing-rides.js?v=build639-catalog-aa8c1a1';
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
@@ -80,23 +79,12 @@ function changeTab(tab){
 }
 $('shop-tab-store').addEventListener('click',()=>changeTab('store'));
 $('shop-tab-owned').addEventListener('click',()=>changeTab('owned'));
-// Fit the entire animation, not whichever frame happens to be visible.
-function fitShopAvatar(stage,id){
- const entry=Object.hasOwn(SHOP_AVATAR_BOUNDS,id)?SHOP_AVATAR_BOUNDS[id]:null;
- if(!entry)return;
- const {size,bounds:[x0,y0,x1,y1]}=entry;
- stage.classList.add('shop-avatar-fit');
- stage.style.setProperty('--pk-avatar-fit-x',String(size/(x1-x0)));
- stage.style.setProperty('--pk-avatar-fit-y',String(size/(y1-y0)));
- stage.style.setProperty('--pk-avatar-fit-tx',String(-50*(x0+x1)/size)+'%');
- stage.style.setProperty('--pk-avatar-fit-ty',String(-50*(y0+y1)/size)+'%');
-}
 function avatarCard(item){
  const id=String(item.id);
  const owned=state.owned[id]===true||id==='a01';
  const active=state.equipped.avatarId===id;
  const box=document.createElement('article');box.className='shop-item';
- const image=document.createElement('div');image.className='shop-image';fitShopAvatar(image,id);image.append(createAvatarImage(id,{size:'lg'}));
+ const image=document.createElement('div');image.className='shop-image';image.append(createAvatarImage(id,{size:'lg'}));
  const name=document.createElement('h3');name.textContent=item.name;
  const data=document.createElement('div');data.className='shop-item-details';
  const price=document.createElement('span');price.className='shop-price';
