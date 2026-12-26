@@ -229,16 +229,16 @@ test('background tab is bank-student only and existing owned backgrounds work wi
  assert.equal(bank.writes.length,1);
 });
 
-test('animated avatar purchased while in lobby becomes selectable without rejoining',async()=>{
+for(const id of ['a39','a47'])test('animated avatar '+id+' purchased while in lobby becomes selectable without rejoining',async()=>{
  const f=lobbyFixture();
  await f.run('joinRoom()');
  f.getEl('avatar-choose').events.click();
- assert.ok(!f.ids().includes('a39'));
- await f.run("chooseAvatar('a39')");
+ assert.ok(!f.ids().includes(id));
+ await f.run("chooseAvatar("+JSON.stringify(id)+")");
  assert.equal(f.writes.length,0);
- f.subscriptions.get(f.ownedPath).cb(f.snap({...f.ownership,a39:true}));
- assert.ok(f.ids().includes('a39'));
- await f.run("chooseAvatar('a39')");
- assert.deepEqual(f.writes,[['',{['v9/shop/equipped/'+f.uid+'/avatarId']:'a39',['v2/rooms/'+f.code+'/members/'+f.uid+'/profile/avatarId']:'a39'}]]);
+ f.subscriptions.get(f.ownedPath).cb(f.snap({...f.ownership,[id]:true}));
+ assert.ok(f.ids().includes(id));
+ await f.run("chooseAvatar("+JSON.stringify(id)+")");
+ assert.deepEqual(f.writes,[['',{['v9/shop/equipped/'+f.uid+'/avatarId']:id,['v2/rooms/'+f.code+'/members/'+f.uid+'/profile/avatarId']:id}]]);
  assert.equal(f.run('active'),true);
 });

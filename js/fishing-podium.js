@@ -1,5 +1,5 @@
 /** Purplekit v5.0.11 Fishing podium: independent of Gold/Classic scoring. */
-import {createAvatarImage} from './avatars.js?v=1-catalog-e42ff3a0';
+import {createAvatarImage} from './avatars.js?v=1-catalog-ab180cdb';
 
 export function renderFishingPodium(target, ranked=[]){
   if(!target)return;

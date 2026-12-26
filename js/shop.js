@@ -1,9 +1,9 @@
 // Purplekit avatar shop, all user interaction stays on GitHub Pages.
 // The bank server alone decides purchase prices and appends transactions.
 import {auth,db,isConfigured,formatError} from './firebase.js';
-import {AVATARS,createAvatarImage} from './avatars.js?v=avatars38-catalog-e42ff3a0';
-import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=bg21-catalog-e42ff3a0';
-import {PREMIUM_RIDES,racingRideImage} from './premium-racing-rides.js?v=build639-catalog-e42ff3a0';
+import {AVATARS,createAvatarImage} from './avatars.js?v=avatars38-catalog-ab180cdb';
+import {STARTER_CARS,BACKGROUND_PRESETS,validBackgroundId,applyCardBackground} from './shop-catalog-presets.js?v=bg21-catalog-ab180cdb';
+import {PREMIUM_RIDES,racingRideImage} from './premium-racing-rides.js?v=build639-catalog-ab180cdb';
 import {getIdTokenResult,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {ref,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
 
