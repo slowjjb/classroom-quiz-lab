@@ -327,10 +327,10 @@ test('four wuxia avatars can be requested and only owned ones equipped',async()=
  }
 });
 
-test('six wuxia backgrounds can be requested and only owned ones equipped',async()=>{
+test('wuxia and western backgrounds can be requested and only owned ones equipped',async()=>{
  const alice=bank('50154'),bob=bank('50155');
  await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v9/shop/enabled'),true));
- for(const id of ['b22','b23','b24','b25','b26','b27']){
+ for(const id of ['b22','b23','b24','b25','b26','b27','b28','b29','b30','b31','b32','b33']){
   await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NwuxiaBg'+id+'test'),{itemId:id,createdAt:serverTimestamp()}));
   await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154/backgroundId'),id));
   await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v9/shop/owned/bank-50154/'+id),true));

@@ -6,10 +6,10 @@ import {makeShuffleBag,continuingGoldQuestionIndex,verifyGoldAnswer,shuffleGoldC
 import {optionsArray,escapeCsv} from './classic-core.js';
 import {normalizeQuestionImage} from './image-utils.js';
 import {freshScore,resolveCatch,fishingRanking,FISHING_PENALTY_COOLDOWN_MS,FISHING_PENALTY_DURATION_MS} from './fishing-core.js?v=6.0.0-alpha.26';
-import {makeRulesV6} from './rules-v6.js?v=6.0.0-alpha.4-catalog-aa8c1a1';
+import {makeRulesV6} from './rules-v6.js?v=6.0.0-alpha.4-catalog-a08acc70';
 import {buildGoldAccuracy} from './gold-analytics.js?v=6.0.0-alpha.14';
 import {CREATURES} from './fishing-core.js?v=6.0.0-alpha.26';
-import {renderFishingPodium} from './fishing-podium.js?v=5.0.11-fit2-catalog-aa8c1a1';
+import {renderFishingPodium} from './fishing-podium.js?v=5.0.11-fit2-catalog-a08acc70';
 import {createFishingBgm,FISHING_TRACKS} from './fishing-bgm.js?v=6.0.0-alpha.26';
 const $=id=>document.getElementById(id);
 const teacherBgm=createFishingBgm({role:'teacher'});

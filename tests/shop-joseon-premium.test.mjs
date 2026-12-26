@@ -243,7 +243,7 @@ for(const id of ['a39','a47','a48','a49','a50','a51'])test('animated avatar '+id
  assert.equal(f.run('active'),true);
 });
 
-for(const id of ['b22','b23','b24','b25','b26','b27'])test('newly purchased wuxia background '+id+' updates wardrobe without rejoining',async()=>{
+for(const id of ['b22','b23','b24','b25','b26','b27','b28','b29','b30','b31','b32','b33'])test('newly purchased illustrated background '+id+' updates wardrobe without rejoining',async()=>{
  const f=lobbyFixture();await f.run('joinRoom()');
  f.getEl('avatar-choose').events.click();f.getEl('background-tab').events.click();
  const ids=()=>f.getEl('background-grid').children.map(x=>x.dataset.backgroundChoice);

@@ -2,9 +2,9 @@ import {chooseReviewQuestions} from './review-set.js?v=6.0.0-alpha.43';
 import { auth, db, isConfigured, formatError } from './firebase.js';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { ref, set, get, push, onValue, remove, update, runTransaction } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import { makeRulesV9 } from './rules-v9.js?v=bg21-catalog-aa8c1a1';
-import { createAvatarImage } from './avatars.js?v=avatars38-fit2-catalog-aa8c1a1';
-import {applyCardBackground} from './shop-catalog-presets.js?v=bg21-catalog-aa8c1a1';
+import { makeRulesV9 } from './rules-v9.js?v=bg21-catalog-a08acc70';
+import { createAvatarImage } from './avatars.js?v=avatars38-fit2-catalog-a08acc70';
+import {applyCardBackground} from './shop-catalog-presets.js?v=bg21-catalog-a08acc70';
 import { buildRoomDeletionUpdates,canSafelyDeleteRoom,ROOM_MODE_PREFIX } from './room-bulk-delete.js?v=6.0.0-alpha.43';
 import {APP_VERSION,APP_BUILD,checkPublishedVersion,checkRoomVersion,openFreshPage} from './version-guard.js?v=6.0.0-alpha.43';
 

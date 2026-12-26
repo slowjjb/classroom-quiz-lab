@@ -1,5 +1,5 @@
 /** PurpleKit 캐릭터 목록: 투명 PNG 및 GIF. 외부 이미지/CDN에 의존하지 않습니다. */
-import {SHOP_AVATAR_BOUNDS} from './shop-avatar-bounds.js?v=1-fit2-catalog-aa8c1a1';
+import {SHOP_AVATAR_BOUNDS} from './shop-avatar-bounds.js?v=1-fit2-catalog-a08acc70';
 export const AVATARS = Object.freeze([
   {id:'a01',name:'우주 탐험가',kind:'사람'},
   {id:'a02',name:'별빛 마법사',kind:'사람'},

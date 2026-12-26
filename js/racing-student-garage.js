@@ -1,8 +1,8 @@
 // v6 racing garage in the existing QR join lobby (no game movement yet).
 import {db,formatError} from './firebase.js';
 import {ref,onValue} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import {watchRacingCars,chosenCarFor,requestRacingCar,cancelRacingCar} from './racing-car-reservations.js?v=1-catalog-aa8c1a1';
-import {PREMIUM_RIDES,RACING_CAR_NUMBERS,racingRideImage,canUsePremiumRide} from './premium-racing-rides.js?v=build638-catalog-aa8c1a1';
+import {watchRacingCars,chosenCarFor,requestRacingCar,cancelRacingCar} from './racing-car-reservations.js?v=1-catalog-a08acc70';
+import {PREMIUM_RIDES,RACING_CAR_NUMBERS,racingRideImage,canUsePremiumRide} from './premium-racing-rides.js?v=build638-catalog-a08acc70';
 const $=id=>document.getElementById(id);
 const NAMES=['레드 포뮬러','블루 터보','옐로 머슬','핑크 하트','그린 오프로더','경찰차','소방차','구급차','네온 스피더','레인보우 버스','블랙 팬텀','퍼플 번개','랠리 23','탐험 지프','옐로 택시','아이스크림 트럭','광산 덤프트럭','몬스터 트럭','통신 차량','골드 잠수차','드래곤','페가수스','유니콘','늑대 탈것','황소 수레','해적선','달 탐사차','호버 바이크','마법 빗자루','허스키 썰매'];
 let ownedPremium={},code='',uid='',garage=null,roomState='',gameState='',previewId=null,pendingSeq=0,unsubs=[],session=0,imagesLoading=null;

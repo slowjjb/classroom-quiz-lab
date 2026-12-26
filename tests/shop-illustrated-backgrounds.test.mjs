@@ -80,3 +80,18 @@ test('six approved wuxia banners are 300-unit right-aligned, trusted wide WebP a
   assert.ok(file.length<25000);
  }
 });
+
+test('six approved western fantasy banners use trusted 640×160 WebP and 300-unit prices',()=>{
+ const names=['태양의 왕성','기사 훈련장','정령의 숲','달빛 요새','설원의 성채','왕국의 시장'];
+ for(const [i,name] of names.entries()){
+  const id='b'+(28+i),bg=BACKGROUND_PRESETS.find(x=>x.id===id);
+  assert.equal(bg.name,name);assert.equal(bg.price,300);assert.equal(bg.starter,false);
+  assert.equal(bg.finish,'illustration');assert.equal(bg.imageUrl,'images/backgrounds/'+id+'.webp');
+  assert.equal(validBackgroundId(id),true);
+  const file=readFileSync(new URL('../'+bg.imageUrl,import.meta.url));
+  assert.equal(file.toString('ascii',0,4),'RIFF');assert.equal(file.toString('ascii',8,12),'WEBP');
+  assert.equal(file.toString('ascii',12,16),'VP8 ');
+  assert.equal(file.readUInt16LE(26)&0x3fff,640);assert.equal(file.readUInt16LE(28)&0x3fff,160);
+  assert.ok(file.length<25000);
+ }
+});

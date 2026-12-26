@@ -573,6 +573,84 @@ export const BACKGROUND_PRESETS = Object.freeze([
     "finish": "illustration",
     "pattern": null,
     "imageUrl": "images/backgrounds/b27.webp"
+  },
+  {
+    "id": "b28",
+    "name": "태양의 왕성",
+    "colors": [
+      "#FDF9E8",
+      "#FDF9E8"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b28.webp"
+  },
+  {
+    "id": "b29",
+    "name": "기사 훈련장",
+    "colors": [
+      "#FEEFDB",
+      "#FEEFDB"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b29.webp"
+  },
+  {
+    "id": "b30",
+    "name": "정령의 숲",
+    "colors": [
+      "#E5FBE4",
+      "#E5FBE4"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b30.webp"
+  },
+  {
+    "id": "b31",
+    "name": "달빛 요새",
+    "colors": [
+      "#E1E1FD",
+      "#E1E1FD"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b31.webp"
+  },
+  {
+    "id": "b32",
+    "name": "설원의 성채",
+    "colors": [
+      "#D8EFFE",
+      "#D8EFFE"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b32.webp"
+  },
+  {
+    "id": "b33",
+    "name": "왕국의 시장",
+    "colors": [
+      "#FEE5D7",
+      "#FEE5D7"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b33.webp"
   }
 ]);
 
