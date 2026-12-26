@@ -4,11 +4,11 @@ import {readFileSync} from 'node:fs';
 import {BACKGROUND_PRESETS,validBackgroundId,backgroundPreset,backgroundPatternLayer,applyCardBackground} from '../js/shop-catalog-presets.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('original free + seven 100-unit backgrounds coexist with fourteen 300-unit illustrated products',()=>{
+test('original free + seven 100-unit backgrounds coexist with all 300-unit illustrated products',()=>{
  assert.deepEqual(BACKGROUND_PRESETS.map(x=>x.id),JSON.parse(read('catalog.json')).items.filter(x=>x.category==='background').map(x=>x.id).sort());
  assert.equal(BACKGROUND_PRESETS[0].price,0);
  for(const item of BACKGROUND_PRESETS.slice(1,8)){assert.equal(item.price,100);assert.equal(item.starter,false);}
- for(const item of BACKGROUND_PRESETS.slice(8,22)){
+ for(const item of BACKGROUND_PRESETS.slice(8)){
   assert.equal(item.price,300);assert.equal(item.starter,false);
   assert.equal(item.finish,'illustration');
   assert.equal(item.imageUrl,'images/backgrounds/'+item.id+'.webp');

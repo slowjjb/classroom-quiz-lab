@@ -242,3 +242,17 @@ for(const id of ['a39','a47','a48','a49','a50','a51'])test('animated avatar '+id
  assert.deepEqual(f.writes,[['',{['v9/shop/equipped/'+f.uid+'/avatarId']:id,['v2/rooms/'+f.code+'/members/'+f.uid+'/profile/avatarId']:id}]]);
  assert.equal(f.run('active'),true);
 });
+
+for(const id of ['b22','b23','b24','b25','b26','b27'])test('newly purchased wuxia background '+id+' updates wardrobe without rejoining',async()=>{
+ const f=lobbyFixture();await f.run('joinRoom()');
+ f.getEl('avatar-choose').events.click();f.getEl('background-tab').events.click();
+ const ids=()=>f.getEl('background-grid').children.map(x=>x.dataset.backgroundChoice);
+ assert.ok(!ids().includes(id));
+ await f.run("chooseBackground("+JSON.stringify(id)+")");
+ assert.equal(f.writes.length,0);
+ f.subscriptions.get(f.ownedPath).cb(f.snap({...f.ownership,[id]:true}));
+ assert.ok(ids().includes(id));
+ await f.run("chooseBackground("+JSON.stringify(id)+")");
+ assert.deepEqual(f.writes,[['',{['v9/shop/equipped/'+f.uid+'/backgroundId']:id,['v2/rooms/'+f.code+'/members/'+f.uid+'/profile/backgroundId']:id}]]);
+ assert.equal(f.run('currentAvatarId'),'a01');assert.equal(f.run('active'),true);
+});
