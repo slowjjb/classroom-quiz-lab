@@ -495,6 +495,84 @@ export const BACKGROUND_PRESETS = Object.freeze([
     "finish": "illustration",
     "pattern": null,
     "imageUrl": "images/backgrounds/b21.webp"
+  },
+  {
+    "id": "b22",
+    "name": "청죽림",
+    "colors": [
+      "#E2FDED",
+      "#E2FDED"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b22.webp"
+  },
+  {
+    "id": "b23",
+    "name": "소림 연무장",
+    "colors": [
+      "#FEF7EA",
+      "#FEF7EA"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b23.webp"
+  },
+  {
+    "id": "b24",
+    "name": "화산 절경",
+    "colors": [
+      "#D9EDFD",
+      "#D9EDFD"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b24.webp"
+  },
+  {
+    "id": "b25",
+    "name": "강호 객잔",
+    "colors": [
+      "#FCE3E0",
+      "#FCE3E0"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b25.webp"
+  },
+  {
+    "id": "b26",
+    "name": "월하정",
+    "colors": [
+      "#EAE1FD",
+      "#EAE1FD"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b26.webp"
+  },
+  {
+    "id": "b27",
+    "name": "비룡폭포",
+    "colors": [
+      "#D1F9FE",
+      "#D1F9FE"
+    ],
+    "starter": false,
+    "price": 300,
+    "finish": "illustration",
+    "pattern": null,
+    "imageUrl": "images/backgrounds/b27.webp"
   }
 ]);
 

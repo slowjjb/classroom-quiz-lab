@@ -1,6 +1,6 @@
 // v8: allow verified bank STUDENT accounts issued by our server-side Apps Script bridge.
 // Keep all earlier v0-v7 rules and the teacher's Google UID protection intact.
-import {makeRulesV7} from './rules-v7.js?v=1-catalog-3c185092';
+import {makeRulesV7} from './rules-v7.js?v=1-catalog-aa8c1a1';
 export function makeRulesV8(teacherUid){
  const rules=JSON.parse(makeRulesV7(teacherUid));
  const old="(auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com')";

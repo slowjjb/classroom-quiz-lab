@@ -65,3 +65,18 @@ test('nine new backgrounds use approved 300-unit WebP assets and additive public
   assert.ok(file.length<25000);
  }
 });
+
+test('six approved wuxia banners are 300-unit right-aligned, trusted wide WebP assets',()=>{
+ const names=['청죽림','소림 연무장','화산 절경','강호 객잔','월하정','비룡폭포'];
+ for(const [i,name] of names.entries()){
+  const id='b'+(22+i),bg=BACKGROUND_PRESETS.find(x=>x.id===id);
+  assert.equal(bg.name,name);assert.equal(bg.price,300);assert.equal(bg.starter,false);
+  assert.equal(bg.finish,'illustration');assert.equal(bg.imageUrl,'images/backgrounds/'+id+'.webp');
+  assert.equal(validBackgroundId(id),true);
+  const file=readFileSync(new URL('../'+bg.imageUrl,import.meta.url));
+  assert.equal(file.toString('ascii',0,4),'RIFF');assert.equal(file.toString('ascii',8,12),'WEBP');
+  assert.equal(file.toString('ascii',12,16),'VP8 ');
+  assert.equal(file.readUInt16LE(26)&0x3fff,640);assert.equal(file.readUInt16LE(28)&0x3fff,160);
+  assert.ok(file.length<25000);
+ }
+});

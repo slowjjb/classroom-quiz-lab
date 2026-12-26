@@ -64,8 +64,8 @@ button:disabled{opacity:.4;cursor:not-allowed}button.alt{background:#354262}
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,signInWithPopup,GoogleAuthProvider,signInAnonymously,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {getDatabase,ref,get,set,update,runTransaction,onValue} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import {makeRulesV6} from './js/rules-v6.js?v=1-catalog-3c185092';
-import {watchRacingCars,watchRacingCarRequestsAsTeacher,requestRacingCar,cancelRacingCar,chosenCarFor} from './js/racing-car-reservations.js?v=1-catalog-3c185092';
+import {makeRulesV6} from './js/rules-v6.js?v=1-catalog-aa8c1a1';
+import {watchRacingCars,watchRacingCarRequestsAsTeacher,requestRacingCar,cancelRacingCar,chosenCarFor} from './js/racing-car-reservations.js?v=1-catalog-aa8c1a1';
 const $=id=>document.getElementById(id),fatal=e=>{log(e?.message||String(e));console.error(e)};
 let db=null,auth=null,role='',uid='',code='',unwatch=null,stopCoordinator=null,currentGarage=null,joined=false,watchPublic=null,isLocked=false,previewCarId=null,pendingCarRequest=null;
 function log(message){$('status').textContent=message}
