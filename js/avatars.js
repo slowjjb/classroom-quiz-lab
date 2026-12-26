@@ -46,7 +46,11 @@ export const AVATARS = Object.freeze([
   {id:'a44',name:'황금 창기사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a44.gif'},
   {id:'a45',name:'에메랄드 검기사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a45.gif'},
   {id:'a46',name:'황금 활 궁수',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a46.gif'},
-  {id:'a47',name:'태양의 수호기사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a47.gif'}
+  {id:'a47',name:'태양의 수호기사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a47.gif'},
+  {id:'a48',name:'패천도객',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a48.gif'},
+  {id:'a49',name:'비취검희',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a49.gif'},
+  {id:'a50',name:'금강무승',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a50.gif'},
+  {id:'a51',name:'자운금희',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a51.gif'}
 ]);
 const KNOWN = new Set(AVATARS.map(avatar=>avatar.id));
 export const DEFAULT_AVATAR = 'a01';

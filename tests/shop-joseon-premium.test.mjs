@@ -229,7 +229,7 @@ test('background tab is bank-student only and existing owned backgrounds work wi
  assert.equal(bank.writes.length,1);
 });
 
-for(const id of ['a39','a47'])test('animated avatar '+id+' purchased while in lobby becomes selectable without rejoining',async()=>{
+for(const id of ['a39','a47','a48','a49','a50','a51'])test('animated avatar '+id+' purchased while in lobby becomes selectable without rejoining',async()=>{
  const f=lobbyFixture();
  await f.run('joinRoom()');
  f.getEl('avatar-choose').events.click();

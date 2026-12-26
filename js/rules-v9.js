@@ -1,6 +1,6 @@
 // Purplekit shop rules: catalog and balances mirror the bank, but only the
 // trusted backend may grant ownership or write financial results.
-import {makeRulesV8} from './rules-v8.js?v=1-catalog-ab180cdb';
+import {makeRulesV8} from './rules-v8.js?v=1-catalog-3c185092';
 const bank="auth != null && auth.token.firebase.sign_in_provider === 'custom' && auth.token.bankStudent === true && auth.uid === 'bank-' + auth.token.bankAccountId";
 export function makeRulesV9(teacherUid){
  const data=JSON.parse(makeRulesV8(teacherUid));
