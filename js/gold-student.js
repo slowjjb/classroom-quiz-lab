@@ -1,10 +1,10 @@
 import {gameIsPaused,gameRemainingSeconds,renderStudentPause} from './game-pause.js?v=6.0.0-alpha.26';
 import { db, formatError } from './firebase.js';
 import { ref, onValue, set, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import { createAvatarImage } from './avatars.js?v=avatars38-fit2-catalog-aa8c1a1';
+import { createAvatarImage } from './avatars.js?v=avatars38-fit2-catalog-a08acc70';
 import { fullQuestionImageUrl } from './image-utils.js';
 import { goldRanking, describeGoldReveal } from './gold-core.js?v=4.11';
-import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.26-fit2-catalog-aa8c1a1';
+import { createArcadeUi, renderPodium } from './arcade-ui.js?v=6.0.0-alpha.26-fit2-catalog-a08acc70';
 
 const $=id=>document.getElementById(id);
 const stage=$('gold-student');

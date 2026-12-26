@@ -12,7 +12,9 @@ const fantasyIds=['a44','a45','a46','a47'];
 const wuxiaIds=['a48','a49','a50','a51'];
 const wuxiaNames=['패천도객','비취검희','금강무승','자운금희'];
 const wuxiaBgIds=['b22','b23','b24','b25','b26','b27'];
-const preWuxiaBg={schemaVersion:1,items:official.items.filter(x=>!wuxiaBgIds.includes(x.id))};
+const westernBgIds=['b28','b29','b30','b31','b32','b33'];
+const preWesternBg={schemaVersion:1,items:official.items.filter(x=>!westernBgIds.includes(x.id))};
+const preWuxiaBg={schemaVersion:1,items:preWesternBg.items.filter(x=>!wuxiaBgIds.includes(x.id))};
 const source=read('bank-finance-appscript/PurplekitSettlement.gs');
 const baselineCtx=createContext({CFG:{SSID:'mock'}});runInContext(source,baselineCtx);
 const baselineIds=new Set(Object.keys(baselineCtx.shopCatalog_()));
@@ -51,7 +53,7 @@ test('malformed, missing or changed old stock and unsafe new prices stop before 
 });
 
 test('December rides c36-c43 append exactly eight 200-unit products without modifying earlier catalog',()=>{
- const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>![...animatedIds,...fantasyIds,...wuxiaIds,...wuxiaBgIds].includes(x.id))});
+ const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>![...animatedIds,...fantasyIds,...wuxiaIds,...wuxiaBgIds,...westernBgIds].includes(x.id))});
  const ids=Array.from({length:8},(_,i)=>'c'+(36+i));
  const old=JSON.stringify(current);
  assert.equal(Object.keys(current).length,65);
@@ -84,7 +86,7 @@ test('five elemental GIF avatars resolve to their own 256px animation, not PNG o
  assert.match(avatarImageUrl('unknown'),/a01\.png[?]/);
 });
 test('five elemental GIF products append at 500 units, leaving existing catalog unchanged',()=>{
- const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>![...fantasyIds,...wuxiaIds,...wuxiaBgIds].includes(x.id))});
+ const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>![...fantasyIds,...wuxiaIds,...wuxiaBgIds,...westernBgIds].includes(x.id))});
  for(const item of official.items.filter(x=>/^c(3[6-9]|4[0-3])$/.test(x.id))){
   const {id,name,category,price,starter}=item;
   current[id]={id,name,category,price,starter};
@@ -163,8 +165,8 @@ test('wuxia GIF products append exactly four items with no old catalog or paymen
 
 for(const pendingAvatars of [true,false])test('wuxia backgrounds publish '+(pendingAvatars?'together with four pending avatars':'after avatars already published')+' without changing existing stock',()=>{
  const ids=pendingAvatars?[...wuxiaIds,...wuxiaBgIds]:wuxiaBgIds;
- const {ctx,current,writes}=fixture(official);
- for(const item of official.items.filter(x=>!(x.category==='car'&&x.starter)&&!ids.includes(x.id))){
+ const {ctx,current,writes}=fixture(preWesternBg);
+ for(const item of preWesternBg.items.filter(x=>!(x.category==='car'&&x.starter)&&!ids.includes(x.id))){
   const {id,name,category,price,starter}=item;
   if(!current[id])current[id]={id,name,category,price,starter};
  }
@@ -227,4 +229,25 @@ test('common GIF preview bounds cover all animated catalog assets and are tied t
   const staticAvatar=createAvatarImage('a01',{size:'lg'});
   assert.equal(staticAvatar.tag,'img');assert.equal(staticAvatar.className,'avatar-pixel avatar-pixel--lg');
  }finally{if(oldDoc===undefined)delete globalThis.document;else globalThis.document=oldDoc;}
+});
+
+for(const pending of [[],wuxiaBgIds,[...wuxiaIds,...wuxiaBgIds]])test('western backgrounds append safely with '+pending.length+' earlier pending items',()=>{
+ const ids=[...pending,...westernBgIds].sort(),{ctx,current,writes}=fixture(official);
+ for(const item of official.items.filter(x=>!(x.category==='car'&&x.starter)&&!ids.includes(x.id))){
+  const {id,name,category,price,starter}=item;
+  if(!current[id])current[id]={id,name,category,price,starter};
+ }
+ const old=JSON.stringify(current);
+ assert.equal(Object.keys(current).length,92-pending.length);
+ const check=ctx.shopCheckCatalog();
+ assert.deepEqual(Array.from(check.newItems,x=>typeof x==='string'?x:x.id).sort(),ids);
+ assert.equal(check.totalCatalogItems,98);assert.equal(check.paymentsStateUnchanged,true);
+ assert.equal(writes.length,0);assert.equal(JSON.stringify(current),old);
+ const publish=ctx.shopPublishCatalog();
+ assert.equal(publish.newItems.length,ids.length);assert.equal(publish.existingStockPreserved,true);
+ assert.deepEqual(Object.keys(writes[0]).sort(),ids);
+ for(const id of westernBgIds)assert.equal(current[id].price,300);
+ assert.equal(Object.keys(current).length,98);
+ assert.equal(JSON.stringify(Object.fromEntries(Object.entries(current).filter(([id])=>!ids.includes(id)))),old);
+ assert.equal(ctx.shopPublishCatalog().newItems.length,0);assert.equal(writes.length,1);
 });
