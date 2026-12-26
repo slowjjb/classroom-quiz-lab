@@ -314,3 +314,15 @@ test('lobby background equip atomically updates only owned background without ch
  await assertFails(update(ref(alice),changes('b08')));
  assert.equal((await get(ref(alice,equipment+'/backgroundId'))).val(),'b00');
 });
+
+test('four wuxia avatars can be requested and only owned ones equipped',async()=>{
+ const alice=bank('50154'),bob=bank('50155');
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v9/shop/enabled'),true));
+ for(const id of ['a48','a49','a50','a51']){
+  await assertSucceeds(set(ref(alice,'v9/shop/requests/bank-50154/-NwuxiaAvatar'+id+'test'),{itemId:id,createdAt:serverTimestamp()}));
+  await assertFails(set(ref(alice,'v9/shop/equipped/bank-50154/avatarId'),id));
+  await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'v9/shop/owned/bank-50154/'+id),true));
+  await assertSucceeds(set(ref(alice,'v9/shop/equipped/bank-50154/avatarId'),id));
+  await assertFails(set(ref(bob,'v9/shop/equipped/bank-50155/avatarId'),id));
+ }
+});

@@ -1,9 +1,9 @@
-import {isKnownRacingCar} from './premium-racing-rides.js?v=build639-catalog-ab180cdb';
+import {isKnownRacingCar} from './premium-racing-rides.js?v=build639-catalog-3c185092';
 // Purplekit Racing v6: trustworthy two-way garage in the existing RTDB.
 // Students send car requests, but ONLY the authenticated teacher client
 // commits the registry. All 30 cars + one car per UID are atomic together.
 import {ref, get, set, onValue, runTransaction, serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import {applyCarRequest,normalizedRacingGarage} from './racing-garage-core.js?v=1-catalog-ab180cdb';
+import {applyCarRequest,normalizedRacingGarage} from './racing-garage-core.js?v=1-catalog-3c185092';
 
 const CODE_RE=/^\d{6}$/;
 const UID_RE=/^[A-Za-z0-9_-]{8,128}$/;

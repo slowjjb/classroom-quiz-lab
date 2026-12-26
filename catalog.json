@@ -425,6 +425,42 @@
       "imageUrl": "images/avatars/a47.gif"
     },
     {
+      "id": "a48",
+      "name": "패천도객",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a48.gif"
+    },
+    {
+      "id": "a49",
+      "name": "비취검희",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a49.gif"
+    },
+    {
+      "id": "a50",
+      "name": "금강무승",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a50.gif"
+    },
+    {
+      "id": "a51",
+      "name": "자운금희",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a51.gif"
+    },
+    {
       "id": "b00",
       "name": "기본 배경",
       "colors": [

@@ -1,4 +1,4 @@
-import { createAvatarImage } from './avatars.js?v=avatars38-catalog-ab180cdb';
+import { createAvatarImage } from './avatars.js?v=avatars38-catalog-3c185092';
 /**
  * QUIZ LAB v3.4: 시각 효과와 오리지널 Web Audio 배경 음악.
  * Firebase, 채점, 정답, 점수 데이터에는 접근하지 않는 순수 표시 계층입니다.

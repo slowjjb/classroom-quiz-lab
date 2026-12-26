@@ -9,6 +9,8 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const official=JSON.parse(read('catalog.json'));
 const animatedIds=['a39','a40','a41','a42','a43'];
 const fantasyIds=['a44','a45','a46','a47'];
+const wuxiaIds=['a48','a49','a50','a51'];
+const wuxiaNames=['패천도객','비취검희','금강무승','자운금희'];
 const source=read('bank-finance-appscript/PurplekitSettlement.gs');
 const baselineCtx=createContext({CFG:{SSID:'mock'}});runInContext(source,baselineCtx);
 const baselineIds=new Set(Object.keys(baselineCtx.shopCatalog_()));
@@ -47,7 +49,7 @@ test('malformed, missing or changed old stock and unsafe new prices stop before 
 });
 
 test('December rides c36-c43 append exactly eight 200-unit products without modifying earlier catalog',()=>{
- const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>![...animatedIds,...fantasyIds].includes(x.id))});
+ const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>![...animatedIds,...fantasyIds,...wuxiaIds].includes(x.id))});
  const ids=Array.from({length:8},(_,i)=>'c'+(36+i));
  const old=JSON.stringify(current);
  assert.equal(Object.keys(current).length,65);
@@ -80,7 +82,7 @@ test('five elemental GIF avatars resolve to their own 256px animation, not PNG o
  assert.match(avatarImageUrl('unknown'),/a01\.png[?]/);
 });
 test('five elemental GIF products append at 500 units, leaving existing catalog unchanged',()=>{
- const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>!fantasyIds.includes(x.id))});
+ const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>![...fantasyIds,...wuxiaIds].includes(x.id))});
  for(const item of official.items.filter(x=>/^c(3[6-9]|4[0-3])$/.test(x.id))){
   const {id,name,category,price,starter}=item;
   current[id]={id,name,category,price,starter};
@@ -108,7 +110,7 @@ test('four fantasy GIF avatars have distinct paid IDs and 256px animated assets'
  }
 });
 test('fantasy GIF products append exactly four 500-unit items, preserving existing catalog',()=>{
- const {ctx,current,writes}=fixture(official);
+ const {ctx,current,writes}=fixture({schemaVersion:1,items:official.items.filter(x=>!wuxiaIds.includes(x.id))});
  for(const item of official.items.filter(x=>animatedIds.includes(x.id)||/^c(3[6-9]|4[0-3])$/.test(x.id))){
   const {id,name,category,price,starter}=item;
   current[id]={id,name,category,price,starter};
@@ -120,5 +122,39 @@ test('fantasy GIF products append exactly four 500-unit items, preserving existi
  assert.deepEqual(Object.keys(writes[0]).sort(),fantasyIds);
  for(const id of fantasyIds)assert.equal(current[id].price,500);
  assert.equal(JSON.stringify(Object.fromEntries(Object.entries(current).filter(([id])=>!fantasyIds.includes(id)))),old);
+ assert.equal(ctx.shopPublishCatalog().newItems.length,0);assert.equal(writes.length,1);
+});
+
+test('four wuxia GIF avatars use approved names, prices and 256px assets',()=>{
+ for(const [i,id] of wuxiaIds.entries()){
+  const item=official.items.find(x=>x.id===id),avatar=AVATARS.find(x=>x.id===id);
+  assert.equal(item.name,wuxiaNames[i]);assert.equal(avatar.name,item.name);
+  assert.equal(item.price,500);assert.equal(item.starter,false);assert.equal(avatar.price,500);
+  assert.equal(avatar.imageUrl,item.imageUrl);assert.equal(normalizeAvatarId(id),id);
+  assert.match(avatarImageUrl(id),new RegExp('/images/avatars/'+id+'\\.gif[?]'));
+  const bytes=readFileSync(new URL('../'+item.imageUrl,import.meta.url));
+  assert.equal(bytes.subarray(0,6).toString(),'GIF89a');
+  assert.equal(bytes.readUInt16LE(6),256);assert.equal(bytes.readUInt16LE(8),256);
+  assert.ok(bytes.length<320000);
+ }
+});
+test('wuxia GIF products append exactly four items with no old catalog or payment changes',()=>{
+ const {ctx,current,writes}=fixture(official);
+ for(const item of official.items.filter(x=>!(x.category==='car'&&x.starter)&&!wuxiaIds.includes(x.id))){
+  const {id,name,category,price,starter}=item;
+  if(!current[id])current[id]={id,name,category,price,starter};
+ }
+ const old=JSON.stringify(current);
+ assert.equal(Object.keys(current).length,82);
+ const check=ctx.shopCheckCatalog();
+ assert.deepEqual(Array.from(check.newItems,x=>typeof x==='string'?x:x.id).sort(),wuxiaIds);
+ assert.equal(check.paymentsStateUnchanged,true);
+ assert.equal(writes.length,0);assert.equal(JSON.stringify(current),old);
+ const publish=ctx.shopPublishCatalog();
+ assert.equal(publish.newItems.length,4);assert.equal(publish.existingStockPreserved,true);
+ assert.deepEqual(Object.keys(writes[0]).sort(),wuxiaIds);
+ for(const id of wuxiaIds)assert.equal(current[id].price,500);
+ assert.equal(Object.keys(current).length,86);
+ assert.equal(JSON.stringify(Object.fromEntries(Object.entries(current).filter(([id])=>!wuxiaIds.includes(id)))),old);
  assert.equal(ctx.shopPublishCatalog().newItems.length,0);assert.equal(writes.length,1);
 });
