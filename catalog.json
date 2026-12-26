@@ -389,6 +389,42 @@
       "imageUrl": "images/avatars/a43.gif"
     },
     {
+      "id": "a44",
+      "name": "황금 창기사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a44.gif"
+    },
+    {
+      "id": "a45",
+      "name": "에메랄드 검기사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a45.gif"
+    },
+    {
+      "id": "a46",
+      "name": "황금 활 궁수",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a46.gif"
+    },
+    {
+      "id": "a47",
+      "name": "태양의 수호기사",
+      "kind": "사람",
+      "category": "avatar",
+      "price": 500,
+      "starter": false,
+      "imageUrl": "images/avatars/a47.gif"
+    },
+    {
       "id": "b00",
       "name": "기본 배경",
       "colors": [

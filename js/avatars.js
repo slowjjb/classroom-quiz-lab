@@ -42,7 +42,11 @@ export const AVATARS = Object.freeze([
   {id:'a40',name:'땅 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a40.gif'},
   {id:'a41',name:'물 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a41.gif'},
   {id:'a42',name:'바람 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a42.gif'},
-  {id:'a43',name:'번개 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a43.gif'}
+  {id:'a43',name:'번개 마법사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a43.gif'},
+  {id:'a44',name:'황금 창기사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a44.gif'},
+  {id:'a45',name:'에메랄드 검기사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a45.gif'},
+  {id:'a46',name:'황금 활 궁수',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a46.gif'},
+  {id:'a47',name:'태양의 수호기사',kind:'사람',price:500,starter:false,imageUrl:'images/avatars/a47.gif'}
 ]);
 const KNOWN = new Set(AVATARS.map(avatar=>avatar.id));
 export const DEFAULT_AVATAR = 'a01';

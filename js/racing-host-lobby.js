@@ -1,9 +1,9 @@
-import {RACING_CAR_NUMBERS} from './premium-racing-rides.js?v=build639-catalog-e42ff3a0';
+import {RACING_CAR_NUMBERS} from './premium-racing-rides.js?v=build639-catalog-ab180cdb';
 // Racing v6 lobby coordinator for the existing teacher room screen.
 // Only handles vehicle allocation. Actual game scoring is a separate phase.
 import {db,auth,formatError} from './firebase.js';
 import {ref,get,onValue} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js';
-import {watchRacingCars,watchRacingCarRequestsAsTeacher} from './racing-car-reservations.js?v=1-catalog-e42ff3a0';
+import {watchRacingCars,watchRacingCarRequestsAsTeacher} from './racing-car-reservations.js?v=1-catalog-ab180cdb';
 const $=id=>document.getElementById(id);
 let currentCode='',active=false,stopFns=[],garage=null,names={},phase='',lobbyState='',token=0;
 function message(text,error=false){
