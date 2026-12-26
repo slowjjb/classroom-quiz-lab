@@ -183,3 +183,25 @@ for(const pendingAvatars of [true,false])test('wuxia backgrounds publish '+(pend
  assert.equal(JSON.stringify(Object.fromEntries(Object.entries(current).filter(([id])=>!ids.includes(id)))),old);
  assert.equal(ctx.shopPublishCatalog().newItems.length,0);assert.equal(writes.length,1);
 });
+
+test('shop GIF preview bounds cover all animated catalog assets and are tied to exact source bytes',async()=>{
+ const {SHOP_AVATAR_BOUNDS}=await import('../js/shop-avatar-bounds.js');
+ const {createHash}=await import('node:crypto');
+ const gifs=official.items.filter(x=>x.category==='avatar'&&x.imageUrl.endsWith('.gif'));
+ assert.deepEqual(Object.keys(SHOP_AVATAR_BOUNDS).sort(),gifs.map(x=>x.id).sort());
+ for(const item of gifs){
+  const {size,bounds:[x0,y0,x1,y1],sha256}=SHOP_AVATAR_BOUNDS[item.id];
+  const bytes=readFileSync(new URL('../'+item.imageUrl,import.meta.url));
+  assert.equal(size,bytes.readUInt16LE(6));assert.equal(size,bytes.readUInt16LE(8));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),sha256,item.id+' regenerate bounds');
+  assert.ok(x0>=0&&x0<x1&&x1<=size&&y0>=0&&y0<y1&&y1<=size);
+  for(const w of [105,125,160,205,240,300]){
+   const scale=Math.min((w-12)/(x1-x0),108/(y1-y0));
+   const originX=w/2-(x0+x1)/2*scale,originY=60-(y0+y1)/2*scale;
+   assert.ok(originX+x0*scale>=5.99&&originX+x1*scale<=w-5.99);
+   assert.ok(originY+y0*scale>=5.99&&originY+y1*scale<=114.01);
+  }
+ }
+ assert.match(read('js/shop.js'),/fitShopAvatar\(image,id\)/);
+ assert.match(read('shop.css'),/\.shop-image\.shop-avatar-fit \.avatar-pixel/);
+});

@@ -39,7 +39,7 @@ if(process.argv.includes('--check')){
  let hash=2166136261;for(const c of raw)hash=Math.imul(hash^c.charCodeAt(0),16777619);
  const version='catalog-'+(hash>>>0).toString(16);
  const files=readdirSync(new URL('js/',root)).filter(x=>x.endsWith('.js'));
- const affected=new Set(['avatars.js','shop-catalog-presets.js','premium-racing-rides.js','rules-v6.js','rules-v7.js','rules-v8.js','rules-v9.js','racing-garage-core.js','racing-car-reservations.js','racing-student-garage.js','racing-host-lobby.js','racing-host-game.js','racing-student-game.js','racing-results.js','join.js','rooms.js','shop.js','room-background-theme.css']);
+ const affected=new Set(['avatars.js','shop-avatar-bounds.js','shop-catalog-presets.js','premium-racing-rides.js','rules-v6.js','rules-v7.js','rules-v8.js','rules-v9.js','racing-garage-core.js','racing-car-reservations.js','racing-student-garage.js','racing-host-lobby.js','racing-host-game.js','racing-student-game.js','racing-results.js','join.js','rooms.js','shop.js','room-background-theme.css']);
  const refRe=/((?:\.\/|js\/)?)([a-zA-Z0-9_-]+\.(?:js|css))(\?v=[^'"\s<>]*)?(?=['"])/g;
  // Walk reverse import dependencies so parent modules are refreshed too.
  let changed=true;while(changed){changed=false;for(const file of files){if(affected.has(file))continue;const source=read('js/'+file);if([...source.matchAll(refRe)].some(m=>affected.has(m[2]))){affected.add(file);changed=true;}}}
