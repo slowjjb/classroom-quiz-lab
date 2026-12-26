@@ -40,3 +40,18 @@
  }
  #join-members .student-item.avatar-member .avatar-pixel{width:42px;height:42px;flex-basis:42px}
 }
+
+
+/* Keep the label column aligned for static and animated avatars. Use more of
+   the available left-side width, without changing card height or hiding names. */
+#join-members .student-item.avatar-member .avatar-pixel{
+ width:min(70px,42%);height:46px;flex:0 0 min(70px,42%);
+}
+@media(max-width:490px){
+ #join-members .student-item.avatar-member .avatar-pixel{
+  width:min(60px,42%);height:42px;flex-basis:min(60px,42%);
+ }
+}
+/* The previous teacher portrait scale can extend outside its card. A fitted
+   GIF already fills the bounds, so keep its viewport within the grid slot. */
+#room-detail #room-members .student-item:not(.room-member-offline)>.avatar-pixel--fit{transform:none}

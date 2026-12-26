@@ -76,3 +76,22 @@
 .background-choice-preview span{color:#263874;max-width:45%;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;text-shadow:0 1px 3px #fff,0 0 5px #fff}
 @media(max-width:700px){.background-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 @media(max-width:380px){.background-choice-grid{grid-template-columns:1fr}}
+
+
+/* Shared animation viewport: clip the transparent canvas, not the union of
+   visible pixels. Its layout dimensions still come from the existing avatar
+   class. The actual GIF remains unmodified, with a fixed transform throughout. */
+.avatar-pixel--fit{position:relative;overflow:hidden;container-type:size;--pk-fit-padding:2px}
+.avatar-pixel--fit>.avatar-fit-art{
+ position:absolute;inset:0;display:block;width:100%;height:100%;
+ max-width:none;max-height:none;object-fit:contain;image-rendering:inherit;
+}
+@supports (width: 1cqh) and (container-type: size){
+ .avatar-pixel--fit>.avatar-fit-art{
+  inset:auto;left:50%;top:50%;height:auto;aspect-ratio:1;
+  width:min(calc((100% - 2 * var(--pk-fit-padding)) * var(--pk-fit-x)),calc((100cqh - 2 * var(--pk-fit-padding)) * var(--pk-fit-y)));
+  transform:translate(var(--pk-fit-tx),var(--pk-fit-ty));
+ }
+}
+/* Give long attack animations some horizontal room inside the existing choice card. */
+.avatar-choice .avatar-pixel--fit{width:min(100%,164px);max-width:100%;--pk-fit-padding:4px}

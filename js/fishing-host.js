@@ -9,7 +9,7 @@ import {freshScore,resolveCatch,fishingRanking,FISHING_PENALTY_COOLDOWN_MS,FISHI
 import {makeRulesV6} from './rules-v6.js?v=6.0.0-alpha.4-catalog-aa8c1a1';
 import {buildGoldAccuracy} from './gold-analytics.js?v=6.0.0-alpha.14';
 import {CREATURES} from './fishing-core.js?v=6.0.0-alpha.26';
-import {renderFishingPodium} from './fishing-podium.js?v=5.0.11-catalog-aa8c1a1';
+import {renderFishingPodium} from './fishing-podium.js?v=5.0.11-fit2-catalog-aa8c1a1';
 import {createFishingBgm,FISHING_TRACKS} from './fishing-bgm.js?v=6.0.0-alpha.26';
 const $=id=>document.getElementById(id);
 const teacherBgm=createFishingBgm({role:'teacher'});

@@ -11,7 +11,7 @@ import {createRacingAudio,RACING_TRACKS} from './racing-audio.js?v=6.0.0-alpha.2
 import {buildGoldAccuracy} from './gold-analytics.js';
 import {normalizedRacingGarage} from './racing-garage-core.js?v=1-catalog-aa8c1a1';
 import {racingRideImage} from './premium-racing-rides.js?v=build638-catalog-aa8c1a1';
-import {renderRacingFinalResults,resetRacingFinalResults} from './racing-results.js?v=6.0.0-alpha.26-catalog-aa8c1a1';
+import {renderRacingFinalResults,resetRacingFinalResults} from './racing-results.js?v=6.0.0-alpha.26-fit2-catalog-aa8c1a1';
 const $=id=>document.getElementById(id);
 let code='',room=null,run=null,pub=null,states={},answers={},garage=null,unsubs=[],token=0,processing=false,operation=false,attempted=new Set(),focus=false,rankingSignature='',lastRacePhase='',resultsMode='first',finalizing=false,winnerPending=null;
 // Firebase writes are independent across students; cap simultaneous graders.

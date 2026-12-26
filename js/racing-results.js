@@ -1,5 +1,5 @@
 // Teacher-only Racing results. Raw answer logs stay in v6/privateRuns.
-import {createAvatarImage} from './avatars.js?v=1-catalog-aa8c1a1';
+import {createAvatarImage} from './avatars.js?v=1-fit2-catalog-aa8c1a1';
 import {buildGoldAccuracy} from './gold-analytics.js';
 const rateTier=rate=>rate>=75?'high':rate>=50?'mid':'low';
 import {racingStandings} from './racing-game-core.js';

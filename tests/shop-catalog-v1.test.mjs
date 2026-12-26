@@ -184,7 +184,7 @@ for(const pendingAvatars of [true,false])test('wuxia backgrounds publish '+(pend
  assert.equal(ctx.shopPublishCatalog().newItems.length,0);assert.equal(writes.length,1);
 });
 
-test('shop GIF preview bounds cover all animated catalog assets and are tied to exact source bytes',async()=>{
+test('common GIF preview bounds cover all animated catalog assets and are tied to exact source bytes',async()=>{
  const {SHOP_AVATAR_BOUNDS}=await import('../js/shop-avatar-bounds.js');
  const {createHash}=await import('node:crypto');
  const gifs=official.items.filter(x=>x.category==='avatar'&&x.imageUrl.endsWith('.gif'));
@@ -195,13 +195,36 @@ test('shop GIF preview bounds cover all animated catalog assets and are tied to 
   assert.equal(size,bytes.readUInt16LE(6));assert.equal(size,bytes.readUInt16LE(8));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),sha256,item.id+' regenerate bounds');
   assert.ok(x0>=0&&x0<x1&&x1<=size&&y0>=0&&y0<y1&&y1<=size);
-  for(const w of [105,125,160,205,240,300]){
-   const scale=Math.min((w-12)/(x1-x0),108/(y1-y0));
-   const originX=w/2-(x0+x1)/2*scale,originY=60-(y0+y1)/2*scale;
-   assert.ok(originX+x0*scale>=5.99&&originX+x1*scale<=w-5.99);
-   assert.ok(originY+y0*scale>=5.99&&originY+y1*scale<=114.01);
+  // Every relevant surface: tight rankings, responsive student/teacher
+  // lobby, own preview, chooser, result podium and the wide shop stage.
+  for(const [w,h,pad] of [[36,36,2],[40,40,2],[50,42,2],[60,42,2],[70,46,2],[56,56,2],[72,72,2],[84,84,2],[54,54,2],[76,76,2],[90,80,4],[164,126,4],...[105,125,160,205,240,300].map(w=>[w,120,6])]){
+   const scale=Math.min((w-2*pad)/(x1-x0),(h-2*pad)/(y1-y0));
+   const originX=w/2-(x0+x1)/2*scale,originY=h/2-(y0+y1)/2*scale;
+   assert.ok(originX+x0*scale>=pad-.01&&originX+x1*scale<=w-pad+.01);
+   assert.ok(originY+y0*scale>=pad-.01&&originY+y1*scale<=h-pad+.01);
+   if(w===70&&h===46&&['a50','a51'].includes(item.id))assert.ok(scale*size/46>1.45);
   }
  }
- assert.match(read('js/shop.js'),/fitShopAvatar\(image,id\)/);
- assert.match(read('shop.css'),/\.shop-image\.shop-avatar-fit \.avatar-pixel/);
+ assert.match(read('js/avatars.js'),/avatar-pixel--fit/);
+ assert.match(read('avatars.css'),/\.avatar-pixel--fit>\.avatar-fit-art/);
+ assert.match(read('shop.css'),/\.shop-image \.avatar-pixel--fit/);
+ assert.match(read('waiting-avatar-size.css'),/width:min\(70px,42%\)/);
+ // Verify the shared factory keeps the existing layout class and original
+ // image URL, uses one inner image (no canvas or frame-dependent resizing),
+ // and leaves static PNGs as the original img element.
+ const {createAvatarImage}=await import('../js/avatars.js');
+ const oldDoc=globalThis.document;
+ const createElement=tag=>({tag,children:[],attrs:{},style:{values:{},setProperty(k,v){this.values[k]=v}},setAttribute(k,v){this.attrs[k]=v},append(...children){this.children.push(...children)}});
+ try{
+  globalThis.document={createElement};
+  for(const item of gifs){
+   const view=createAvatarImage(item.id,{size:'md',decorative:true});
+   assert.equal(view.tag,'span');assert.equal(view.className,'avatar-pixel avatar-pixel--md avatar-pixel--fit');
+   assert.equal(view.attrs['aria-hidden'],'true');assert.equal(view.children.length,1);
+   const art=view.children[0];assert.equal(art.tag,'img');assert.equal(art.className,'avatar-fit-art');assert.equal(art.alt,'');assert.equal(art.src,avatarImageUrl(item.id));
+   assert.equal(Object.keys(view.style.values).length,4);
+  }
+  const staticAvatar=createAvatarImage('a01',{size:'lg'});
+  assert.equal(staticAvatar.tag,'img');assert.equal(staticAvatar.className,'avatar-pixel avatar-pixel--lg');
+ }finally{if(oldDoc===undefined)delete globalThis.document;else globalThis.document=oldDoc;}
 });
